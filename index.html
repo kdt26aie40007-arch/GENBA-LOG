@@ -71,6 +71,8 @@
 
   /* ===== 現場画面 ===== */
   .worker-wrap { max-width: 780px; }
+  /* 製造記録はタブレットの横向きで表全体が見えるように広げる */
+  .worker-wrap:has(#prodView:not(.d-none)) { max-width: 1240px; }
   .card-block { background: #fff; border-radius: 1rem; padding: 1rem 1.1rem; margin-bottom: .9rem;
                 box-shadow: 0 1px 3px rgba(0,0,0,.06); }
   .block-title { display: block; font-weight: 800; margin-bottom: .6rem; font-size: 1.05rem; }
@@ -193,6 +195,21 @@
   .sheet td.miss { background: #fef9c3; }
   .sheet td.calc { background: #f8fafc; color: #475569; }
   .sheet td.calc.ng { background: #fee2e2; color: #991b1b; font-weight: 700; }
+  .skill-table th, .skill-table td { vertical-align: middle; text-align: center; font-size: .8rem; padding: .3rem; }
+  .skill-table th:first-child, .skill-table td:first-child { text-align: left; white-space: nowrap; }
+  .sk-cell { width: 100%; min-width: 74px; min-height: 48px; border: 1px solid #e2e8f0; border-radius: .5rem; background: #fff; color: #334155; line-height: 1.15; position: relative; }
+  .sk-cell b { display: block; font-size: .82rem; }
+  .sk-cell small { color: #64748b; }
+  .sk-cell.lv1 { background: #fef9c3; border-color: #fde047; }
+  .sk-cell.lv2 { background: #dcfce7; border-color: #86efac; }
+  .sk-cell.lv3 { background: #dbeafe; border-color: #93c5fd; color: #1e3a8a; }
+  .sk-cell .star { position: absolute; top: 1px; right: 4px; color: #d97706; }
+  .lv-btns { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
+  .lv-btn { min-height: 52px; border: 2px solid #e2e8f0; background: #fff; border-radius: .7rem; font-weight: 700; color: #1e293b; }
+  .lv-btn.on { border-color: #2563eb; background: #eff6ff; color: #1e3a8a; }
+  .my-skill { display: flex; justify-content: space-between; align-items: center; gap: .5rem; border-bottom: 1px solid #e2e8f0; padding: .5rem 0; }
+  .my-skill .lv { font-weight: 800; padding: .2rem .55rem; border-radius: .5rem; background: #f1f5f9; white-space: nowrap; text-align: center; }
+  .my-skill .lv.lv1 { background: #fef9c3; } .my-skill .lv.lv2 { background: #dcfce7; } .my-skill .lv.lv3 { background: #dbeafe; }
   .sheet td.calc.warn { background: #ffedd5; color: #9a3412; }
   .sheet td.empty-cell .cell { color: #cbd5e1; }
   .sheet .add-row td { height: auto; }
@@ -474,6 +491,7 @@
   /* ボタンは画面の下に固定して、いつでも押せるようにする */
   .ov-foot { position: sticky; bottom: -1.4rem; background: inherit; margin: 0 -1.4rem -1.4rem;
              padding: .75rem 1.4rem 1.4rem; border-top: 1px solid rgba(0,0,0,.08); z-index: 2; }
+  .overlay-box.sheet-box { max-width: 1000px; }   /* 製造記録の画面は広く（.overlay-box の 360px に負けないように） */
   .call-box > h5 { padding-right: 3rem; }
   .ov-x { position: absolute; top: .5rem; right: .5rem; min-width: 44px; min-height: 44px; }
 
@@ -589,6 +607,7 @@
     <div id="eqEnd" class="mt-3"></div>
     <div class="cell-panel d-none" id="cellPanel"></div>
     <div id="prodStatus"></div>
+    <button type="button" class="btn btn-outline-primary w-100 mt-3 fw-bold" id="mySkillBtn" style="min-height:52px"><i class="bi bi-person-badge"></i> わたしの力量<span class="sub d-block" data-sub="mySkill"></span></button>
   </section>
 
   <form id="recordForm" novalidate>
@@ -738,6 +757,21 @@
             <tbody id="sheetList"></tbody>
           </table></div>
           <div class="text-center text-muted py-3 d-none" id="sheetEmpty">この期間の製造記録はありません。「1週間分のサンプル」で見本を入れられます。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 力量表 -->
+    <div class="col-lg-8 order-lg-2" id="skillPanelCol">
+      <div class="panel">
+        <div class="panel-head">
+          <span><i class="bi bi-person-badge"></i> 力量表 <small class="fw-normal text-muted">実績（記録から自動で数える）＋上司の認定</small></span>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="skillCsv"><i class="bi bi-download"></i> CSVで出す</button>
+        </div>
+        <div class="panel-body">
+          <div class="small text-muted mb-2">マスを押すと認定できます（確認者の名前が残ります）。<span style="color:#d97706">★</span>＝実績が<span id="skillHint"></span>回以上で、まだ「一人でできる」になっていない人（認定の候補）。回数は目安で、認定は上司が決めます。</div>
+          <div class="table-responsive"><table class="table skill-table mb-0" id="skillTable"></table></div>
+          <div class="text-center text-muted py-3 d-none" id="skillEmpty">まだ記録がありません。「1週間分のサンプル」で見本を入れられます。</div>
         </div>
       </div>
     </div>
@@ -932,6 +966,29 @@
 </div>
 
 <!-- 事務所への呼び出し（管理者） -->
+<div class="overlay d-none" id="skillOverlay" role="dialog" aria-modal="true" aria-labelledby="skTitle">
+  <div class="overlay-box call-box">
+    <button type="button" class="btn btn-light border ov-x" id="skX" aria-label="閉じる"><i class="bi bi-x-lg"></i></button>
+    <h5 class="fw-bold" id="skTitle"><i class="bi bi-person-badge text-primary"></i> 力量の認定</h5>
+    <div id="skInfo" class="mb-2"></div>
+    <div class="lv-btns mb-2" id="skLv"></div>
+    <div class="invalid-msg d-none" id="skErr"></div>
+    <div id="skHist" class="small text-muted"></div>
+    <div class="d-flex gap-2 mt-3 ov-foot">
+      <button type="button" class="btn btn-light border flex-fill" id="skClose" style="min-height:48px">閉じる</button>
+    </div>
+  </div>
+</div>
+<div class="overlay d-none" id="mySkillOverlay" role="dialog" aria-modal="true" aria-labelledby="mySkTitle">
+  <div class="overlay-box call-box">
+    <button type="button" class="btn btn-light border ov-x" id="mySkX" aria-label="閉じる"><i class="bi bi-x-lg"></i></button>
+    <h5 class="fw-bold" id="mySkTitle"><i class="bi bi-person-badge text-primary"></i> わたしの力量 <span class="sub d-block" data-sub="mySkill"></span></h5>
+    <div id="mySkBody"></div>
+    <div class="d-flex gap-2 mt-3 ov-foot">
+      <button type="button" class="btn btn-light border flex-fill" id="mySkClose" style="min-height:48px">閉じる</button>
+    </div>
+  </div>
+</div>
 <div class="overlay d-none" id="callOverlay" role="dialog" aria-modal="true" aria-labelledby="callTitle">
   <div class="overlay-box call-box">
     <button type="button" class="btn btn-light border ov-x" id="callX" aria-label="閉じる"><i class="bi bi-x-lg"></i></button>
@@ -1383,7 +1440,8 @@
     calls: 'genbaLog.calls.v1',           // 事務所への呼び出し
     sheets: 'genbaLog.sheets.v1',         // 製造記録（1日・1レーン1枚）
     lane: 'genbaLog.lane.v1',             // このタブレットのレーン
-    tab: 'genbaLog.tab.v1'                // 現場画面のタブ
+    tab: 'genbaLog.tab.v1',               // 現場画面のタブ
+    skills: 'genbaLog.skills.v1'          // 力量表（上司の認定）
   };
   // 呼び出しの用件（作業員の画面に母語訳つきで出す。訳はAI作成・未検証）
   const CALL_REASONS = {
@@ -1484,6 +1542,27 @@
     }
   };
 
+  // ---- 力量表：作業ごとの実績（記録から自動で数える）＋上司の認定。訳はAI作成・未検証 ----
+  const SKILLS = {
+    meat: [
+      { key: 'hyg',     ja: '衛生チェック（作業前）', t: { vi: 'Kiểm tra vệ sinh (trước giờ làm)', id: 'Cek kebersihan (sebelum kerja)', my: 'သန့်ရှင်းရေး စစ်ဆေး (အလုပ်မစမီ)', km: 'ពិនិត្យអនាម័យ (មុនធ្វើការ)', en: 'Hygiene check (before work)', ko: '위생 체크(작업 전)', zh: '卫生检查（作业前）' } },
+      { key: 'eqStart', ja: '始業点検', t: { vi: 'Kiểm tra đầu ca', id: 'Pemeriksaan awal shift', my: 'အလုပ်စ စစ်ဆေးမှု', km: 'ពិនិត្យដើមវេន', en: 'Start-of-shift check', ko: '시업 점검', zh: '开工点检' } },
+      { key: 'row',     ja: '製造記録をつける', t: { vi: 'Ghi sổ sản xuất', id: 'Mengisi catatan produksi', my: 'ထုတ်လုပ်မှု မှတ်တမ်းရေး', km: 'កត់ត្រាផលិតកម្ម', en: 'Fill in the production record', ko: '생산 기록 작성', zh: '填写生产记录' } },
+      { key: 'temp',    ja: '品温を測る', t: { vi: 'Đo nhiệt độ sản phẩm', id: 'Mengukur suhu produk', my: 'ထုတ်ကုန် အပူချိန် တိုင်း', km: 'វាស់សីតុណ្ហភាពផលិតផល', en: 'Measure product temperature', ko: '품온 측정', zh: '测量产品温度' } },
+      { key: 'metal',   ja: '金属検出機で確かめる', t: { vi: 'Kiểm tra bằng máy dò kim loại', id: 'Memeriksa dengan detektor logam', my: 'သတ္တုရှာစက်ဖြင့် စစ်ဆေး', km: 'ពិនិត្យដោយម៉ាស៊ីនរកលោហៈ', en: 'Check with the metal detector', ko: '금속 검출기로 확인', zh: '用金属探测器检查' } },
+      { key: 'eqEnd',   ja: '終業点検', t: { vi: 'Kiểm tra cuối ca', id: 'Pemeriksaan akhir shift', my: 'အလုပ်ဆင်း စစ်ဆေးမှု', km: 'ពិនិត្យចុងវេន', en: 'End-of-shift check', ko: '종업 점검', zh: '收工点检' } },
+      { key: 'lot',     ja: '原料ロットの登録', t: { vi: 'Đăng ký lô nguyên liệu', id: 'Mendaftarkan lot bahan', my: 'ကုန်ကြမ်း လော့ မှတ်ပုံတင်', km: 'ចុះឈ្មោះឡូត៍វត្ថុធាតុដើម', en: 'Register material lots', ko: '원료 로트 등록', zh: '登记原料批号' } },
+      { key: 'self',    ja: '仮確認（リーダー）', t: { vi: 'Xác nhận tạm (trưởng nhóm)', id: 'Konfirmasi sementara (ketua)', my: 'ယာယီ အတည်ပြု (ခေါင်းဆောင်)', km: 'បញ្ជាក់បណ្ដោះអាសន្ន (ប្រធានក្រុម)', en: 'First check (leader)', ko: '1차 확인(리더)', zh: '初步确认（组长）' } }
+    ]
+  };
+  const SKILL_LV = [
+    { ja: '未認定', short: '—', t: { vi: 'Chưa công nhận', id: 'Belum diakui', my: 'အသိအမှတ်မပြုရသေး', km: 'មិនទាន់ទទួលស្គាល់', en: 'Not yet certified', ko: '미인정', zh: '未认定' } },
+    { ja: '見習い', short: '見習い', t: { vi: 'Đang học việc', id: 'Magang', my: 'သင်ယူဆဲ', km: 'កំពុងរៀន', en: 'Learning', ko: '견습', zh: '学徒' } },
+    { ja: '一人でできる', short: '一人で', t: { vi: 'Tự làm được', id: 'Bisa sendiri', my: 'တစ်ယောက်တည်း လုပ်နိုင်', km: 'អាចធ្វើម្នាក់ឯងបាន', en: 'Can do alone', ko: '혼자 할 수 있음', zh: '能独立完成' } },
+    { ja: '教えられる', short: '教えられる', t: { vi: 'Dạy được người khác', id: 'Bisa mengajari', my: 'အခြားသူကို သင်ပေးနိုင်', km: 'អាចបង្រៀនអ្នកដទៃបាន', en: 'Can teach others', ko: '가르칠 수 있음', zh: '能教别人' } }
+  ];
+  const SKILL_HINT = 20;   // 実績がこの回数以上で、まだ「一人でできる」でない人を「認定の候補」として出す（目安）
+
   // 「休憩中の復習」の訳（AI作成・未検証）
   const REVIEW_T = { vi: 'Ôn tập giờ nghỉ', id: 'Latihan saat istirahat', my: 'အနားယူချိန် လေ့ကျင့်ရန်',
     km: 'ហាត់រៀនពេលសម្រាក', en: 'Practice on break', ko: '휴식 시간 복습', zh: '休息时复习' };
@@ -1541,6 +1620,9 @@
   Object.assign(UI_T, {
     enterTemp: { vi: 'Nhập nhiệt độ', id: 'Masukkan suhu', my: 'အပူချိန် ထည့်ပါ', km: 'បញ្ចូលសីតុណ្ហភាព', en: 'Enter the temperature', ko: '온도를 입력하세요', zh: '请输入温度' },
     rule:      { vi: 'Tiêu chuẩn', id: 'Standar', my: 'စံ', km: 'ស្តង់ដារ', en: 'Standard', ko: '기준', zh: '标准' },
+    mySkill:   { vi: 'Năng lực của tôi', id: 'Kemampuan saya', my: 'ကျွန်ုပ်၏ စွမ်းရည်', km: 'សមត្ថភាពរបស់ខ្ញុំ', en: 'My skills', ko: '나의 역량', zh: '我的能力' },
+    times:     { vi: 'lần', id: 'kali', my: 'ကြိမ်', km: 'ដង', en: 'times', ko: '회', zh: '次' },
+    skillNote: { vi: 'Số lần được đếm tự động. Cấp độ tăng khi cấp trên công nhận.', id: 'Jumlah dihitung otomatis. Level naik saat atasan mengakui.', my: 'အကြိမ်ရေကို အလိုအလျောက် ရေတွက်သည်။ အထက်လူကြီး အသိအမှတ်ပြုမှ အဆင့်တက်သည်။', km: 'ចំនួនដងត្រូវបានរាប់ដោយស្វ័យប្រវត្តិ។ កម្រិតកើនឡើងពេលថ្នាក់លើទទួលស្គាល់។', en: 'Counts are automatic. Your level goes up when your boss certifies it.', ko: '횟수는 자동으로 셉니다. 상사가 인정하면 단계가 올라갑니다.', zh: '次数自动统计。上司认定后等级会提升。' },
     yOver:     { vi: 'Thành phẩm nặng hơn nguyên liệu. Hãy cân lại.', id: 'Produk lebih berat dari bahan. Timbang ulang.', my: 'ထုတ်ကုန်က ကုန်ကြမ်းထက် လေးနေသည်။ ပြန်ချိန်ပါ။', km: 'ផលិតផលធ្ងន់ជាងវត្ថុធាតុដើម។ សូមថ្លឹងម្តងទៀត។', en: 'Product is heavier than the material. Weigh again.', ko: '제품이 원료보다 무겁습니다. 다시 재세요.', zh: '成品比原料重。请重新称重。' },
     yLow:      { vi: 'Tỷ lệ thu hồi thấp. Hãy báo cho trưởng nhóm.', id: 'Rendemen rendah. Beri tahu ketua.', my: 'အထွက်နှုန်း နည်းနေသည်။ ခေါင်းဆောင်ကို ပြောပါ။', km: 'អត្រាទិន្នផលទាប។ សូមប្រាប់ប្រធានក្រុម។', en: 'Yield is low. Tell your leader.', ko: '수율이 낮습니다. 리더에게 알리세요.', zh: '出成率偏低。请告诉组长。' },
     outRange:  { vi: 'Ngoài tiêu chuẩn — hãy báo cho quản lý', id: 'Di luar standar — beri tahu manajer', my: 'စံနှင့် မကိုက်ညီ — မန်နေဂျာကို ပြောပါ', km: 'ក្រៅស្តង់ដារ — សូមប្រាប់អ្នកគ្រប់គ្រង', en: 'Out of standard — tell your manager', ko: '기준을 벗어남 — 관리자에게 알리세요', zh: '超出标准——请告诉管理者' }
@@ -2282,6 +2364,7 @@
     }).join('');
     lastAddedId = null;
     renderSheetsAdmin();
+    renderSkills();
     renderMix();
     renderGrowth();
     renderTrend();
@@ -3444,6 +3527,7 @@
   const SH_STATUS = { draft: '記入中', self: '仮確認済み・本確認待ち', final: '本確認済み' };
   function renderSheetsAdmin() {
     if (!$('sheetList')) return;
+    renderSkills();
     const def = !!prodDef();
     $('sheetPanelCol').classList.toggle('d-none', !def);
     if (!def) return;
@@ -3640,8 +3724,118 @@
         sheets.push(sh);
       }
     });
+    addSkillSamples();
     saveSheets(); renderSheetsAdmin(); renderSheet();
     toast('製造記録のサンプル（1週間・' + lanesOf().length + 'レーン）を入れました');
+  }
+
+  /* ---------- 力量表 ---------- */
+  let skills = {};
+  try { skills = JSON.parse(store.get(KEYS.skills)) || {}; } catch (e) { skills = {}; }
+  const saveSkills = () => store.set(KEYS.skills, JSON.stringify(skills));
+  const skillList = () => SKILLS[settings.template] || null;
+  const skillOf = (id, key) => (((skills[settings.template] || {})[id] || {})[key]) || { lv: 0 };
+  // 記録から作業ごとの回数と最後にした日を数える（消した行は数えない）
+  function skillStats() {
+    const tpl = settings.template, cnt = {}, names = {};
+    const add = (id, key, day) => {
+      id = normId(id); if (!id || id.includes('（')) return;
+      const c = (cnt[id] = cnt[id] || {})[key] = cnt[id][key] || { n: 0, last: '' };
+      c.n++; if (day && day > c.last) c.last = day;
+    };
+    sheets.filter(s => s.template === tpl).forEach(sh => {
+      activeRows(sh).forEach(r => { const w = r.worker || r.by; add(w, 'row', sh.date);
+        if (r.temp != null && r.temp !== '') add(w, 'temp', sh.date); if (r.metal != null) add(w, 'metal', sh.date); });
+      ['start', 'end'].forEach(w => new Set(Object.values((sh.equip || {})[w] || {}).map(e => e.by).filter(Boolean)).forEach(b => add(b, w === 'start' ? 'eqStart' : 'eqEnd', sh.date)));
+      (sh.lots || []).forEach(l => add(l.by, 'lot', sh.date));
+      if (sh.selfBy) add(sh.selfBy, 'self', sh.date);
+    });
+    records.filter(r => !r.template || r.template === tpl).forEach(r => {
+      const id = normId(workerIdOf(r)); add(id, 'hyg', ymd(new Date(r.time)));
+      if (r.workerName && !names[id]) names[id] = r.workerName;
+    });
+    Object.keys(skills[tpl] || {}).forEach(id => { cnt[id] = cnt[id] || {}; });
+    lanesOf().forEach(l => leadersOf(l).forEach(id => { cnt[id] = cnt[id] || {}; }));
+    return { cnt, names };
+  }
+  const lvShort = (lv) => SKILL_LV[lv || 0].short;
+  function renderSkills() {
+    if (!$('skillTable')) return;
+    const list = skillList();
+    $('skillPanelCol').classList.toggle('d-none', !list);
+    if (!list) return;
+    $('skillHint').textContent = SKILL_HINT;
+    const { cnt, names } = skillStats(), ids = Object.keys(cnt).sort();
+    $('skillEmpty').classList.toggle('d-none', ids.length > 0);
+    $('skillTable').innerHTML = ids.length ? `<thead><tr><th>社員ID</th>${list.map(t => `<th>${esc(t.ja)}</th>`).join('')}</tr></thead><tbody>` +
+      ids.map(id => `<tr><td><b>${esc(id)}</b>${names[id] ? `<br><small class="text-muted">${esc(names[id])}</small>` : ''}</td>${list.map(t => {
+        const st = (cnt[id] || {})[t.key] || { n: 0 }, sk = skillOf(id, t.key), cand = st.n >= SKILL_HINT && (sk.lv || 0) < 2;
+        return `<td><button type="button" class="sk-cell lv${sk.lv || 0}" data-skw="${esc(id)}" data-skt="${t.key}" aria-label="${esc(id)} ${esc(t.ja)} ${esc(SKILL_LV[sk.lv || 0].ja)} ${st.n}回">${cand ? '<span class="star">★</span>' : ''}<b>${esc(lvShort(sk.lv))}</b><small>${st.n}回</small></button></td>`;
+      }).join('')}</tr>`).join('') + '</tbody>' : '';
+  }
+  let skSel = null;
+  function openSkill(id, key) {
+    skSel = { id, key };
+    const t = skillList().find(x => x.key === key), st = (skillStats().cnt[id] || {})[key] || { n: 0, last: '' }, sk = skillOf(id, key);
+    $('skInfo').innerHTML = `<div class="fw-bold">${esc(id)}　${esc(t.ja)}</div><div class="small text-muted">実績 ${st.n}回${st.last ? `・最後にした日 ${esc(st.last)}` : ''}${st.n >= SKILL_HINT && (sk.lv || 0) < 2 ? '　<span style="color:#d97706">★認定の候補</span>' : ''}</div>`;
+    $('skLv').innerHTML = SKILL_LV.map((L, lv) => `<button type="button" class="lv-btn ${lv === (sk.lv || 0) ? 'on' : ''}" data-lv="${lv}">${esc(L.ja)}</button>`).join('');
+    $('skHist').innerHTML = (sk.hist || []).length ? '<b>認定の履歴</b><br>' + sk.hist.slice().reverse().map(h => `${esc(SKILL_LV[h.from || 0].ja)} → ${esc(SKILL_LV[h.to].ja)}（${esc(h.by)} ${new Date(h.at).toLocaleString('ja-JP')}）`).join('<br>') : '';
+    $('skErr').classList.add('d-none');
+    $('skillOverlay').classList.remove('d-none');
+  }
+  function setSkill(lv) {
+    if (!skSel) return;
+    const by = $('confirmer').value.trim();
+    if (!by) { $('skErr').textContent = '先に上の「確認者」に名前を入れてください（だれが認定したか残します）'; $('skErr').classList.remove('d-none'); return; }
+    const tpl = settings.template, cur = skillOf(skSel.id, skSel.key);
+    if ((cur.lv || 0) === lv) return;
+    const at = new Date().toISOString();
+    skills[tpl] = skills[tpl] || {}; skills[tpl][skSel.id] = skills[tpl][skSel.id] || {};
+    skills[tpl][skSel.id][skSel.key] = { lv, by, at, hist: (cur.hist || []).concat({ from: cur.lv || 0, to: lv, by, at }) };
+    saveSkills(); renderSkills(); openSkill(skSel.id, skSel.key);
+    toast(`${skSel.id} さんを「${SKILL_LV[lv].ja}」にしました`);
+  }
+  // 作業員：自分の力量を母語つきで見る
+  function openMySkill() {
+    const id = normId($('prodWorker').value), list = skillList();
+    if (!list) return;
+    if (!id) { toast('先に「今の担当（社員ID）」を入れてください', 'var(--ng)', tr('needId')); $('prodWorker').focus(); return; }
+    const st = skillStats().cnt[id] || {}, L = lang;
+    $('mySkBody').innerHTML = `<div class="fw-bold mb-1">${esc(id)}</div><div class="small text-muted mb-2">回数は記録から自動で数えます。段階は上司が認めると上がります。<span class="sub" lang="${L}">${esc(tr('skillNote'))}</span></div>` +
+      list.map(t => { const sk = skillOf(id, t.key), n = (st[t.key] || { n: 0 }).n, lv = sk.lv || 0;
+        return `<div class="my-skill"><div>${esc(t.ja)}<span class="sub" lang="${L}">${esc(t.t[L] || '')}</span><small class="text-muted">${n}回 <span lang="${L}">${n} ${esc(tr('times'))}</span></small></div>
+          <div class="lv lv${lv}">${esc(SKILL_LV[lv].ja)}<span class="sub d-block" lang="${L}">${esc(SKILL_LV[lv].t[L] || '')}</span></div></div>`; }).join('');
+    $('mySkillOverlay').classList.remove('d-none');
+  }
+  function exportSkillCsv() {
+    const list = skillList(); if (!list) return;
+    const { cnt, names } = skillStats(), ids = Object.keys(cnt).sort();
+    const head = ['社員ID', '名前', ...list.flatMap(t => [`${t.ja} 認定`, `${t.ja} 実績(回)`, `${t.ja} 最後にした日`]), '最後に認定した人', '最後に認定した日時'];
+    const rows = ids.map(id => {
+      const latest = list.map(t => skillOf(id, t.key)).filter(x => x.at).sort((a, b) => b.at.localeCompare(a.at))[0];
+      return [id, names[id] || '', ...list.flatMap(t => { const c = (cnt[id] || {})[t.key] || { n: 0, last: '' }; return [SKILL_LV[skillOf(id, t.key).lv || 0].ja, c.n, c.last]; }),
+        latest ? latest.by : '', latest ? new Date(latest.at).toLocaleString('ja-JP') : ''];
+    });
+    downloadCsv(`genba-log_skills_${ymd(new Date())}.csv`, [head, ...rows]);
+    toast(`力量表をCSVで出しました（${ids.length}人）`);
+  }
+  // サンプル：まだ認定がないときだけ、見本の認定を入れる
+  function addSkillSamples() {
+    const tpl = settings.template; if (!skillList() || Object.keys(skills[tpl] || {}).length) return;
+    const by = '山田（サンプル）', at = new Date(Date.now() - 3 * 86400000).toISOString();
+    // 回数に合わせた段階にする（15回以上→一人でできる、3回以上→見習い）。見本として一部だけ変える
+    const { cnt } = skillStats(), extra = { 'TT-0123': { row: 3, temp: 3 }, 'ID-0201': { lot: 1 }, 'MM-0310': { metal: 1 } };
+    skills[tpl] = {};
+    Object.entries(cnt).forEach(([id, ks]) => {
+      skills[tpl][id] = {};
+      skillList().forEach(t => {
+        const n = (ks[t.key] || { n: 0 }).n, ex = (extra[id] || {})[t.key];
+        let lv = ex != null ? ex : n >= 15 ? 2 : n >= 3 ? 1 : 0;
+        if (id === 'KH-0412') lv = Math.min(lv, 1);   // 入ったばかりの人
+        if (lv) skills[tpl][id][t.key] = { lv, by, at, hist: [{ from: 0, to: lv, by, at }] };
+      });
+    });
+    saveSkills();
   }
 
   /* ---------- 事務所への呼び出し ---------- */
@@ -3908,6 +4102,12 @@
     else if (e.key === 'Enter') { $('cpOk').click(); e.preventDefault(); }
   });
   $('prodSampleBtn').addEventListener('click', addProdSamples);
+  $('skillTable').addEventListener('click', (e) => { const b = e.target.closest('[data-skw]'); if (b) openSkill(b.dataset.skw, b.dataset.skt); });
+  $('skLv').addEventListener('click', (e) => { const b = e.target.closest('[data-lv]'); if (b) setSkill(+b.dataset.lv); });
+  ['skX', 'skClose'].forEach(id => $(id).addEventListener('click', () => $('skillOverlay').classList.add('d-none')));
+  ['mySkX', 'mySkClose'].forEach(id => $(id).addEventListener('click', () => $('mySkillOverlay').classList.add('d-none')));
+  $('mySkillBtn').addEventListener('click', openMySkill);
+  $('skillCsv').addEventListener('click', exportSkillCsv);
   $('rangeCsv').addEventListener('click', exportRange);
   ['rangeFrom', 'rangeTo'].forEach(id => $(id).addEventListener('change', renderSheetsAdmin));
   $('sheetList').addEventListener('click', (e) => { const b = e.target.closest('[data-sheet]'); if (b) openSheet(b.dataset.sheet); });
@@ -3977,6 +4177,10 @@
       renderSheetsAdmin();
       if (!$('prodView').classList.contains('d-none')) renderSheet();
       if (openSheetId && !$('sheetOverlay').classList.contains('d-none')) openSheet(openSheetId);
+    } else if (e.key === KEYS.skills) {
+      try { skills = JSON.parse(e.newValue) || {}; } catch (err) { skills = {}; }
+      renderSkills();
+      if (!$('mySkillOverlay').classList.contains('d-none')) openMySkill();
     } else if (e.key === KEYS.practice) {
       try { practiceLog = JSON.parse(e.newValue) || []; } catch (err) { practiceLog = []; }
       renderAdmin();
