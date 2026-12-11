@@ -159,6 +159,22 @@
   .lot-add { min-height: 52px; border: 2px dashed #64748b; border-radius: .6rem; background: #fff; color: #0f172a; font-weight: 800; padding: .3rem .8rem; line-height: 1.2; }
   .lot-add .sub { font-size: .7rem; font-weight: 600; }
   .lot-add.sel { border-style: solid; border-color: #2563eb; background: #eff6ff; }
+  .sheet td.rn .rn-del { display: block; margin: .15rem auto 0; border: 0; background: transparent; color: #94a3b8; font-size: 1rem; min-height: 30px; min-width: 30px; }
+  .sheet tr.del td { background: #f1f5f9 !important; color: #94a3b8 !important; }
+  .sheet tr.del td .cell { text-decoration: line-through; opacity: .6; }
+  .sheet tr.del-info td { height: auto; text-align: left; background: #f8fafc; color: #64748b; font-size: .78rem; font-weight: 700; padding: .3rem .5rem; }
+  .sheet tr.del-info button { min-height: 36px; margin-left: .5rem; border: 2px solid #2563eb; background: #fff; color: #1d4ed8; border-radius: .5rem; font-weight: 800; padding: 0 .6rem; }
+  .sheet td.fixed, .eq-item.fixed { position: relative; }
+  .sheet td.fixed::after, .eq-item.fixed::after { content: ''; position: absolute; top: 0; right: 0; border-left: 12px solid transparent; border-top: 12px solid #f59e0b; }
+  .sheet .add-row .add-btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .sheet .add-row .add-btns button + button { border-left: 1px solid #cbd5e1; }
+  .sheet-tools { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: .35rem; }
+  .sheet-tools button { min-height: 40px; border: 2px solid #cbd5e1; background: #fff; color: #334155; border-radius: .5rem; font-weight: 700; font-size: .85rem; padding: .1rem .6rem; }
+  .cp-hist { background: #fffbeb; border: 1px solid #fcd34d; border-radius: .5rem; padding: .3rem .5rem; font-size: .8rem; margin: .35rem 0; }
+  .undo-bar { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 60; background: #0f172a; color: #fff; border-radius: 1rem;
+              padding: .5rem .6rem .5rem 1rem; display: flex; align-items: center; gap: .7rem; box-shadow: 0 8px 24px rgba(15,23,42,.3); font-weight: 800; max-width: 94vw; }
+  .undo-bar .sub { display: block; font-size: .72rem; font-weight: 600; }
+  .undo-bar button { min-height: 48px; border: 0; border-radius: .7rem; background: #facc15; color: #0f172a; font-weight: 900; padding: 0 .9rem; line-height: 1.1; }
   .sheet-wrap { overflow-x: auto; border: 2px solid #94a3b8; border-radius: .4rem; background: #fff; -webkit-overflow-scrolling: touch; }
   .sheet { border-collapse: collapse; min-width: 100%; font-size: .95rem; }
   .sheet th { background: #e2e8f0; color: #0f172a; font-weight: 800; font-size: .8rem; text-align: center; padding: .35rem .45rem; border: 1px solid #94a3b8; white-space: nowrap; position: sticky; top: 0; }
@@ -173,8 +189,11 @@
   .sheet td .cell .sub { font-size: .66rem; font-weight: 500; }
   .sheet td.sel { outline: 3px solid #2563eb; outline-offset: -3px; background: #eff6ff; }
   .sheet td.ng { background: #fee2e2; color: #991b1b; }
+  .sheet td.warn { background: #ffedd5; color: #9a3412; font-weight: 700; }
   .sheet td.miss { background: #fef9c3; }
   .sheet td.calc { background: #f8fafc; color: #475569; }
+  .sheet td.calc.ng { background: #fee2e2; color: #991b1b; font-weight: 700; }
+  .sheet td.calc.warn { background: #ffedd5; color: #9a3412; }
   .sheet td.empty-cell .cell { color: #cbd5e1; }
   .sheet .add-row td { height: auto; }
   .sheet .add-row button { width: 100%; min-height: 52px; border: 0; background: #f8fafc; color: #0f172a; font-weight: 800; }
@@ -188,6 +207,13 @@
   .keypad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; }
   .keypad button { min-height: 54px; font-size: 1.35rem; font-weight: 900; border-radius: .6rem; border: 2px solid #cbd5e1; background: #fff; color: #0f172a; }
   .keypad .k-ok { background: #2563eb; border-color: #2563eb; color: #fff; grid-column: span 2; font-size: 1.1rem; }
+  .keypad .k-ok1 { grid-column: span 1; }
+  .keypad.alpha { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .keypad.alpha button { min-height: 48px; font-size: 1.15rem; }
+  .keypad .k-tgl { background: #e2e8f0; font-size: 1rem; }
+  .cp-val small { font-size: 1rem; font-weight: 700; }
+  .cp-msg { color: #991b1b; font-size: .85rem; min-height: 0; }
+  .cp-msg .sub { font-size: .78rem; }
   .keypad .k-mic { background: var(--brand); border-color: var(--brand); color: #fff; font-size: 1rem; }
   .keypad .k-mic.listening { background: var(--ng); border-color: var(--ng); }
   .keypad .k-mic .sub, .keypad .k-ok .sub { font-size: .7rem; font-weight: 600; }
@@ -442,7 +468,14 @@
   /* PIN入力・トースト */
   .overlay { position: fixed; inset: 0; background: rgba(15,23,42,.55); z-index: 200;
              display: grid; place-items: center; padding: 1rem; }
-  .overlay-box { background: #fff; border-radius: 1rem; padding: 1.4rem; width: 100%; max-width: 360px; }
+  .overlay-box { background: #fff; border-radius: 1rem; padding: 1.4rem; width: 100%; max-width: 360px; box-sizing: border-box;
+                 max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); overflow-y: auto;
+                 overscroll-behavior: contain; position: relative; }
+  /* ボタンは画面の下に固定して、いつでも押せるようにする */
+  .ov-foot { position: sticky; bottom: -1.4rem; background: inherit; margin: 0 -1.4rem -1.4rem;
+             padding: .75rem 1.4rem 1.4rem; border-top: 1px solid rgba(0,0,0,.08); z-index: 2; }
+  .call-box > h5 { padding-right: 3rem; }
+  .ov-x { position: absolute; top: .5rem; right: .5rem; min-width: 44px; min-height: 44px; }
 
   /* 事務所への呼び出し */
   .call-banner { background: var(--ng); color: #fff; border-radius: 1rem; padding: 1rem 1.1rem; margin-bottom: 1rem;
@@ -551,6 +584,7 @@
     <div id="eqStart"></div>
     <div id="lotBlock"></div>
     <div class="small text-muted mb-1"><i class="bi bi-hand-index"></i> マスをタップして入力 <span class="sub d-inline" data-sub="tapCell"></span></div>
+    <div class="sheet-tools" id="sheetTools"></div>
     <div class="sheet-wrap"><table class="sheet" id="prodSheet"></table></div>
     <div id="eqEnd" class="mt-3"></div>
     <div class="cell-panel d-none" id="cellPanel"></div>
@@ -860,6 +894,7 @@
 </div>
 
 <div class="toast-lite" id="toast" role="status"></div>
+<div class="undo-bar d-none" id="undoBar" role="status"><span id="undoText"></span><button type="button" id="undoBtn"></button></div>
 
 <!-- 製造記録を開く（管理者） -->
 <div class="overlay d-none" id="sheetOverlay" role="dialog" aria-modal="true" aria-labelledby="shTitle">
@@ -880,6 +915,7 @@
 <!-- 改善措置の記録（管理者・食肉加工） -->
 <div class="overlay d-none" id="actOverlay" role="dialog" aria-modal="true" aria-labelledby="actTitle">
   <div class="overlay-box call-box">
+    <button type="button" class="btn btn-light border ov-x" id="actX" aria-label="閉じる"><i class="bi bi-x-lg"></i></button>
     <h5 class="fw-bold" id="actTitle"><i class="bi bi-clipboard2-check-fill text-success"></i> 改善措置を記録して確認</h5>
     <div class="small text-muted mb-1" id="actWho"></div>
     <div class="mb-2" id="actDev"></div>
@@ -888,7 +924,7 @@
     <label class="form-label fw-bold mb-1" for="actNote">くわしく <small class="text-muted fw-normal">なくてもOK</small></label>
     <input id="actNote" class="form-control mb-1" maxlength="100" placeholder="例：ロット1234567890の肉 3kgを保留" autocomplete="off">
     <div class="invalid-msg d-none" id="actErr"></div>
-    <div class="d-flex gap-2 mt-3">
+    <div class="d-flex gap-2 mt-3 ov-foot">
       <button type="button" class="btn btn-light border flex-fill" id="actCancel" style="min-height:48px">やめる</button>
       <button type="button" class="btn btn-success flex-fill fw-bold" id="actSave" style="min-height:48px"><i class="bi bi-check2-square"></i> 記録して確認</button>
     </div>
@@ -898,6 +934,7 @@
 <!-- 事務所への呼び出し（管理者） -->
 <div class="overlay d-none" id="callOverlay" role="dialog" aria-modal="true" aria-labelledby="callTitle">
   <div class="overlay-box call-box">
+    <button type="button" class="btn btn-light border ov-x" id="callX" aria-label="閉じる"><i class="bi bi-x-lg"></i></button>
     <h5 class="fw-bold" id="callTitle"><i class="bi bi-megaphone-fill text-danger"></i> 事務所に呼び出す</h5>
     <div class="small text-muted mb-2" id="callWho"></div>
     <div class="form-label fw-bold mb-1">用件 <small class="text-muted fw-normal">作業員の画面には母語の訳つきで出ます</small></div>
@@ -907,7 +944,7 @@
     <label class="form-label fw-bold mb-1" for="callMsg">ひとこと <small class="text-muted fw-normal">なくてもOK・日本語のまま表示</small></label>
     <input id="callMsg" class="form-control mb-1" maxlength="60" placeholder="例：手袋を持って来てください" autocomplete="off">
     <div class="invalid-msg d-none" id="callErr"></div>
-    <div class="d-flex gap-2 mt-3">
+    <div class="d-flex gap-2 mt-3 ov-foot">
       <button type="button" class="btn btn-light border flex-fill" id="callCancel" style="min-height:48px">やめる</button>
       <button type="button" class="btn btn-danger flex-fill fw-bold" id="callSend" style="min-height:48px"><i class="bi bi-megaphone-fill"></i> 呼び出す</button>
     </div>
@@ -983,9 +1020,6 @@
     oil:     { ja: '異音・油もれなし', icon: 'bi-volume-up-fill', t: {
                vi: 'Không có tiếng lạ, không rò dầu', id: 'Tidak ada suara aneh/bocor oli', my: 'ထူးဆန်းသောအသံ၊ ဆီယို မရှိ', km: 'គ្មានសំឡេងចម្លែក គ្មានប្រេងលេច',
                en: 'No strange noise or oil leaks', ko: '이상음·기름 누출 없음', zh: '无异响、无漏油' } },
-    vital:   { ja: '利用者の体調確認', icon: 'bi-clipboard2-pulse', t: {
-               vi: 'Kiểm tra sức khỏe người sử dụng', id: 'Cek kondisi penghuni', my: 'အသုံးပြုသူ ကျန်းမာရေး စစ်ဆေး', km: 'ពិនិត្យសុខភាពអ្នកប្រើប្រាស់',
-               en: "Residents' condition checked", ko: '이용자 상태 확인', zh: '确认入住者身体状况' } },
     fall:    { ja: '床・手すりの安全（転倒防止）', icon: 'bi-exclamation-triangle-fill', t: {
                vi: 'Sàn, tay vịn an toàn (chống ngã)', id: 'Lantai & pegangan aman (cegah jatuh)', my: 'ကြမ်းပြင်၊ လက်ရန်း ဘေးကင်း (မလဲစေရန်)', km: 'ឥដ្ឋ និងបង្កាន់ដៃមានសុវត្ថិភាព (ការពារការដួល)',
                en: 'Floor & handrails safe (fall prevention)', ko: '바닥·난간 안전(낙상 방지)', zh: '地面、扶手安全（防跌倒）' } },
@@ -1012,7 +1046,7 @@
     wear: ['服装', '帽子', 'マスク', '身だしなみ'], boots: ['長靴'], tool83: ['器具の洗浄', '器具の消毒', 'ナイフ消毒', '包丁の消毒'],
     glove: ['手袋の交換', '手袋'], cold: ['冷蔵', '冷凍', '庫内温度'], ppe: ['保護具', '耳栓', '保護メガネ', 'ゴーグル'],
     machine: ['始業点検', '機械の点検', '設備点検'], foreign: ['異物', '虫の混入'], oil: ['異音', '油もれ', '油漏れ', 'オイル漏れ'],
-    vital: ['利用者の体調', 'バイタル'], fall: ['転倒', '手すり', '床の安全'], helmet: ['ヘルメット', '安全帯', 'フルハーネス'],
+    fall: ['転倒', '手すり', '床の安全'], helmet: ['ヘルメット', '安全帯', 'フルハーネス'],
     ky: ['KY', '危険予知'], shoes: ['安全靴'], fork: ['フォークリフト'], aisle: ['通路']
   };
 
@@ -1096,32 +1130,8 @@
           my: 'အညစ်အကြေး သို့မဟုတ် အင်းဆက် ရောနှော မပါပါ။', km: 'គ្មានវត្ថុចម្លែក ឬសត្វល្អិតលាយឡំទេ។',
           en: 'No foreign matter or insects were found.', ko: '이물이나 벌레 혼입은 없었습니다.', zh: '没有混入异物或虫子。' } },
 
-    K1: { ja: '203号室の利用者さんの体温は36.5度です。', kana: 'にひゃくさんごうしつの りようしゃさんの たいおんは さんじゅうろくてんごどです。', code: '203号室', check: 'vital', t: {
-          vi: 'Nhiệt độ của người sử dụng phòng 203 là 36,5℃.', id: 'Suhu tubuh penghuni kamar 203 adalah 36,5℃.',
-          my: 'အခန်း 203 က အသုံးပြုသူရဲ့ ကိုယ်အပူချိန်က 36.5℃ ပါ။', km: 'សីតុណ្ហភាពរាងកាយរបស់អ្នកប្រើប្រាស់បន្ទប់ 203 គឺ 36.5℃។',
-          en: 'The resident in room 203 has a temperature of 36.5℃.', ko: '203호실 이용자분의 체온은 36.5도입니다.', zh: '203号房间入住者的体温是36.5度。' } },
-    K2: { ja: '床がぬれていたので、ふきました。', kana: 'ゆかが ぬれていたので、ふきました。', check: 'fall', t: {
-          vi: 'Sàn bị ướt nên tôi đã lau khô.', id: 'Lantai basah, jadi sudah saya lap.',
-          my: 'ကြမ်းပြင် စိုနေလို့ သုတ်လိုက်ပါပြီ။', km: 'ឥដ្ឋសើម ដូច្នេះខ្ញុំបានជូតរួចហើយ។',
-          en: 'The floor was wet, so I wiped it.', ko: '바닥이 젖어 있어서 닦았습니다.', zh: '地板湿了，我已经擦干了。' } },
 
-    B1: { ja: '3工区の作業を始めます。', kana: 'さんこうくの さぎょうを はじめます。', code: '3工区', t: {
-          vi: 'Tôi bắt đầu làm việc ở khu vực 3.', id: 'Saya mulai bekerja di area 3.',
-          my: 'ဧရိယာ 3 မှာ အလုပ် စလုပ်ပါမယ်။', km: 'ខ្ញុំចាប់ផ្តើមធ្វើការនៅតំបន់ទី 3។',
-          en: 'Starting work in section 3.', ko: '3공구 작업을 시작하겠습니다.', zh: '开始3工区的作业。' } },
-    B2: { ja: '安全帯をつけました。', kana: 'あんぜんたいを つけました。', check: 'helmet', t: {
-          vi: 'Tôi đã đeo dây an toàn.', id: 'Saya sudah memakai sabuk pengaman.',
-          my: 'ဘေးကင်းရေးခါးပတ် ဝတ်ပြီးပါပြီ။', km: 'ខ្ញុំបានពាក់ខ្សែក្រវាត់សុវត្ថិភាពរួចហើយ។',
-          en: 'I put on my safety harness.', ko: '안전대를 착용했습니다.', zh: '我已经系好安全带了。' } },
 
-    L1: { ja: '出荷番号L-0512のピッキングを始めます。', kana: 'しゅっかばんごう L-0512の ピッキングを はじめます。', code: 'L-0512', t: {
-          vi: 'Tôi bắt đầu lấy hàng cho mã xuất hàng L-0512.', id: 'Saya mulai picking untuk nomor pengiriman L-0512.',
-          my: 'ပို့ကုန်နံပါတ် L-0512 ကို ပစ္စည်းရွေးထုတ်ခြင်း စတင်ပါမယ်။', km: 'ខ្ញុំចាប់ផ្តើមរើសទំនិញសម្រាប់លេខដឹកជញ្ជូន L-0512។',
-          en: 'Starting picking for shipment L-0512.', ko: '출하 번호 L-0512 피킹을 시작하겠습니다.', zh: '开始拣选出货编号L-0512。' } },
-    L2: { ja: 'フォークリフトの点検が終わりました。異常はありません。', kana: 'フォークリフトの てんけんが おわりました。いじょうは ありません。', check: 'fork', t: {
-          vi: 'Tôi đã kiểm tra xe nâng xong, không có gì bất thường.', id: 'Pemeriksaan forklift sudah selesai, tidak ada masalah.',
-          my: 'ဖော့ကလစ် စစ်ဆေးမှု ပြီးပါပြီ။ ပုံမှန်မဟုတ်တာ မရှိပါ။', km: 'ការពិនិត្យរថយន្តលើកទំនិញបានបញ្ចប់ គ្មានអ្វីមិនប្រក្រតីទេ។',
-          en: 'Forklift check is done. Nothing abnormal.', ko: '지게차 점검을 마쳤습니다. 이상은 없습니다.', zh: '叉车点检已完成，没有异常。' } }
   };
 
   /* =========================================================
@@ -1148,18 +1158,6 @@
              checks: ['hand', 'health', 'wear', 'foreign'],
              codeLabel: '出荷ロット・生産者番号', codePh: '例：A-1210-15',
              phrases: ['C1', 'A1', 'A2', 'C2', 'C3'], targetLabel: '設備' },
-    care:  { name: '介護', icon: 'bi-person-hearts', desc: '介護施設・デイサービス',
-             checks: ['hand', 'health', 'wear', 'vital', 'fall'],
-             codeLabel: '部屋番号・利用者', codePh: '例：203号室',
-             phrases: ['C1', 'K1', 'K2', 'C3'], targetLabel: '部屋' },
-    build: { name: '建設', icon: 'bi-cone-striped', desc: '建築・土木の現場',
-             checks: ['health', 'helmet', 'ky', 'machine'],
-             codeLabel: '工区・作業場所', codePh: '例：3工区',
-             phrases: ['B2', 'B1', 'C2', 'C3'], targetLabel: '重機' },
-    logi:  { name: '物流倉庫', icon: 'bi-box-seam', desc: '入出荷・ピッキング・保管',
-             checks: ['health', 'shoes', 'fork', 'aisle'],
-             codeLabel: '出荷番号・棚番', codePh: '例：L-0512',
-             phrases: ['L2', 'L1', 'C2', 'C3'], targetLabel: '車両・設備' }
   };
 
   // 場所（QRを貼るところ）の初期値。管理者画面で名前や項目を変えられる
@@ -1169,13 +1167,10 @@
     food:  [{ name: '作業場の入口', checks: ['hand', 'health', 'wear'] }, { name: '盛り付けライン', checks: ['glove'] }],
     metal: [{ name: '作業場の入口', checks: ['health', 'ppe'] }, { name: 'プレスエリア', checks: ['machine', 'oil'], targets: ['1号機', '2号機', '3号機'] }],
     agri:  [{ name: '作業場の入口', checks: ['hand', 'health', 'wear'] }, { name: '選果ライン', checks: ['foreign'] }],
-    care:  [{ name: '職員入口', checks: ['hand', 'health', 'wear'] }, { name: '2階 居室', checks: ['vital', 'fall'], targets: ['201号室', '202号室', '203号室', '204号室'] }],
-    build: [{ name: '朝礼広場', checks: ['health', 'helmet', 'ky'] }, { name: '重機置き場', checks: ['machine'], targets: ['バックホウ1号', 'バックホウ2号', 'クレーン'] }],
-    logi:  [{ name: '倉庫の入口', checks: ['health', 'shoes'] }, { name: 'フォークリフト置き場', checks: ['fork'], targets: ['1号車', '2号車', '3号車'] }, { name: '保管エリア', checks: ['aisle'] }]
   };
 
   // 帯の色（文字の下に敷く色）
-  const HDR_RGB = { meat: '92,32,32', fish: '12,52,84', food: '74,44,20', metal: '28,25,23', agri: '30,70,40', care: '20,83,70', build: '23,37,64', logi: '72,50,28' };
+  const HDR_RGB = { meat: '92,32,32', fish: '12,52,84', food: '74,44,20', metal: '28,25,23', agri: '30,70,40' };
 
   /* =========================================================
      帯のイラスト（写真を入れていないときに表示）
@@ -1341,63 +1336,6 @@
         <path d="M-34 -10 l-4 -6" stroke="#78350f" stroke-width="5" stroke-linecap="round"/>
       </g>`),
 
-    // 介護：ハートと車いす、窓の光
-    care: () => svgWrap(`
-      <rect width="1200" height="160" fill="#d9f2e6"/>
-      <path d="M640 0 H1200 V160 H600Z" fill="#c4ead7"/>
-      <g fill="#fff" opacity=".7"><rect x="1040" y="18" width="56" height="70" rx="6"/><rect x="1104" y="18" width="56" height="70" rx="6"/></g>
-      <path d="M1068 18 V88 M1132 18 V88 M1040 53 H1160" stroke="#a7d8bf" stroke-width="4"/>
-      <g transform="translate(760 80)">
-        <path d="M0 34 C-60 -6 -44 -52 -12 -44 C-4 -42 0 -36 0 -30 C0 -36 4 -42 12 -44 C44 -52 60 -6 0 34Z" fill="#f472b6"/>
-        <path d="M-6 -22 h12 v12 h12 v12 h-12 v12 h-12 v-12 h-12 v-12 h12z" fill="#fff"/>
-      </g>
-      <g transform="translate(910 96)" stroke="#0f766e" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="0" cy="20" r="34"/><circle cx="0" cy="20" r="4" fill="#0f766e"/>
-        <path d="M-26 -40 V0 H30 L44 30"/><path d="M-26 -40 h-12"/><circle cx="54" cy="44" r="7" fill="#fff"/>
-      </g>
-      <g transform="translate(1000 112)" fill="#f59e0b"><circle r="10"/><circle cx="22" cy="-6" r="7" fill="#fbbf24"/></g>`),
-
-    // 建設：クレーン、ヘルメット、カラーコーン
-    build: () => svgWrap(`
-      <rect width="1200" height="160" fill="#1e3a5f"/>
-      <rect y="128" width="1200" height="32" fill="#a16207"/>
-      <rect y="124" width="1200" height="6" fill="#ca8a04"/>
-      <g stroke="#facc15" stroke-width="5" fill="none">
-        <path d="M1060 128 V22 M1080 128 V22 M1060 22 H1180 M1060 22 L700 22 M1060 40 L720 22"/>
-        <path d="M1060 50 L1080 70 L1060 90 L1080 110 L1060 128 M1080 50 L1060 70 L1080 90 L1060 110"/>
-      </g>
-      <rect x="1150" y="22" width="32" height="26" fill="#78716c"/>
-      <path d="M800 22 V70" stroke="#e5e7eb" stroke-width="2"/>
-      <rect x="784" y="70" width="32" height="20" fill="#9ca3af" stroke="#e5e7eb" stroke-width="2"/>
-      <g transform="translate(900 104)">
-        <path d="M-52 10 C-52 -40 52 -40 52 10Z" fill="#facc15"/><rect x="-62" y="8" width="124" height="12" rx="6" fill="#eab308"/>
-        <path d="M-8 -30 h16 v38 h-16z" fill="#fde047"/>
-        <path d="M-20 -14 h40 v12 h-40z" fill="#15803d"/><path d="M-6 -20 h12 v24 h-12z" fill="#15803d"/>
-      </g>
-      <g transform="translate(990 128)"><path d="M-16 0 L-4 -54 H4 L16 0Z" fill="#f97316"/><path d="M-11 -20 H11 L9 -30 H-9Z M-7 -40 H7 L6 -46 H-6Z" fill="#fff"/><rect x="-22" y="-4" width="44" height="6" fill="#ea580c"/></g>
-      <g transform="translate(704 128)"><path d="M-12 0 L-3 -40 H3 L12 0Z" fill="#f97316"/><path d="M-8 -15 H8 L7 -22 H-7Z" fill="#fff"/></g>`),
-
-    // 物流倉庫：棚と段ボール、フォークリフト
-    logi: () => svgWrap(`
-      <rect width="1200" height="160" fill="#efe4d2"/>
-      <g stroke="#57534e" stroke-width="6"><path d="M1030 0 V160 M1190 0 V160 M1030 58 H1190 M1030 112 H1190"/></g>
-      <g fill="#c8925a" stroke="#8a5a2b" stroke-width="2">
-        <rect x="1040" y="20" width="60" height="36"/><rect x="1108" y="26" width="72" height="30"/>
-        <rect x="1044" y="74" width="50" height="36"/><rect x="1100" y="68" width="40" height="42"/><rect x="1146" y="80" width="36" height="30"/>
-      </g>
-      <g fill="#e7c08f"><rect x="1064" y="20" width="12" height="36"/><rect x="1138" y="26" width="12" height="30"/><rect x="1063" y="74" width="12" height="36"/></g>
-      <g transform="translate(860 118)">
-        <rect x="-70" y="-40" width="92" height="40" rx="6" fill="#f59e0b"/>
-        <path d="M-60 -40 V-86 H-8 L8 -40" fill="none" stroke="#374151" stroke-width="6" stroke-linejoin="round"/>
-        <rect x="-74" y="-50" width="20" height="14" rx="3" fill="#374151"/>
-        <path d="M30 -96 V6 M30 4 H80" stroke="#374151" stroke-width="7" stroke-linecap="round"/>
-        <g fill="#c8925a" stroke="#8a5a2b" stroke-width="2"><rect x="36" y="-34" width="44" height="34"/></g>
-        <rect x="52" y="-34" width="10" height="34" fill="#e7c08f"/>
-        <circle cx="-48" cy="4" r="16" fill="#1f2937"/><circle cx="-48" cy="4" r="6" fill="#9ca3af"/>
-        <circle cx="6" cy="4" r="12" fill="#1f2937"/><circle cx="6" cy="4" r="4" fill="#9ca3af"/>
-      </g>
-      <rect y="138" width="1200" height="22" fill="#d6c3a5"/>
-      <path d="M0 146 H1200" stroke="#facc15" stroke-width="5" stroke-dasharray="40 24"/>`)
   };
 
   const PHOTO_KEY = (t) => 'genbaLog.headerPhoto.' + t;
@@ -1473,29 +1411,30 @@
   // 数値で記録する項目と基準（業種ごと）
   const MEASURES = {
     meat: {
-      tool83: { label: '温度', unit: '℃', min: 83, rule: '83℃以上' },   // と畜場の器具は83℃以上の湯で消毒
-      cold:   { label: '室温', unit: '℃', max: 10, rule: '10℃以下' }    // 食肉は10℃以下で保存
+      tool83: { label: '温度', unit: '℃', min: 83, rule: '83℃以上', lim: [0, 100] },   // と畜場の器具は83℃以上の湯で消毒。湯は100℃を超えない
+      cold:   { label: '室温', unit: '℃', max: 10, rule: '10℃以下', lim: [-30, 50] }  // 食肉は10℃以下で保存。冷蔵が止まって夏の室温になっても50℃まで
     }
   };
   // 製造記録の表（Excel風）：列の決まり。業種ごと（今は食肉加工だけ）。訳はAI作成・未検証
   // type：time 時刻 / select 選ぶ / code 番号 / num 数値 / check ○× / calc 自動計算 / worker 担当 / text 自由
   const PROD = {
     meat: {
+      // yMin：歩留まりの下限（％）。サンプル値なので、工場ごとに設定で変える
       products: {
-        pork_loin:  { ja: '豚ロース（スライス）', t: { vi: 'Thăn lợn (thái lát)', id: 'Has babi (iris)', my: 'ဝက်ကျောသား (လှီး)', km: 'សាច់ជ្រូកខ្នង (ចិត)', en: 'Pork loin (sliced)', ko: '돼지 등심(슬라이스)', zh: '猪里脊（切片）' } },
-        pork_belly: { ja: '豚バラ（スライス）', t: { vi: 'Ba chỉ lợn (thái lát)', id: 'Samcan babi (iris)', my: 'ဝက်သုံးထပ်သား (လှီး)', km: 'សាច់ជ្រូកបីជាន់ (ចិត)', en: 'Pork belly (sliced)', ko: '삼겹살(슬라이스)', zh: '五花肉（切片）' } },
-        pork_koma:  { ja: '豚こま切れ', t: { vi: 'Thịt lợn vụn', id: 'Potongan kecil babi', my: 'ဝက်သား အပိုင်းအစ', km: 'សាច់ជ្រូកកាត់តូចៗ', en: 'Pork small cuts', ko: '돼지 자투리', zh: '猪肉碎片' } },
-        beef_chuck: { ja: '牛肩ロース（ブロック）', t: { vi: 'Thăn vai bò (khối)', id: 'Daging bahu sapi (blok)', my: 'အမဲ ပခုံးသား (တုံး)', km: 'សាច់គោស្មា (ដុំ)', en: 'Beef chuck roll (block)', ko: '소 목심(블록)', zh: '牛肩里脊（整块）' } },
-        chicken:    { ja: '鶏もも（カット）', t: { vi: 'Đùi gà (cắt)', id: 'Paha ayam (potong)', my: 'ကြက်ပေါင် (လှီး)', km: 'ភ្លៅមាន់ (កាត់)', en: 'Chicken thigh (cut)', ko: '닭다리살(컷)', zh: '鸡腿肉（切块）' } }
+        pork_loin:  { yMin: 85, ja: '豚ロース（スライス）', t: { vi: 'Thăn lợn (thái lát)', id: 'Has babi (iris)', my: 'ဝက်ကျောသား (လှီး)', km: 'សាច់ជ្រូកខ្នង (ចិត)', en: 'Pork loin (sliced)', ko: '돼지 등심(슬라이스)', zh: '猪里脊（切片）' } },
+        pork_belly: { yMin: 88, ja: '豚バラ（スライス）', t: { vi: 'Ba chỉ lợn (thái lát)', id: 'Samcan babi (iris)', my: 'ဝက်သုံးထပ်သား (လှီး)', km: 'សាច់ជ្រូកបីជាន់ (ចិត)', en: 'Pork belly (sliced)', ko: '삼겹살(슬라이스)', zh: '五花肉（切片）' } },
+        pork_koma:  { yMin: 92, ja: '豚こま切れ', t: { vi: 'Thịt lợn vụn', id: 'Potongan kecil babi', my: 'ဝက်သား အပိုင်းအစ', km: 'សាច់ជ្រូកកាត់តូចៗ', en: 'Pork small cuts', ko: '돼지 자투리', zh: '猪肉碎片' } },
+        beef_chuck: { yMin: 80, ja: '牛肩ロース（ブロック）', t: { vi: 'Thăn vai bò (khối)', id: 'Daging bahu sapi (blok)', my: 'အမဲ ပခုံးသား (တုံး)', km: 'សាច់គោស្មា (ដុំ)', en: 'Beef chuck roll (block)', ko: '소 목심(블록)', zh: '牛肩里脊（整块）' } },
+        chicken:    { yMin: 75, ja: '鶏もも（カット）', t: { vi: 'Đùi gà (cắt)', id: 'Paha ayam (potong)', my: 'ကြက်ပေါင် (လှီး)', km: 'ភ្លៅមាន់ (កាត់)', en: 'Chicken thigh (cut)', ko: '닭다리살(컷)', zh: '鸡腿肉（切块）' } }
       },
       cols: [
         { key: 'time', type: 'time', req: true, ja: '開始時刻', t: { vi: 'Giờ bắt đầu', id: 'Jam mulai', my: 'စတင်ချိန်', km: 'ម៉ោងចាប់ផ្តើម', en: 'Start time', ko: '시작 시각', zh: '开始时间' } },
         { key: 'product', type: 'select', req: true, ja: '品目', t: { vi: 'Sản phẩm', id: 'Produk', my: 'ထုတ်ကုန်', km: 'ផលិតផល', en: 'Product', ko: '품목', zh: '品名' } },
         { key: 'lot', type: 'lot', req: true, ja: '原料ロット・個体識別番号', t: { vi: 'Lô nguyên liệu・mã cá thể', id: 'Lot bahan・nomor identifikasi', my: 'ကုန်ကြမ်း လော့・မှတ်ပုံတင်နံပါတ်', km: 'ឡូត៍វត្ថុធាតុដើម・លេខសម្គាល់', en: 'Material lot / ID no.', ko: '원료 로트・개체식별번호', zh: '原料批号・个体识别号' } },
-        { key: 'inKg', type: 'num', req: true, unit: 'kg', ja: '原料の重さ', t: { vi: 'Khối lượng nguyên liệu', id: 'Berat bahan', my: 'ကုန်ကြမ်း အလေးချိန်', km: 'ទម្ងន់វត្ថុធាតុដើម', en: 'Material weight', ko: '원료 무게', zh: '原料重量' } },
-        { key: 'outKg', type: 'num', req: true, unit: 'kg', ja: '製品の重さ', t: { vi: 'Khối lượng thành phẩm', id: 'Berat produk', my: 'ထုတ်ကုန် အလေးချိန်', km: 'ទម្ងន់ផលិតផល', en: 'Product weight', ko: '제품 무게', zh: '成品重量' } },
+        { key: 'inKg', type: 'num', req: true, unit: 'kg', lim: [0, 1000], ja: '原料の重さ', t: { vi: 'Khối lượng nguyên liệu', id: 'Berat bahan', my: 'ကုန်ကြမ်း အလေးချိန်', km: 'ទម្ងន់វត្ថុធាតុដើម', en: 'Material weight', ko: '원료 무게', zh: '原料重量' } },
+        { key: 'outKg', type: 'num', req: true, unit: 'kg', lim: [0, 1000], ja: '製品の重さ', t: { vi: 'Khối lượng thành phẩm', id: 'Berat produk', my: 'ထုတ်ကုန် အလေးချိန်', km: 'ទម្ងន់ផលិតផល', en: 'Product weight', ko: '제품 무게', zh: '成品重量' } },
         { key: 'yield', type: 'calc', ja: '歩留まり', t: { vi: 'Tỷ lệ thu hồi', id: 'Rendemen', my: 'အထွက်နှုန်း', km: 'អត្រាទិន្នផល', en: 'Yield', ko: '수율', zh: '出成率' } },
-        { key: 'temp', type: 'num', req: true, unit: '℃', max: 10, rule: '10℃以下', ja: '品温', t: { vi: 'Nhiệt độ sản phẩm', id: 'Suhu produk', my: 'ထုတ်ကုန် အပူချိန်', km: 'សីតុណ្ហភាពផលិតផល', en: 'Product temp', ko: '품온', zh: '品温' } },
+        { key: 'temp', type: 'num', req: true, unit: '℃', max: 10, rule: '10℃以下', lim: [-30, 50], ja: '品温', t: { vi: 'Nhiệt độ sản phẩm', id: 'Suhu produk', my: 'ထုတ်ကုန် အပူချိန်', km: 'សីតុណ្ហភាពផលិតផល', en: 'Product temp', ko: '품온', zh: '品温' } },
         { key: 'metal', type: 'check', req: true, ja: '金属検出機', t: { vi: 'Máy dò kim loại', id: 'Detektor logam', my: 'သတ္တုရှာစက်', km: 'ម៉ាស៊ីនរកលោហៈ', en: 'Metal detector', ko: '금속 검출기', zh: '金属探测器' } },
         { key: 'worker', type: 'worker', ja: '担当', t: { vi: 'Người làm', id: 'Petugas', my: 'တာဝန်ခံ', km: 'អ្នកទទួលខុសត្រូវ', en: 'Worker', ko: '담당', zh: '负责人' } },
         { key: 'note', type: 'text', ja: '備考', t: { vi: 'Ghi chú', id: 'Catatan', my: 'မှတ်ချက်', km: 'កំណត់ចំណាំ', en: 'Note', ko: '비고', zh: '备注' } }
@@ -1508,13 +1447,13 @@
           { key: 'blade', type: 'check', ja: 'スライサー・カッターの刃（欠け・ゆるみなし）', t: { vi: 'Lưỡi máy thái/cắt (không mẻ, không lỏng)', id: 'Pisau mesin iris/potong (tidak gompal, tidak longgar)', my: 'လှီးစက်・ဖြတ်စက် ဓား (ပဲ့ခြင်း၊ ချောင်ခြင်း မရှိ)', km: 'កាំបិតម៉ាស៊ីនចិត/កាត់ (មិនបាក់ មិនរលុង)', en: 'Slicer/cutter blade (no chips, not loose)', ko: '슬라이서・커터 날 (이 빠짐・헐거움 없음)', zh: '切片机・切割机刀片（无缺口、无松动）' } },
           { key: 'metal', type: 'check', ja: 'テストピースで金属検出機が反応する', t: { vi: 'Máy dò kim loại phản ứng với mẫu thử', id: 'Detektor logam bereaksi dengan test piece', my: 'စမ်းသပ်အပိုင်းဖြင့် သတ္တုရှာစက် တုံ့ပြန်သည်', km: 'ម៉ាស៊ីនរកលោហៈមានប្រតិកម្មនឹងបំណែកសាកល្បង', en: 'Metal detector reacts to the test piece', ko: '테스트 피스에 금속 검출기가 반응함', zh: '金属探测器对测试块有反应' } },
           { key: 'scale', type: 'check', ja: 'はかりのゼロ点が合っている', t: { vi: 'Cân về đúng số 0', id: 'Timbangan tepat di nol', my: 'ချိန်ခွင် သုည မှန်သည်', km: 'ជញ្ជីងត្រូវលេខសូន្យ', en: 'Scale reads zero', ko: '저울 영점이 맞음', zh: '秤的零点正确' } },
-          { key: 'fridge', type: 'num', unit: '℃', max: 10, rule: '10℃以下', ja: '冷蔵庫の温度', t: { vi: 'Nhiệt độ tủ lạnh', id: 'Suhu kulkas', my: 'ရေခဲသေတ္တာ အပူချိန်', km: 'សីតុណ្ហភាពទូទឹកកក', en: 'Refrigerator temperature', ko: '냉장고 온도', zh: '冷藏库温度' } },
-          { key: 'steril', type: 'num', unit: '℃', min: 83, rule: '83℃以上', ja: '器具消毒槽の湯の温度', t: { vi: 'Nhiệt độ nước bể khử trùng dụng cụ', id: 'Suhu air bak sterilisasi alat', my: 'ကိရိယာ ပိုးသတ်ကန် ရေအပူချိန်', km: 'សីតុណ្ហភាពទឹកក្នុងអាងសម្លាប់មេរោគឧបករណ៍', en: 'Tool sterilizer water temp', ko: '기구 소독조 물 온도', zh: '器具消毒槽水温' } }
+          { key: 'fridge', type: 'num', unit: '℃', max: 10, rule: '10℃以下', lim: [-30, 50], ja: '冷蔵庫の温度', t: { vi: 'Nhiệt độ tủ lạnh', id: 'Suhu kulkas', my: 'ရေခဲသေတ္တာ အပူချိန်', km: 'សីតុណ្ហភាពទូទឹកកក', en: 'Refrigerator temperature', ko: '냉장고 온도', zh: '冷藏库温度' } },
+          { key: 'steril', type: 'num', unit: '℃', min: 83, rule: '83℃以上', lim: [0, 100], ja: '器具消毒槽の湯の温度', t: { vi: 'Nhiệt độ nước bể khử trùng dụng cụ', id: 'Suhu air bak sterilisasi alat', my: 'ကိရိယာ ပိုးသတ်ကန် ရေအပူချိန်', km: 'សីតុណ្ហភាពទឹកក្នុងអាងសម្លាប់មេរោគឧបករណ៍', en: 'Tool sterilizer water temp', ko: '기구 소독조 물 온도', zh: '器具消毒槽水温' } }
         ],
         end: [
           { key: 'bladeEnd', type: 'check', ja: '刃に欠けがない（破片がなくなっていない）', t: { vi: 'Lưỡi không bị mẻ (không mất mảnh)', id: 'Pisau tidak gompal (tidak ada serpihan hilang)', my: 'ဓား မပဲ့ပါ (အပိုင်းအစ မပျောက်ပါ)', km: 'កាំបិតមិនបាក់ (គ្មានបំណែកបាត់)', en: 'No chipped blades (no missing pieces)', ko: '날 이 빠짐 없음 (파편 분실 없음)', zh: '刀片无缺口（无碎片遗失）' } },
           { key: 'metalEnd', type: 'check', ja: 'テストピースで金属検出機が反応する', t: { vi: 'Máy dò kim loại phản ứng với mẫu thử', id: 'Detektor logam bereaksi dengan test piece', my: 'စမ်းသပ်အပိုင်းဖြင့် သတ္တုရှာစက် တုံ့ပြန်သည်', km: 'ម៉ាស៊ីនរកលោហៈមានប្រតិកម្មនឹងបំណែកសាកល្បង', en: 'Metal detector reacts to the test piece', ko: '테스트 피스에 금속 검출기가 반응함', zh: '金属探测器对测试块有反应' } },
-          { key: 'fridgeEnd', type: 'num', unit: '℃', max: 10, rule: '10℃以下', ja: '冷蔵庫の温度', t: { vi: 'Nhiệt độ tủ lạnh', id: 'Suhu kulkas', my: 'ရေခဲသေတ္တာ အပူချိန်', km: 'សីតុណ្ហភាពទូទឹកកក', en: 'Refrigerator temperature', ko: '냉장고 온도', zh: '冷藏库温度' } },
+          { key: 'fridgeEnd', type: 'num', unit: '℃', max: 10, rule: '10℃以下', lim: [-30, 50], ja: '冷蔵庫の温度', t: { vi: 'Nhiệt độ tủ lạnh', id: 'Suhu kulkas', my: 'ရေခဲသေတ္တာ အပူချိန်', km: 'សីតុណ្ហភាពទូទឹកកក', en: 'Refrigerator temperature', ko: '냉장고 온도', zh: '冷藏库温度' } },
           { key: 'clean', type: 'check', ja: '機械を分解して洗い、消毒した', t: { vi: 'Đã tháo máy, rửa và khử trùng', id: 'Mesin dibongkar, dicuci, dan disterilkan', my: 'စက်ကို ဖြုတ်၍ ဆေးကြော ပိုးသတ်ပြီး', km: 'បានដោះម៉ាស៊ីន លាង និងសម្លាប់មេរោគ', en: 'Machine taken apart, washed and sanitized', ko: '기계를 분해해 세척・소독함', zh: '机器已拆开清洗并消毒' } },
           { key: 'power', type: 'check', ja: '電源を切った', t: { vi: 'Đã tắt nguồn điện', id: 'Listrik sudah dimatikan', my: 'ပါဝါ ပိတ်ပြီး', km: 'បានបិទភ្លើង', en: 'Power turned off', ko: '전원을 껐음', zh: '已关闭电源' } }
         ]
@@ -1538,7 +1477,10 @@
       foreign:     { ja: '異物を取り除き、まわりの製品も確かめた' },
       talk:        { ja: '作業員に話を聞き、やり方を説明し直した' },
       chill:       { ja: '肉を冷蔵庫に戻して冷やし、品温を測り直した' },
-      remetal:     { ja: '金属検出機をテスト用の金属片で確かめ、製品を通し直した' }
+      remetal:     { ja: '金属検出機をテスト用の金属片で確かめ、製品を通し直した' },
+      reweigh:     { ja: '原料と製品の重さを量り直し、記録を直した' },
+      checkScale:  { ja: 'はかりを分銅（基準のおもり）で確かめた' },
+      yieldCheck:  { ja: '歩留まりが低い原因（取りこぼし・切り方・原料）を調べた' }
     }
   };
 
@@ -1599,6 +1541,8 @@
   Object.assign(UI_T, {
     enterTemp: { vi: 'Nhập nhiệt độ', id: 'Masukkan suhu', my: 'အပူချိန် ထည့်ပါ', km: 'បញ្ចូលសីតុណ្ហភាព', en: 'Enter the temperature', ko: '온도를 입력하세요', zh: '请输入温度' },
     rule:      { vi: 'Tiêu chuẩn', id: 'Standar', my: 'စံ', km: 'ស្តង់ដារ', en: 'Standard', ko: '기준', zh: '标准' },
+    yOver:     { vi: 'Thành phẩm nặng hơn nguyên liệu. Hãy cân lại.', id: 'Produk lebih berat dari bahan. Timbang ulang.', my: 'ထုတ်ကုန်က ကုန်ကြမ်းထက် လေးနေသည်။ ပြန်ချိန်ပါ။', km: 'ផលិតផលធ្ងន់ជាងវត្ថុធាតុដើម។ សូមថ្លឹងម្តងទៀត។', en: 'Product is heavier than the material. Weigh again.', ko: '제품이 원료보다 무겁습니다. 다시 재세요.', zh: '成品比原料重。请重新称重。' },
+    yLow:      { vi: 'Tỷ lệ thu hồi thấp. Hãy báo cho trưởng nhóm.', id: 'Rendemen rendah. Beri tahu ketua.', my: 'အထွက်နှုန်း နည်းနေသည်။ ခေါင်းဆောင်ကို ပြောပါ။', km: 'អត្រាទិន្នផលទាប។ សូមប្រាប់ប្រធានក្រុម។', en: 'Yield is low. Tell your leader.', ko: '수율이 낮습니다. 리더에게 알리세요.', zh: '出成率偏低。请告诉组长。' },
     outRange:  { vi: 'Ngoài tiêu chuẩn — hãy báo cho quản lý', id: 'Di luar standar — beri tahu manajer', my: 'စံနှင့် မကိုက်ညီ — မန်နေဂျာကို ပြောပါ', km: 'ក្រៅស្តង់ដារ — សូមប្រាប់អ្នកគ្រប់គ្រង', en: 'Out of standard — tell your manager', ko: '기준을 벗어남 — 관리자에게 알리세요', zh: '超出标准——请告诉管理者' }
   });
   Object.assign(UI_T, {
@@ -1612,6 +1556,23 @@
     pickLot:   { vi: 'Chọn lô', id: 'Pilih lot', my: 'လော့ ရွေးပါ', km: 'ជ្រើសរើសឡូត៍', en: 'Choose a lot', ko: '로트 선택', zh: '选择批号' },
     leaderOk:  { vi: 'Trưởng dây chuyền đã kiểm tra (xác nhận tạm)', id: 'Ketua jalur sudah mengecek (konfirmasi sementara)', my: 'လိုင်းခေါင်းဆောင် စစ်ဆေးပြီး (ယာယီ အတည်ပြု)', km: 'ប្រធានខ្សែបានពិនិត្យ (បញ្ជាក់បណ្តោះអាសន្ន)', en: 'Line leader checked it (provisional)', ko: '라인 리더 확인 완료 (가확인)', zh: '组长已确认（临时确认）' },
     selfLeader:{ vi: 'Trưởng dây chuyền sẽ xác nhận tạm', id: 'Konfirmasi sementara dilakukan ketua jalur', my: 'ယာယီ အတည်ပြုချက်ကို လိုင်းခေါင်းဆောင်က လုပ်ပါမည်', km: 'ប្រធានខ្សែនឹងធ្វើការបញ្ជាក់បណ្តោះអាសន្ន', en: 'The line leader does the provisional check', ko: '가확인은 라인 리더가 합니다', zh: '临时确认由组长进行' },
+    limErr:    { vi: 'Giá trị không thể có. Hãy nhập trong khoảng {lo}〜{hi}{unit} (kiểm tra nhập sai hoặc đo sai).', id: 'Nilai tidak mungkin. Masukkan antara {lo}〜{hi}{unit} (cek salah ketik atau salah ukur).', my: 'ဖြစ်နိုင်သော တန်ဖိုး မဟုတ်ပါ။ {lo}〜{hi}{unit} အတွင်း ထည့်ပါ (ရိုက်မှား၊ တိုင်းမှား ရှိမရှိ စစ်ပါ)။', km: 'តម្លៃនេះមិនអាចទៅរួចទេ។ សូមបញ្ចូលចន្លោះ {lo}〜{hi}{unit} (ពិនិត្យការវាយខុស ឬវាស់ខុស)។', en: 'Impossible value. Enter between {lo} and {hi}{unit} (check for a typing or measuring mistake).', ko: '있을 수 없는 값입니다. {lo}〜{hi}{unit} 사이로 입력하세요 (입력 실수・측정 실수를 확인하세요).', zh: '不可能的数值。请输入{lo}〜{hi}{unit}之间的值（请检查是否输错或测错）。' },
+    lotLen:    { vi: 'Số lô từ 1 đến {max} ký tự (hiện tại {n})', id: 'Nomor lot 1 sampai {max} karakter (sekarang {n})', my: 'လော့နံပါတ်သည် ၁ လုံးမှ {max} လုံးအထိ (ယခု {n} လုံး)', km: 'លេខឡូត៍មានពី ១ ដល់ {max} តួ (ឥឡូវ {n})', en: 'Lot numbers are 1 to {max} characters (now {n})', ko: '로트 번호는 1〜{max}자입니다 (현재 {n}자)', zh: '批号为1〜{max}个字符（现在{n}个）' },
+    lotHint:   { vi: 'Số nhận dạng bò: 10 số. Lô mã vạch GS1-128: tối đa 20 ký tự.', id: 'Nomor identifikasi sapi: 10 angka. Lot barcode GS1-128: maks. 20 karakter.', my: 'အမဲ မှတ်ပုံတင်နံပါတ်: ဂဏန်း ၁၀ လုံး။ GS1-128 ဘားကုဒ် လော့: အများဆုံး ၂၀ လုံး။', km: 'លេខសម្គាល់គោ៖ ១០ ខ្ទង់។ ឡូត៍បាកូដ GS1-128៖ អតិបរមា ២០ តួ។', en: 'Cattle ID: 10 digits. GS1-128 barcode lot: up to 20 characters.', ko: '소 개체식별번호: 10자리. GS1-128 바코드 로트: 최대 20자.', zh: '牛的个体识别号：10位。GS1-128条码批号：最多20个字符。' },
+    delRow:    { vi: 'Xóa dòng', id: 'Hapus baris', my: 'အတန်း ဖျက်', km: 'លុបជួរ', en: 'Delete row', ko: '행 삭제', zh: '删除行' },
+    delWhy:    { vi: 'Lý do xóa', id: 'Alasan hapus', my: 'ဖျက်ရသည့် အကြောင်းရင်း', km: 'មូលហេតុលុប', en: 'Reason', ko: '삭제 이유', zh: '删除原因' },
+    rMistake:  { vi: 'Thêm nhầm', id: 'Salah tambah', my: 'မှားပြီး ထည့်မိ', km: 'បន្ថែមខុស', en: 'Added by mistake', ko: '잘못 추가함', zh: '误添加' },
+    rDup:      { vi: 'Bị trùng dòng', id: 'Baris ganda', my: 'အတန်း နှစ်ခု ထပ်နေ', km: 'ជួរស្ទួន', en: 'Duplicate row', ko: '중복된 행', zh: '重复的行' },
+    rStop:     { vi: 'Đã dừng công việc', id: 'Pekerjaan dibatalkan', my: 'အလုပ် ရပ်လိုက်', km: 'បានឈប់ការងារ', en: 'Work was stopped', ko: '작업을 중단함', zh: '停止了作业' },
+    cancelBtn: { vi: 'Hủy', id: 'Batal', my: 'မလုပ်တော့ပါ', km: 'បោះបង់', en: 'Cancel', ko: '취소', zh: '取消' },
+    undo:      { vi: 'Hoàn tác', id: 'Urungkan', my: 'ပြန်ယူ', km: 'ត្រឡប់វិញ', en: 'Undo', ko: '되돌리기', zh: '撤销' },
+    restoreRow:{ vi: 'Khôi phục dòng', id: 'Pulihkan baris', my: 'အတန်း ပြန်ယူ', km: 'ស្ដារជួរ', en: 'Restore row', ko: '행 복원', zh: '恢复此行' },
+    delWho:    { vi: 'Chỉ người thêm dòng này hoặc trưởng dây chuyền mới xóa/khôi phục được', id: 'Hanya penambah baris ini atau ketua jalur yang bisa menghapus/memulihkan', my: 'ဤအတန်းကို ထည့်သူ သို့မဟုတ် လိုင်းခေါင်းဆောင်သာ ဖျက်/ပြန်ယူ နိုင်သည်', km: 'មានតែអ្នកបន្ថែមជួរនេះ ឬប្រធានខ្សែប៉ុណ្ណោះ អាចលុប/ស្ដារបាន', en: 'Only the person who added this row or the line leader can delete/restore it', ko: '이 행은 추가한 사람이나 라인 리더만 삭제・복원할 수 있습니다', zh: '只有添加此行的人或组长才能删除/恢复' },
+    sameRow:   { vi: 'Thêm giống dòng trước', id: 'Tambah sama seperti baris sebelumnya', my: 'ယခင်အတန်းအတိုင်း ထည့်', km: 'បន្ថែមដូចជួរមុន', en: 'Add same as previous row', ko: '이전 행과 같게 추가', zh: '按上一行添加' },
+    fixHist:   { vi: 'Lịch sử sửa', id: 'Riwayat koreksi', my: 'ပြင်ဆင်မှု မှတ်တမ်း', km: 'ប្រវត្តិកែតម្រូវ', en: 'Correction history', ko: '정정 이력', zh: '更正记录' },
+    showDel:   { vi: 'Hiện dòng đã xóa', id: 'Tampilkan baris terhapus', my: 'ဖျက်ထားသော အတန်း ပြ', km: 'បង្ហាញជួរដែលបានលុប', en: 'Show deleted rows', ko: '삭제한 행 보기', zh: '显示已删除的行' },
+    hideDel:   { vi: 'Ẩn dòng đã xóa', id: 'Sembunyikan baris terhapus', my: 'ဖျက်ထားသော အတန်း ဖုံး', km: 'លាក់ជួរដែលបានលុប', en: 'Hide deleted rows', ko: '삭제한 행 숨기기', zh: '隐藏已删除的行' },
+    rowDeleted:{ vi: 'Đã xóa dòng', id: 'Baris dihapus', my: 'အတန်း ဖျက်ပြီး', km: 'បានលុបជួរ', en: 'Row deleted', ko: '행을 삭제했습니다', zh: '已删除此行' },
     prodTab:   { vi: 'Ghi chép sản xuất', id: 'Catatan produksi', my: 'ထုတ်လုပ်မှု မှတ်တမ်း', km: 'កំណត់ត្រាផលិតកម្ម', en: 'Production record', ko: '생산 기록', zh: '生产记录' },
     lane:      { vi: 'Dây chuyền', id: 'Jalur', my: 'လိုင်း', km: 'ខ្សែ', en: 'Line', ko: '라인', zh: '生产线' },
     tapCell:   { vi: 'Chạm vào ô để nhập', id: 'Ketuk kotak untuk mengisi', my: 'အကွက်ကို နှိပ်၍ ထည့်ပါ', km: 'ចុចប្រអប់ដើម្បីបញ្ចូល', en: 'Tap a cell to enter', ko: '칸을 눌러 입력', zh: '点击格子输入' },
@@ -1892,7 +1853,12 @@
   function measureClass(id) {
     const m = measureOf(id), v = measureState[id];
     if (v === undefined || v === '') return '';
+    if (outLim(m, v)) return 'ng';
     return meets(m, Number(v)) ? 'on' : 'ng';
+  }
+  function mRuleHtml(m, v, cls) {
+    if (outLim(m, v)) return `<b style="color:#991b1b">${esc(limMsg(m))}</b><span class="sub" lang="${lang}">${esc(tr('limErr', { lo: m.lim[0], hi: m.lim[1], unit: m.unit }))}</span>`;
+    return `基準 ${esc(m.rule)}<span class="sub" lang="${lang}">${esc(cls === 'ng' ? tr('outRange') : tr('rule') + ' ' + m.rule)}</span>`;
   }
   function renderChecks() {
     $('checkGrid').innerHTML = activeChecks().map(id => {
@@ -1910,7 +1876,7 @@
             <input type="number" inputmode="decimal" step="0.1" data-measure="${esc(id)}" value="${esc(measureState[id] ?? '')}"
               aria-label="${esc(c.ja)} ${m.label}（${m.unit}）" placeholder="${esc(m.label)}">
             <span class="m-unit">${esc(m.unit)}</span>
-            <span class="m-rule">基準 ${esc(m.rule)}<span class="sub" lang="${lang}">${esc(cls === 'ng' ? tr_('outRange') : tr_('rule') + ' ' + m.rule)}</span></span>
+            <span class="m-rule">${mRuleHtml(m, measureState[id], cls)}</span>
           </div>
         </div>`;
       }
@@ -2202,6 +2168,13 @@
     $('nameError').classList.toggle('d-none', !!workerId);
     if (!workerId) ok = false;
     if (!ok) { toast('入力していない項目があります', 'var(--ng)', tr('missing')); return; }
+    const bad = activeChecks().find(id => measureOf(id) && outLim(measureOf(id), measureState[id]));
+    if (bad) {   // ありえない温度は送らない
+      const m = measureOf(bad);
+      toast(limMsg(m), 'var(--ng)', tr('limErr', { lo: m.lim[0], hi: m.lim[1], unit: m.unit }));
+      const inp = document.querySelector(`[data-measure="${bad}"]`); if (inp) inp.focus();
+      return;
+    }
 
     const T = tpl();
     const report = $('reportText').value.trim();
@@ -2345,7 +2318,7 @@
   function renderMix() {
     const T = tpl(), since = Date.now() - 7 * 86400000;
     const rs = records.filter(r => new Date(r.time).getTime() >= since && r.template === settings.template);
-    const phraseOf = (r) => r.say ? r.say.phrase : (r.phrase && r.report && PHRASES[r.phrase] && r.report.includes(PHRASES[r.phrase].ja) ? r.phrase : null);
+    const phraseOf = (r) => r.say ? (PHRASES[r.say.phrase] ? r.say.phrase : null) : (r.phrase && r.report && PHRASES[r.phrase] && r.report.includes(PHRASES[r.phrase].ja) ? r.phrase : null);
     const rows = T.phrases.map(pid => {
       const hit = rs.filter(r => phraseOf(r) === pid), by = {};
       hit.forEach(r => { const l = (r.say && r.say.lang) || r.lang; if (l) by[l] = (by[l] || 0) + 1; });
@@ -2626,7 +2599,9 @@
     $('setLanes').value = lanesOf().join('、');
     $('setMyLane').innerHTML = lanesOf().map(l => `<option ${l === myLane() ? 'selected' : ''}>${esc(l)}</option>`).join('');
     $('setLeaders').innerHTML = `<div class="form-label fw-bold mb-1">レーンのリーダー（社員ID） <small class="text-muted fw-normal">ロットの登録と仮確認をする人。「、」区切りで複数OK</small></div>` +
-      lanesOf().map(l => `<div class="input-group input-group-sm mb-1"><span class="input-group-text">${esc(l)}</span><input class="form-control" data-leader-lane="${esc(l)}" value="${esc(leadersOf(l).join('、'))}" placeholder="例：TT-0123"></div>`).join('');
+      lanesOf().map(l => `<div class="input-group input-group-sm mb-1"><span class="input-group-text">${esc(l)}</span><input class="form-control" data-leader-lane="${esc(l)}" value="${esc(leadersOf(l).join('、'))}" placeholder="例：TT-0123"></div>`).join('') +
+      `<div class="form-label fw-bold mb-1 mt-3">歩留まりの下限（％） <small class="text-muted fw-normal">これより低いと「要対応」。最初の値はサンプルなので、工場の実績に合わせて変えてください。100％超えはいつも要対応</small></div>` +
+      Object.entries(prodDef().products).map(([k, p]) => `<div class="input-group input-group-sm mb-1"><span class="input-group-text" style="min-width:11rem">${esc(p.ja)}</span><input class="form-control" type="number" inputmode="decimal" min="0" max="100" step="0.1" data-ymin="${k}" value="${yieldMin(settings.template, k) ?? ''}" placeholder="なし"><span class="input-group-text">％以上</span></div>`).join('');
   }
   function saveSettings() {
     settings.company = $('setCompany').value.trim();
@@ -2637,6 +2612,9 @@
       const ld = {};
       document.querySelectorAll('[data-leader-lane]').forEach(inp => { ld[inp.dataset.leaderLane] = inp.value.split(/[、,，\s]+/).map(normId).filter(Boolean); });
       settings.leaders = Object.assign({}, settings.leaders, { [settings.template]: Object.assign({}, (settings.leaders || {})[settings.template], ld) });
+      const ym = {};
+      document.querySelectorAll('[data-ymin]').forEach(inp => { const n = inp.value.trim() === '' ? null : Number(inp.value); ym[inp.dataset.ymin] = n != null && !isNaN(n) && n >= 0 && n <= 100 ? Math.round(n * 10) / 10 : null; });
+      settings.yieldMin = Object.assign({}, settings.yieldMin, { [settings.template]: ym });
       const pick = $('setMyLane').value;
       store.set(KEYS.lane, lanes.includes(pick) ? pick : (lanes[0] || pick));
     }
@@ -2961,17 +2939,65 @@
   }
   const colDev = (c, v) => c.type === 'num' && v != null && v !== '' && ((c.max != null && Number(v) > c.max) || (c.min != null && Number(v) < c.min))
     || (c.type === 'check' && v === false);
+  // 入力できる範囲の外（ありえない値）か
+  const outLim = (c, v) => !!c.lim && v != null && v !== '' && (isNaN(Number(v)) || Number(v) < c.lim[0] || Number(v) > c.lim[1]);
+  const limMsg = (c) => `ありえない値です。${c.lim[0]}〜${c.lim[1]}${c.unit || ''}の間で入れてください（入れ間違い・測り間違いを確かめてください）`;
+  // 原料ロット・個体識別番号は可変長。牛の個体識別番号は10桁、GS1-128（食肉の標準バーコード）のロットは最大20文字。余裕を見て30文字まで
+  const LOT_MAX = 30;
+  let prodAlpha = false; // ロットの登録で、ローマ字のキーを出しているか
+  const DEL_REASONS = { mistake: { ja: '間違えて追加', k: 'rMistake' }, dup: { ja: '同じ行が2つ', k: 'rDup' }, stop: { ja: '作業をやめた', k: 'rStop' } };
+  let showDeleted = true;   // 消した行を表に見せるか
+  const activeRows = (sh) => sh.rows.filter(r => !r.deleted);
+  const canEditRow = (r, id, lane) => !!id && (r.by === id || isLeader(id, lane));
+  // 値を人が読める形に（訂正の履歴・CSV用）
+  function fmtVal(c, v, D) {
+    if (v == null || v === '') return '（空）';
+    if (c.type === 'select') return (D.products[v] || { ja: v }).ja;
+    if (c.type === 'check') return v ? '○' : '✕';
+    return `${v}${c.unit || ''}`;
+  }
+  // 表の訂正・削除の履歴を1行ずつの文にする
+  function histLines(sh) {
+    const D = PROD[sh.template], out = [];
+    sh.rows.forEach((r, i) => (r.hist || []).forEach(h => {
+      if (h.key === '_row') { out.push(`${i + 1}行目を${h.action}${h.reason ? '（' + h.reason + '）' : ''}：${h.by} ${fmtDT(h.at)}`); return; }
+      const c = D.cols.find(x => x.key === h.key); if (!c) return;
+      out.push(`${i + 1}行目 ${c.ja}：${fmtVal(c, h.from, D)} → ${fmtVal(c, h.to, D)}（${h.by} ${fmtDT(h.at)}）`);
+    }));
+    ['start', 'end'].forEach(w => (D.equip ? D.equip[w] : []).forEach(it => {
+      const e = ((sh.equip || {})[w] || {})[it.key];
+      (e && e.hist || []).forEach(h => out.push(`${EQ_TIME[w].ja} ${it.ja}：${fmtVal(it, h.from, D)} → ${fmtVal(it, h.to, D)}（${h.by} ${fmtDT(h.at)}）`));
+    }));
+    return out;
+  }
+  const rowHistText = (r, D) => (r.hist || []).map(h => {
+    if (h.key === '_row') return `行を${h.action}${h.reason ? '(' + h.reason + ')' : ''}:${h.by} ${new Date(h.at).toLocaleString('ja-JP')}`;
+    const c = D.cols.find(x => x.key === h.key);
+    return c ? `${c.ja}:${fmtVal(c, h.from, D)}→${fmtVal(c, h.to, D)}(${h.by} ${new Date(h.at).toLocaleString('ja-JP')})` : '';
+  }).filter(Boolean).join(' / ');
   const rowYield = (r) => r.inKg > 0 && r.outKg != null && r.outKg !== '' ? Math.round(r.outKg / r.inKg * 1000) / 10 : null;
+  // 歩留まりの下限（設定で変えたもの → なければ製品のサンプル値）
+  const yieldMin = (tpl, prod) => { const T = (settings.yieldMin || {})[tpl] || {}; if (prod in T) return T[prod];   // 空欄で保存＝下限なし
+    const P = ((PROD[tpl] || {}).products || {})[prod]; return P && P.yMin != null ? P.yMin : null; };
+  // 歩留まりの異常：over＝100％超え（入れ間違い・はかり間違いの疑い） / low＝下限より低い（取りこぼしなど）
+  function yieldDev(tpl, r) {
+    const y = rowYield(r); if (y == null) return null;
+    if (y > 100) return { kind: 'over', y };
+    const min = yieldMin(tpl, r.product);
+    return min != null && y < min ? { kind: 'low', y, min } : null;
+  }
+  const yieldDevText = (d) => d.kind === 'over' ? `${d.y}%（100％超え：重さの入れ間違い・はかり間違いの疑い）` : `${d.y}%（下限 ${d.min}％より低い：取りこぼし・切り方を確認）`;
   function sheetDevs(sh) {
     const D = PROD[sh.template], out = [];
-    sh.rows.forEach((r, i) => D.cols.forEach(c => {
+    sh.rows.forEach((r, i) => !r.deleted && D.cols.forEach(c => {
       if (colDev(c, r[c.key])) out.push(`${i + 1}行目 ${c.ja}：${c.type === 'check' ? '✕（反応・不合格）' : r[c.key] + c.unit + '（基準 ' + c.rule + '）'}`);
+      if (c.type === 'calc') { const yd = yieldDev(sh.template, r); if (yd) out.push(`${i + 1}行目 ${c.ja}：${yieldDevText(yd)}`); }
     }));
     return eqDevs(sh).concat(out);
   }
   function missingCells(sh) {
     const D = PROD[sh.template], miss = [];
-    sh.rows.forEach((r, i) => D.cols.forEach((c, j) => { if (c.req && (r[c.key] == null || r[c.key] === '')) miss.push([i, j]); }));
+    sh.rows.forEach((r, i) => !r.deleted && D.cols.forEach((c, j) => { if (c.req && (r[c.key] == null || r[c.key] === '')) miss.push([i, j]); }));
     return miss;
   }
   // 設備点検：sh.equip = { start: { 項目キー: { v, by, at, how } }, end: {...} }
@@ -2991,7 +3017,8 @@
   function selTarget(sh) {
     if (!prodSel) return null;
     const D = PROD[sh.template];
-    if (prodSel.lotNew) return { c: { type: 'code', key: 'lotNew', ja: '原料ロットの登録', t: UI_T.lotAdd }, val: null, label: 'リーダー' };
+    if (prodSel.delRow != null) return null;
+    if (prodSel.lotNew) return { c: { type: 'code', key: 'lotNew', ja: '原料ロットの登録', t: UI_T.lotAdd, maxLen: LOT_MAX, alnum: true }, val: null, label: 'リーダー' };
     if (prodSel.eq) {
       const it = D.equip[prodSel.eq][prodSel.idx];
       return it ? { c: it, val: eqVal(sh, prodSel.eq, it.key), label: EQ_TIME[prodSel.eq].ja.replace(/（.*）/, '') } : null;
@@ -3011,7 +3038,7 @@
     const sh = todaySheet(false), id = normId($('prodWorker').value);
     if (!id) { toast('先に「今の担当（社員ID）」を入れてください', 'var(--ng)', tr('needId')); $('prodWorker').focus(); return; }
     if (!isLeader(id, sh.lane)) { toast(`ロットはレーンのリーダー（${leadersOf(sh.lane).join('、') || '未設定'}）が登録します`, 'var(--ng)', tr('lotLeader')); return; }
-    prodSel = { lotNew: true }; prodBuf = ''; renderSheet();
+    prodSel = { lotNew: true }; prodBuf = ''; prodAlpha = false; renderSheet();
   }
   function equipHtml(sh, which, editable, forWorker) {
     const D = PROD[sh.template]; if (!D.equip) return '';
@@ -3021,7 +3048,7 @@
       ${done ? '<span class="sh-badge final">済み</span>' : `<span class="sh-badge draft">あと${eqMissing(sh, which).length}項目</span>`}</div>
       <div class="eq-grid">${items.map((it, idx) => {
         const e = E[it.key], v = e ? e.v : null, sel = editable && prodSel && prodSel.eq === which && prodSel.idx === idx;
-        const cls = ['eq-item', sel ? 'sel' : '', colDev(it, v) ? 'ng' : '', miss && v == null ? 'miss' : ''].join(' ');
+        const cls = ['eq-item', sel ? 'sel' : '', colDev(it, v) ? 'ng' : '', miss && v == null ? 'miss' : '', e && e.hist && e.hist.length ? 'fixed' : ''].join(' ');
         const val = v == null ? '<span style="color:#cbd5e1">—</span>' : it.type === 'check' ? (v ? '○' : '✕') : esc(v) + esc(it.unit);
         const inner = `<span>${esc(it.ja)}${forWorker ? `<span class="sub" lang="${L}">${esc(it.t[L])}</span>` : ''}${it.rule ? `<span class="eq-rule">基準 ${esc(it.rule)}</span>` : ''}</span>
           <span class="eq-val">${val}</span>${e && e.by ? `<span class="eq-by">${esc(e.by)} ${fmtTime(e.at)}</span>` : ''}`;
@@ -3041,6 +3068,7 @@
       .replace(/[၀-၉]/g, c => String(c.charCodeAt(0) - 0x1040))     // ミャンマー数字
       .replace(/[០-៩]/g, c => String(c.charCodeAt(0) - 0x17E0))     // クメール数字
       .replace(/[０-９]/g, c => String(c.charCodeAt(0) - 0xFF10))
+      .replace(/(âm|minus|マイナス|零下|负|負|마이너스|အနှုတ်)\s*(?=\d)/gi, '-')   // マイナス（冷凍の温度）
       .replace(/\s*(phẩy|koma|point|dot|点|點|점|小数点)\s*/gi, '.').replace(/(\d),(\d)/g, '$1.$2');
     // 漢数字（例：八十五、十二点五）
     const K = { 〇: 0, 零: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
@@ -3081,19 +3109,33 @@
       if (v == null || v === '') return c.type === 'calc' ? '-' : '';
       if (c.type === 'select') { const p = D.products[v]; return p ? `${esc(p.ja)}${subs ? `<span class="sub" lang="${L}">${esc(p.t[L])}</span>` : ''}` : esc(v); }
       if (c.type === 'check') return v ? '○' : '✕';
-      if (c.type === 'calc') return `${v}%`;
+      if (c.type === 'calc') { const yd = yieldDev(sh.template, r);
+        return `${v}%${yd ? ` <i class="bi bi-exclamation-triangle-fill"></i><span class="sub">${yd.kind === 'over' ? '100%超え' : '下限' + yd.min + '%'}</span>` : ''}`; }
       if (c.type === 'num') return `${esc(v)}`;
       return esc(v);
     };
-    const body = sh.rows.map((r, i) => `<tr><td class="rn">${i + 1}</td>${D.cols.map((c, j) => {
-      const sel = prodSel && prodSel.row === i && prodSel.col === j && editable;
-      const v = r[c.key], cls = [sel ? 'sel' : '', colDev(c, v) ? 'ng' : '', miss.has(i + ':' + j) ? 'miss' : '', c.type === 'calc' || c.type === 'worker' ? 'calc' : '', 'col-' + c.type].join(' ');
-      const inner = cellText(c, r);
-      return `<td class="${cls}">${editable && c.type !== 'calc' && c.type !== 'worker'
-        ? `<button type="button" class="cell" data-r="${i}" data-c="${j}" aria-label="${i + 1}行目 ${esc(c.ja)}">${inner || '<span style="color:#cbd5e1">—</span>'}</button>`
-        : `<div class="cell">${inner}</div>`}</td>`;
-    }).join('')}</tr>`).join('');
-    const add = editable ? `<tr class="add-row"><td colspan="${D.cols.length + 1}"><button type="button" id="addRowBtn"><i class="bi bi-plus-lg"></i> 行を追加 <span class="sub d-inline" lang="${L}">${esc(tr('addRow'))}</span></button></td></tr>` : '';
+    const fixedKeys = (r) => new Set((r.hist || []).map(h => h.key));
+    const body = sh.rows.map((r, i) => {
+      if (r.deleted && !showDeleted && editable) return '';
+      const del = !!r.deleted, ed = editable && !del, fk = fixedKeys(r);
+      const rn = `<td class="rn">${i + 1}${ed ? `<button type="button" class="rn-del" data-delrow="${i}" aria-label="${i + 1}行目を消す" title="この行を消す"><i class="bi bi-trash3"></i></button>` : ''}</td>`;
+      const cells = D.cols.map((c, j) => {
+        const sel = ed && prodSel && prodSel.row === i && prodSel.col === j;
+        const yd = c.type === 'calc' && !del ? yieldDev(sh.template, r) : null;
+        const v = r[c.key], cls = [sel ? 'sel' : '', !del && colDev(c, v) ? 'ng' : '', yd ? (yd.kind === 'over' ? 'ng' : 'warn') : '', miss.has(i + ':' + j) ? 'miss' : '', c.type === 'calc' || c.type === 'worker' ? 'calc' : '', 'col-' + c.type, fk.has(c.key) ? 'fixed' : ''].join(' ');
+        const inner = cellText(c, r);
+        return `<td class="${cls}">${ed && c.type !== 'calc' && c.type !== 'worker'
+          ? `<button type="button" class="cell" data-r="${i}" data-c="${j}" aria-label="${i + 1}行目 ${esc(c.ja)}">${inner || '<span style="color:#cbd5e1">—</span>'}</button>`
+          : `<div class="cell">${inner}</div>`}</td>`;
+      }).join('');
+      const info = del ? `<tr class="del-info"><td colspan="${D.cols.length + 1}"><i class="bi bi-trash3"></i> ${i + 1}行目は消しました：${esc(r.deleted.reason)}（${esc(r.deleted.by)} ${fmtDT(r.deleted.at)}）${subs ? `<span class="sub d-inline ms-1" lang="${L}">${esc(tr('rowDeleted'))}</span>` : ''}
+        ${editable ? `<button type="button" data-restore="${i}"><i class="bi bi-arrow-counterclockwise"></i> 戻す <span lang="${L}">${esc(tr('restoreRow'))}</span></button>` : ''}</td></tr>` : '';
+      return `<tr class="${del ? 'del' : ''}">${rn}${cells}</tr>${info}`;
+    }).join('');
+    const hasPrev = activeRows(sh).length > 0;
+    const add = editable ? `<tr class="add-row"><td colspan="${D.cols.length + 1}"><div class="add-btns">
+        <button type="button" id="addRowBtn"><i class="bi bi-plus-lg"></i> 行を追加 <span class="sub d-inline" lang="${L}">${esc(tr('addRow'))}</span></button>
+        ${hasPrev ? `<button type="button" id="addSameBtn"><i class="bi bi-files"></i> 前の行と同じで追加（品目・ロット） <span class="sub d-inline" lang="${L}">${esc(tr('sameRow'))}</span></button>` : ''}</div></td></tr>` : '';
     return head + `<tbody>${body}${add}</tbody>`;
   }
   function renderSheet() {
@@ -3102,8 +3144,11 @@
     $('prodDate').textContent = sh.date.replace(/-/g, '/');
     $('prodLane').textContent = sh.lane;
     if (!$('prodWorker').value) $('prodWorker').value = store.get(KEYS.lastWorker) || '';
-    if (!editable) prodSel = null;
+    if (!editable) { prodSel = null; if (typeof hideUndo === 'function' && undoFn) hideUndo(); }
     $('prodSheet').innerHTML = sheetHtml(sh, editable, true);
+    const nDel = sh.rows.length - activeRows(sh).length;
+    $('sheetTools').innerHTML = nDel ? `<button type="button" id="delToggle"><i class="bi ${showDeleted ? 'bi-eye-slash' : 'bi-eye'}"></i>
+      ${showDeleted ? '消した行を隠す' : '消した行を見せる'}（${nDel}） <span lang="${lang}">${esc(tr(showDeleted ? 'hideDel' : 'showDel'))}</span></button>` : '';
     $('eqStart').innerHTML = equipHtml(sh, 'start', editable, true);
     $('lotBlock').innerHTML = lotHtml(sh, editable);
     $('prodLeader').textContent = leadersOf(sh.lane).join('、') || '未設定';
@@ -3116,7 +3161,7 @@
       (back ? `<div class="sheet-status back"><i class="bi bi-arrow-return-left"></i> 差し戻されました（${esc(sh.back.by)}）${sh.back.note ? '：' + esc(sh.back.note) : ''}<span class="sub" lang="${lang}">${esc(tr('sentBack'))}</span></div>` : '') +
       (editable && (sh.rows.length || eqDone(sh, 'start')) ? `<button type="button" class="self-btn" id="selfBtn"><i class="bi bi-check2-square"></i> リーダーが確認した（仮確認）<span class="sub" lang="${lang}">${esc(tr('leaderOk'))}</span></button>` : '');
   }
-  function addRow() {
+  function addRow(same) {
     const id = normId($('prodWorker').value);
     if (!id) { toast('先に「今の担当（社員ID）」を入れてください', 'var(--ng)', tr('needId')); $('prodWorker').focus(); return; }
     store.set(KEYS.lastWorker, id);
@@ -3125,8 +3170,14 @@
       prodSel = { eq: 'start', idx: eqMissing(sh, 'start')[0] }; prodBuf = '';
       renderSheet(); toast('先に始業点検（朝一）をしてください', 'var(--ng)', tr('eqFirst')); return;
     }
-    sh.rows.push({ id: newId(), time: `${pad(d.getHours())}:${pad(d.getMinutes())}`, worker: id, by: id, at: d.toISOString() });
-    prodSel = { row: sh.rows.length - 1, col: 1 };   // 時刻は自動で入るので、品目から
+    const row = { id: newId(), time: `${pad(d.getHours())}:${pad(d.getMinutes())}`, worker: id, by: id, at: d.toISOString() };
+    const prev = activeRows(sh).slice(-1)[0];
+    if (same && prev) {   // 同じ品目・同じロットで続けて作るとき
+      row.product = prev.product; row.lot = prev.lot; row.src = { product: 'copy', lot: 'copy' };
+    }
+    sh.rows.push(row);
+    const D = prodDef();
+    prodSel = { row: sh.rows.length - 1, col: same && prev ? D.cols.findIndex(c => c.key === 'inKg') : 1 };   // 時刻は自動。コピーなら重さから
     prodBuf = '';
     saveSheets(); renderSheet();
   }
@@ -3137,9 +3188,15 @@
     const sh = todaySheet(true), D = PROD[sh.template];
     if (!prodSel || sh.status !== 'draft') return;
     const t = selTarget(sh); if (!t) return;
+    if (t.c.type === 'num' && outLim(t.c, value)) {   // ありえない値は入れない
+      toast(limMsg(t.c), 'var(--ng)', tr('limErr', { lo: t.c.lim[0], hi: t.c.lim[1], unit: t.c.unit || '' })); return;
+    }
+    if (t.c.maxLen && (String(value || '').length < 1 || String(value || '').length > t.c.maxLen)) {
+      toast(`ロット番号は1〜${t.c.maxLen}文字です（今 ${String(value || '').length}文字）`, 'var(--ng)', tr('lotLen', { n: String(value || '').length, max: t.c.maxLen })); return;
+    }
     const c = t.c, v = c.type === 'num' ? (value === '' || value == null ? null : Number(value)) : value;
     if (prodSel.lotNew) {
-      const by = normId($('prodWorker').value), code = String(v || '').trim();
+      const by = normId($('prodWorker').value), code = String(v || '').trim().replace(/-+$/, '');   // 最後のハイフンは取る
       if (!isLeader(by, sh.lane)) { toast('ロットはレーンのリーダーが登録します', 'var(--ng)', tr('lotLeader')); return; }
       if (!code) return;
       sh.lots = sh.lots || [];
@@ -3151,7 +3208,10 @@
       const by = normId($('prodWorker').value);
       if (!by) { toast('先に「今の担当（社員ID）」を入れてください', 'var(--ng)', tr('needId')); $('prodWorker').focus(); return; }
       sh.equip = sh.equip || {}; sh.equip[prodSel.eq] = sh.equip[prodSel.eq] || {};
-      sh.equip[prodSel.eq][c.key] = { v, by, at: new Date().toISOString(), how };
+      const prevE = sh.equip[prodSel.eq][c.key], at = new Date().toISOString();
+      const hist = (prevE && prevE.hist || []).slice();
+      if (prevE && prevE.v != null && prevE.v !== v) hist.push({ from: prevE.v, to: v, by, at, how });   // 直したら前の値を残す
+      sh.equip[prodSel.eq][c.key] = Object.assign({ v, by, at, how }, hist.length ? { hist } : {});
       if (colDev(c, v)) toast(`${c.ja}が基準を外れています（${c.rule || '✕'}）`, 'var(--ng)', tr('outRange'));
       const rest = eqMissing(sh, prodSel.eq).filter(i => i !== prodSel.idx);
       prodSel = rest.length ? { eq: prodSel.eq, idx: rest[0] } : null;   // まだの項目へ進む
@@ -3159,32 +3219,96 @@
       saveSheets(); renderSheet(); return;
     }
     const r = sh.rows[prodSel.row];
+    if (r.deleted) return;
+    const old = r[c.key];
+    if (old != null && old !== '' && old !== v) {   // 直したら前の値を残す（紙の記録の二重線と同じ考え）
+      r.hist = (r.hist || []).concat({ key: c.key, from: old, to: v, by: normId($('prodWorker').value) || r.by, at: new Date().toISOString(), how });
+    }
     r[c.key] = v;
     r.src = Object.assign({}, r.src, { [c.key]: how });   // どの入口から入れたか（音声・タップ・キー）
     r.editedAt = new Date().toISOString();
     if (colDev(c, r[c.key])) toast(`${c.ja}が基準を外れています（${c.rule || '✕'}）`, 'var(--ng)', tr('outRange'));
+    else if (['inKg', 'outKg', 'product'].includes(c.key)) {   // 歩留まりの異常はすぐ知らせる
+      const yd = yieldDev(sh.template, r);
+      if (yd) toast(yd.kind === 'over' ? `製品が原料より重くなっています（歩留まり ${yd.y}%）。重さを量り直してください` : `歩留まりが低いです（${yd.y}%・下限 ${yd.min}%）。リーダーに伝えてください`,
+        yd.kind === 'over' ? 'var(--ng)' : '#c2410c', tr(yd.kind === 'over' ? 'yOver' : 'yLow'));
+    }
     let next = prodSel.col + 1;
     while (next < D.cols.length && ['calc', 'worker'].includes(D.cols[next].type)) next++;
     prodSel = next < D.cols.length && D.cols[next].type !== 'text' ? { row: prodSel.row, col: next } : null;
     prodBuf = prodSel ? (r[D.cols[prodSel.col].key] ?? '') + '' : '';
     saveSheets(); renderSheet();
   }
+  // ---- 行を消す・戻す（本当には消さない。取り消し線で残す） ----
+  function askDeleteRow(i) {
+    const sh = todaySheet(false), r = sh.rows[i], id = normId($('prodWorker').value);
+    if (!r || r.deleted || sh.status !== 'draft') return;
+    if (!canEditRow(r, id, sh.lane)) { toast(`この行を消せるのは、追加した人（${r.by}）かリーダーです`, 'var(--ng)', tr('delWho')); return; }
+    prodSel = { delRow: i }; renderSheet();
+  }
+  function deleteRow(i, reasonKey) {
+    const sh = todaySheet(true), r = sh.rows[i], id = normId($('prodWorker').value);
+    if (!r || r.deleted || !canEditRow(r, id, sh.lane)) return;
+    const at = new Date().toISOString(), reason = DEL_REASONS[reasonKey].ja;
+    r.deleted = { by: id, at, reason };
+    r.hist = (r.hist || []).concat({ key: '_row', action: '削除', reason, by: id, at });
+    sh.log.push({ action: '行の削除', row: i + 1, reason, by: id, at });
+    prodSel = null; saveSheets(); renderSheet();
+    showUndo(`${i + 1}行目を消しました`, tr('rowDeleted'), () => restoreRow(i, true));
+  }
+  function restoreRow(i, fromUndo) {
+    const sh = todaySheet(true), r = sh.rows[i], id = normId($('prodWorker').value);
+    if (!r || !r.deleted || sh.status !== 'draft') return;
+    if (!canEditRow(r, id, sh.lane)) { toast(`この行を戻せるのは、追加した人（${r.by}）かリーダーです`, 'var(--ng)', tr('delWho')); return; }
+    const at = new Date().toISOString();
+    delete r.deleted;
+    r.hist = (r.hist || []).concat({ key: '_row', action: '戻す', by: id, at });
+    sh.log.push({ action: '行を戻す', row: i + 1, by: id, at });
+    hideUndo(); saveSheets(); renderSheet();
+    toast(`${i + 1}行目を戻しました${fromUndo ? '' : ''}`);
+  }
+  // 消した直後だけ出る「元に戻す」（10秒）
+  let undoFn = null;
+  function showUndo(text, sub, fn) {
+    undoFn = fn;
+    $('undoText').innerHTML = `${esc(text)}<span class="sub" lang="${lang}">${esc(sub)}</span>`;
+    $('undoBtn').innerHTML = `<i class="bi bi-arrow-counterclockwise"></i> 元に戻す<span class="sub" lang="${lang}">${esc(tr('undo'))}</span>`;
+    $('undoBar').classList.remove('d-none');
+    clearTimeout(showUndo._t); showUndo._t = setTimeout(hideUndo, 10000);
+  }
+  function hideUndo() { undoFn = null; $('undoBar').classList.add('d-none'); }
+  function renderDeletePanel(sh) {
+    const i = prodSel.delRow, L = lang;
+    $('cellPanel').innerHTML = `<div class="cp-title">${i + 1}行目を消す<span class="sub" lang="${L}">${esc(tr('delRow'))}</span></div>
+      <div class="small text-muted mb-1">消した行は取り消し線で残り、あとで戻せます。理由を選んでください <span lang="${L}">${esc(tr('delWhy'))}</span></div>
+      <div class="cp-opts">${Object.entries(DEL_REASONS).map(([k, r]) => `<button type="button" data-delr="${k}">${esc(r.ja)}<span class="sub d-block" lang="${L}">${esc(tr(r.k))}</span></button>`).join('')}
+        <button type="button" id="delCancel" style="background:#f1f5f9">やめる<span class="sub d-block" lang="${L}">${esc(tr('cancelBtn'))}</span></button></div>`;
+    $('cellPanel').classList.remove('d-none');
+  }
   function renderCellPanel() {
     const sh = todaySheet(false);
+    if (prodSel && prodSel.delRow != null && sh.status === 'draft') { renderDeletePanel(sh); return; }
     const t = sh.status === 'draft' ? selTarget(sh) : null;
     if (!t) { $('cellPanel').classList.add('d-none'); return; }
     const D = PROD[sh.template], c = t.c, L = lang;
     const title = `<div class="cp-title">${esc(t.label)}　${esc(c.ja)}${c.unit ? `（${esc(c.unit)}）` : ''}<span class="sub" lang="${L}">${esc(c.t[L])}</span></div>`;
     let body = '';
     if (c.type === 'num' || c.type === 'code') {
-      const dev = c.type === 'num' && colDev(c, prodBuf);
-      const keys = ['7', '8', '9', '⌫', '4', '5', '6', 'C', '1', '2', '3', c.type === 'num' ? '.' : '', '0'];
-      body = `<div class="cp-val ${dev ? 'ng' : ''}" id="cpVal">${esc(prodBuf) || '&nbsp;'}${c.unit ? ` <small>${esc(c.unit)}</small>` : ''}</div>
+      const signed = c.type === 'num' && c.lim && c.lim[0] < 0;   // マイナスの温度（冷凍の原料など）
+      const keys = ['7', '8', '9', '⌫', '4', '5', '6', 'CLR', '1', '2', '3', c.type === 'num' ? '.' : c.alnum ? 'ABC' : '', ...(signed ? ['−'] : c.alnum ? ['-'] : []), '0'];   // ロットはハイフンあり（GS1の例：PK-2026-001）
+      const mic = `<button type="button" class="k-mic" id="cpMic"><i class="bi bi-mic-fill"></i> 話す<span class="sub d-block" lang="${L}">${esc(tr('speakIn'))}</span></button>`;
+      const ok = `<button type="button" class="k-ok ${signed || c.alnum ? 'k-ok1' : ''}" id="cpOk"><i class="bi bi-arrow-return-left"></i> 決定<span class="sub d-block" lang="${L}">${esc(tr('okBtn'))}</span></button>`;
+      const pad = c.alnum && prodAlpha
+        ? `<div class="keypad alpha">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(k => `<button type="button" data-k="${k}">${k}</button>`).join('')}
+            <button type="button" data-k="⌫">⌫</button><button type="button" data-k="123" class="k-tgl">123</button></div>
+          <div class="keypad mt-1">${ok}${mic}</div>`
+        : `<div class="keypad">${keys.map(k => k ? `<button type="button" data-k="${k}" class="${k === 'ABC' ? 'k-tgl' : ''}">${k === 'CLR' ? 'C' : k}</button>` : '<span></span>').join('')}${mic}${ok}</div>`;
+      body = `<div class="cp-val" id="cpVal"></div>
         ${c.rule ? `<div class="cp-rule">基準 ${esc(c.rule)} / ${esc(tr('rule'))} ${esc(c.rule)}</div>` : ''}
-        <div class="cp-heard" id="cpHeard"></div>
-        <div class="keypad">${keys.map(k => k ? `<button type="button" data-k="${k}">${k}</button>` : '<span></span>').join('')}
-          <button type="button" class="k-mic" id="cpMic"><i class="bi bi-mic-fill"></i> 話す<span class="sub d-block" lang="${L}">${esc(tr('speakIn'))}</span></button>
-          <button type="button" class="k-ok" id="cpOk"><i class="bi bi-arrow-return-left"></i> 決定<span class="sub d-block" lang="${L}">${esc(tr('okBtn'))}</span></button></div>`;
+        ${c.lim ? `<div class="cp-rule">入れられる範囲 ${c.lim[0]}〜${c.lim[1]}${esc(c.unit || '')}</div>` : ''}
+        ${c.maxLen ? `<div class="cp-rule">目安：牛の個体識別番号は10桁、GS1-128（食肉の標準バーコード）のロットは20文字まで。1〜${c.maxLen}文字で入れられます（数字・ローマ字・ハイフン「-」）<span class="sub" lang="${L}">${esc(tr('lotHint'))}</span></div>` : ''}
+        <div class="cp-msg" id="cpMsg"></div>
+        <div class="cp-heard" id="cpHeard"></div>${pad}`;
     } else if (c.type === 'lot') {
       const lots = sh.lots || [];
       body = lots.length
@@ -3208,13 +3332,28 @@
         <div class="d-flex gap-2 mt-1"><button type="button" class="btn btn-dark fw-bold" id="cpMicText" style="min-height:52px"><i class="bi bi-mic-fill"></i> 話す<span class="sub d-block" lang="${L}">${esc(tr('speakIn'))}</span></button>
         <button type="button" class="btn btn-primary fw-bold flex-fill" id="cpOkText" style="min-height:52px">決定<span class="sub d-block" lang="${L}">${esc(tr('okBtn'))}</span></button></div>`;
     }
-    $('cellPanel').innerHTML = title + body;
+    let hist = [];
+    if (prodSel.eq) { const e = ((sh.equip || {})[prodSel.eq] || {})[c.key]; hist = (e && e.hist) || []; }
+    else if (prodSel.row != null && sh.rows[prodSel.row]) hist = (sh.rows[prodSel.row].hist || []).filter(h => h.key === c.key);
+    const histHtml = hist.length ? `<div class="cp-hist"><b>訂正の履歴</b> <span lang="${L}">${esc(tr('fixHist'))}</span><br>${hist.map(h => `${esc(fmtVal(c, h.from, D))} → ${esc(fmtVal(c, h.to, D))}（${esc(h.by)} ${fmtTime(h.at)}）`).join('<br>')}</div>` : '';
+    $('cellPanel').innerHTML = title + histHtml + body;
     $('cellPanel').classList.remove('d-none');
+    if ($('cpVal')) updateCpVal();
   }
   function updateCpVal() {
     const c = selTarget(todaySheet(false)).c;
-    $('cpVal').innerHTML = `${esc(prodBuf) || '&nbsp;'}${c.unit ? ` <small>${esc(c.unit)}</small>` : ''}`;
-    $('cpVal').classList.toggle('ng', c.type === 'num' && colDev(c, prodBuf));
+    const count = c.maxLen ? ` <small class="text-muted">${prodBuf.length}文字（${c.maxLen}まで）</small>` : '';
+    $('cpVal').innerHTML = `${esc(prodBuf) || '&nbsp;'}${c.unit ? ` <small>${esc(c.unit)}</small>` : ''}${count}`;
+    const impossible = c.type === 'num' && outLim(c, prodBuf);
+    $('cpVal').classList.toggle('ng', impossible || (c.type === 'num' && colDev(c, prodBuf)));
+    let yMsg = '';
+    const sh = todaySheet(false);
+    if (!impossible && prodSel && prodSel.row != null && sh && sh.rows[prodSel.row] && (c.key === 'inKg' || c.key === 'outKg') && prodBuf !== '' && !isNaN(Number(prodBuf))) {
+      const yd = yieldDev(sh.template, Object.assign({}, sh.rows[prodSel.row], { [c.key]: Number(prodBuf) }));   // 入れている途中の値で歩留まりを先に見る
+      if (yd) yMsg = `<b>${yd.kind === 'over' ? `歩留まり ${yd.y}%：製品が原料より重いです。重さを確かめてください` : `歩留まり ${yd.y}%：下限 ${yd.min}% より低いです`}</b><span class="sub" lang="${lang}">${esc(tr(yd.kind === 'over' ? 'yOver' : 'yLow'))}</span>`;
+    }
+    $('cpMsg').innerHTML = impossible
+      ? `<b>${esc(limMsg(c))}</b><span class="sub" lang="${lang}">${esc(tr('limErr', { lo: c.lim[0], hi: c.lim[1], unit: c.unit || '' }))}</span>` : yMsg;
   }
   // 母語で話して入れる（数字のマス・備考）。音声認識が使えないときはキーで入れる
   function listenCell(btn, onText) {
@@ -3228,25 +3367,45 @@
     rec.onend = () => btn.classList.remove('listening');
     try { rec.start(); } catch (e) { btn.classList.remove('listening'); }
   }
+  // テンキー・ローマ字キー・実機のキーボードの共通の入口
+  function pressKey(key) {
+    const t = selTarget(todaySheet(false)); if (!t) return;
+    const c = t.c;
+    if (key === 'ABC' || key === '123') { prodAlpha = key === 'ABC'; renderCellPanel(); return; }
+    if (key === '⌫') prodBuf = prodBuf.slice(0, -1);
+    else if (key === 'CLR') prodBuf = '';   // クリア（ローマ字の C と分ける）
+    else if (key === '-' && c.alnum) {   // ロットのハイフン：先頭・連続はなし
+      if (!prodBuf || prodBuf.endsWith('-') || (c.maxLen && prodBuf.length >= c.maxLen)) return; prodBuf += '-';
+    }
+    else if (key === '−' || key === '-') { if (c.type !== 'num' || !c.lim || c.lim[0] >= 0) return; prodBuf = prodBuf.startsWith('-') ? prodBuf.slice(1) : '-' + prodBuf; }
+    else if (key === '.') { if (c.type !== 'num' || prodBuf.includes('.')) return; prodBuf += (prodBuf === '' || prodBuf === '-') ? '0.' : '.'; }
+    else if (/^[A-Z]$/.test(key)) { if (!c.alnum || (c.maxLen && prodBuf.length >= c.maxLen)) return; prodBuf += key; }
+    else if (/^[0-9]$/.test(key)) {
+      if (c.maxLen && prodBuf.length >= c.maxLen) return;                 // ロットは30文字まで
+      if (c.type === 'num' && /\.\d$/.test(prodBuf)) return;               // 小数は1けたまで
+      if (c.type === 'num' && prodBuf.replace(/[-.]/g, '').length >= 5) return;
+      prodBuf += key;
+    } else return;
+    updateCpVal();
+  }
   function onCellPanelClick(e) {
+    if (prodSel && prodSel.delRow != null) {
+      const d = e.target.closest('[data-delr]'); if (d) { deleteRow(prodSel.delRow, d.dataset.delr); return; }
+      if (e.target.closest('#delCancel')) { prodSel = null; renderSheet(); }
+      return;
+    }
     const sh = todaySheet(false), t = selTarget(sh); if (!t) return;
     const c = t.c;
     const k = e.target.closest('[data-k]');
-    if (k) {
-      const key = k.dataset.k;
-      if (key === '⌫') prodBuf = prodBuf.slice(0, -1);
-      else if (key === 'C') prodBuf = '';
-      else if (key === '.' && prodBuf.includes('.')) return;
-      else prodBuf += key;
-      updateCpVal(); return;
-    }
+    if (k) { pressKey(k.dataset.k); return; }
     if (e.target.closest('#cpOk')) { commitCell(prodBuf, 'key'); return; }
     if (e.target.closest('#cpMic')) {
       listenCell(e.target.closest('#cpMic'), (alts) => {
         const n = alts.map(c.type === 'code' ? parseDigits : parseNumber).find(x => x != null);
         $('cpHeard').textContent = `聞き取った言葉：${alts[0]}`;
         if (n == null) { $('cpHeard').innerHTML = `${esc('聞き取った言葉：' + alts[0])}<br>${esc(tr('noNum'))}`; return; }
-        prodBuf = n; updateCpVal();
+        prodBuf = c.maxLen ? n.slice(0, c.maxLen) : n; updateCpVal();
+        if (c.type === 'num' && outLim(c, prodBuf)) return;                     // ありえない値は自動で入れない（画面に理由が出る）
         setTimeout(() => commitCell(prodBuf, 'voice'), 600);   // 聞き取った数字を見せてから入れる
       });
       return;
@@ -3266,7 +3425,7 @@
     if (!isLeader(id, sh.lane)) { toast(`仮確認はレーンのリーダー（${leadersOf(sh.lane).join('、') || '未設定'}）が押します`, 'var(--ng)', tr('selfLeader')); return; }
     const eqMiss = ['start', 'end'].filter(w => prodDef().equip && !eqDone(sh, w));
     if (eqMiss.length) { sh._showMiss = true; prodSel = { eq: eqMiss[0], idx: eqMissing(sh, eqMiss[0])[0] }; prodBuf = ''; renderSheet(); delete sh._showMiss; toast(`${EQ_TIME[eqMiss[0]].ja}がまだです（黄色）`, 'var(--ng)', tr('missCells')); return; }
-    if (!sh.rows.length) { toast('製造の行がありません', 'var(--ng)'); return; }
+    if (!activeRows(sh).length) { toast('製造の行がありません', 'var(--ng)'); return; }
     const miss = missingCells(sh);
     if (miss.length) { sh._showMiss = true; prodSel = { row: miss[0][0], col: miss[0][1] }; prodBuf = ''; renderSheet(); delete sh._showMiss; toast('入力していないマスがあります（黄色）', 'var(--ng)', tr('missCells')); return; }
     const at = new Date().toISOString();
@@ -3295,11 +3454,11 @@
     $('sheetEmpty').classList.toggle('d-none', list.length > 0);
     if (!JP_LEARNING) $('statJp').textContent = sheets.filter(x => x.status === 'self').length;
     $('sheetList').innerHTML = list.map(sh => {
-      const dev = sheetDevs(sh).length, kg = sh.rows.reduce((s, r) => s + (Number(r.outKg) || 0), 0);
+      const dev = sheetDevs(sh).length, kg = activeRows(sh).reduce((s, r) => s + (Number(r.outKg) || 0), 0), nDel = sh.rows.length - activeRows(sh).length;
       return `<tr class="${dev && sh.status !== 'final' ? 'alert-row' : ''}">
         <td>${esc(sh.date.slice(5).replace('-', '/'))}</td><td>${esc(sh.lane)}</td>
         <td class="text-nowrap">${['start', 'end'].map(w => `${w === 'start' ? '朝' : '帰'}${eqDone(sh, w) ? '<i class="bi bi-check-circle-fill text-success"></i>' : '<i class="bi bi-dash-circle text-muted"></i>'}`).join(' ')}</td>
-        <td>${sh.rows.length}</td><td>${Math.round(kg * 10) / 10} kg</td>
+        <td>${activeRows(sh).length}${nDel ? `<br><small class="text-muted">削除 ${nDel}</small>` : ''}</td><td>${Math.round(kg * 10) / 10} kg</td>
         <td>${dev ? `<span class="badge alert-badge">${dev}件</span>` : '-'}</td>
         <td><span class="sh-badge ${sh.status}">${SH_STATUS[sh.status]}</span>${sh.back && sh.status === 'draft' ? '<br><small class="text-danger">差し戻し中</small>' : ''}</td>
         <td><button type="button" class="btn btn-sm ${sh.status === 'self' ? 'btn-success' : 'btn-outline-dark'}" data-sheet="${esc(sh.id)}" style="min-height:40px">${sh.status === 'self' ? '確認する' : '開く'}</button></td></tr>`;
@@ -3317,14 +3476,16 @@
     $('shTable').innerHTML = sheetHtml(sh, false);
     $('shEqStart').innerHTML = equipHtml(sh, 'start', false, false) + lotHtml(sh, false);
     $('shEqEnd').innerHTML = equipHtml(sh, 'end', false, false);
-    $('shDev').innerHTML = (devs.length ? `<div class="small fw-bold mb-1">基準を外れたこと</div>` + devs.map(d => `<div class="dev-line"><i class="bi bi-exclamation-triangle-fill"></i> ${esc(d)}</div>`).join('') : '') +
+    const hl = histLines(sh);
+    $('shDev').innerHTML = (hl.length ? `<details class="mb-2" open><summary class="small fw-bold">訂正・削除の履歴（${hl.length}件）</summary>${hl.map(x => `<div class="small">${esc(x)}</div>`).join('')}</details>` : '') + (devs.length ? `<div class="small fw-bold mb-1">基準を外れたこと</div>` + devs.map(d => `<div class="dev-line"><i class="bi bi-exclamation-triangle-fill"></i> ${esc(d)}</div>`).join('') : '') +
       (sh.action ? `<div class="action-box"><b><i class="bi bi-clipboard2-check-fill"></i> 改善措置</b>（${esc(sh.action.by)} ${fmtDT(sh.action.at)}）<br>${sh.action.ids.map(k => esc(ACTIONS.meat[k].ja)).join('<br>')}${sh.action.note ? '<br>' + esc(sh.action.note) : ''}</div>` : '');
     renderSheetActions();
     $('sheetOverlay').classList.remove('d-none');
   }
   function suggestSheetActions(sh) {
     const s = new Set();
-    sh.rows.forEach(r => { if (r.temp != null && r.temp > 10) { s.add('chill'); s.add('hold'); } if (r.metal === false) { s.add('remetal'); s.add('hold'); } });
+    activeRows(sh).forEach(r => { if (r.temp != null && r.temp > 10) { s.add('chill'); s.add('hold'); } if (r.metal === false) { s.add('remetal'); s.add('hold'); }
+      const yd = yieldDev(sh.template, r); if (yd && yd.kind === 'over') { s.add('reweigh'); s.add('checkScale'); } if (yd && yd.kind === 'low') { s.add('yieldCheck'); s.add('talk'); } });
     const ng = (w, k) => { const it = (PROD[sh.template].equip[w] || []).find(x => x.key === k); return it && colDev(it, eqVal(sh, w, k)); };
     if (ng('start', 'metal') || ng('end', 'metalEnd')) { s.add('remetal'); s.add('hold'); }
     if (ng('start', 'blade') || ng('end', 'bladeEnd')) { s.add('machine'); s.add('foreign'); s.add('hold'); }
@@ -3388,16 +3549,18 @@
     const D = prodDef(); if (!D) return 0;
     const list = sheets.filter(x => x.template === settings.template && x.date >= range.from && x.date <= range.to)
       .sort((a, b) => a.date.localeCompare(b.date) || a.lane.localeCompare(b.lane));
-    const head = ['日付', 'レーン', '行', ...D.cols.map(c => c.ja + (c.unit ? `(${c.unit})` : '')), '基準外', '入れ方（音声で入れた列）',
+    const head = ['日付', 'レーン', '行', ...D.cols.map(c => c.ja + (c.unit ? `(${c.unit})` : c.type === 'calc' ? '(%)' : '')), '歩留まりの下限(%)', '基準外', '入れ方（音声で入れた列）', '訂正の履歴',
       'ロットを登録したリーダー', '状態', '仮確認者', '仮確認日時', '本確認者', '本確認日時', '改善措置', '改善措置（くわしく）'];
     const out = [head];
     const t = (iso) => iso ? new Date(iso).toLocaleString('ja-JP') : '';
-    list.forEach(sh => sh.rows.forEach((r, i) => out.push([
+    list.forEach(sh => sh.rows.forEach((r, i) => !r.deleted && out.push([
       sh.date, sh.lane, i + 1,
       ...D.cols.map(c => c.type === 'calc' ? (rowYield(r) ?? '') : c.type === 'select' ? (D.products[r[c.key]] || { ja: r[c.key] || '' }).ja
         : c.type === 'check' ? (r[c.key] == null ? '' : r[c.key] ? '○' : '✕') : (r[c.key] ?? '')),
-      D.cols.filter(c => colDev(c, r[c.key])).map(c => c.ja).join(' / '),
+      yieldMin(sh.template, r.product) ?? '',
+      D.cols.filter(c => colDev(c, r[c.key])).map(c => c.ja).concat((() => { const yd = yieldDev(sh.template, r); return yd ? ['歩留まり' + (yd.kind === 'over' ? '（100%超え）' : '（下限' + yd.min + '%未満）')] : []; })()).join(' / '),
       Object.entries(r.src || {}).filter(([, v]) => v === 'voice').map(([k]) => (D.cols.find(c => c.key === k) || {}).ja).join(' / '),
+      rowHistText(r, D),
       ((sh.lots || []).find(l => l.code === r.lot) || {}).by || '',
       SH_STATUS[sh.status], sh.selfBy || '', t(sh.selfAt), sh.finalBy || '', t(sh.finalAt),
       sh.action ? sh.action.ids.map(k => ACTIONS.meat[k].ja).join(' / ') : '', sh.action ? sh.action.note : ''
@@ -3410,12 +3573,13 @@
     const D = prodDef(); if (!D || !D.equip) return 0;
     const list = sheets.filter(x => x.template === settings.template && x.date >= range.from && x.date <= range.to)
       .sort((a, b) => a.date.localeCompare(b.date) || a.lane.localeCompare(b.lane));
-    const out = [['日付', 'レーン', '点検', '項目', '結果', '値', '単位', '基準', '基準外', '担当', '時刻', '入れ方', '状態', '本確認者']];
+    const out = [['日付', 'レーン', '点検', '項目', '結果', '値', '単位', '基準', '基準外', '担当', '時刻', '入れ方', '訂正の履歴', '状態', '本確認者']];
     list.forEach(sh => ['start', 'end'].forEach(w => D.equip[w].forEach(it => {
       const e = ((sh.equip || {})[w] || {})[it.key];
       out.push([sh.date, sh.lane, EQ_TIME[w].ja, it.ja,
         !e ? '未' : colDev(it, e.v) ? '✕' : '○', e && it.type === 'num' ? e.v : '', it.unit || '', it.rule || '',
         e && colDev(it, e.v) ? '基準外' : '', e ? e.by : '', e ? new Date(e.at).toLocaleString('ja-JP') : '', e ? e.how : '',
+        e && e.hist ? e.hist.map(h => `${fmtVal(it, h.from, D)}→${fmtVal(it, h.to, D)}(${h.by} ${new Date(h.at).toLocaleString('ja-JP')})`).join(' / ') : '',
         SH_STATUS[sh.status], sh.finalBy || '']);
     })));
     if (out.length > 1) downloadCsv(`genba-log_equipment_${range.from}_${range.to}.csv`, out);
@@ -3434,6 +3598,8 @@
   function addProdSamples() {
     const D = prodDef(); if (!D) return;
     const keys = Object.keys(D.products), ids = ['TT-0123', 'ID-0201', 'MM-0310', 'KH-0412'];
+    // 歩留まり：ふだんは下限より2〜7％上。1件だけ低い・1件だけ100％超え（入れ間違い）
+    const yRate = (prod, bad) => { const m = yieldMin(settings.template, prod) ?? 80; return bad === 'over' ? 1.06 : bad === 'low' ? (m - 8) / 100 : Math.min(99, m + 2 + Math.random() * 5) / 100; };
     lanesOf().forEach((lane, li) => {
       for (let day = 6; day >= 0; day--) {
         const d0 = new Date(); d0.setDate(d0.getDate() - day);
@@ -3441,12 +3607,12 @@
         sheets = sheets.filter(x => x.id !== id);
         const n = day === 0 ? 2 : 4 + Math.floor(Math.random() * 3), rows = [];
         const leader = leadersOf(lane)[0] || ids[li], t750 = new Date(d0); t750.setHours(7, 50, 0, 0);
-        const lots = [0, 1, 2].map(k => ({ id: newId(), code: String(1000000000 + Math.floor(Math.random() * 8999999999)), by: leader, at: new Date(t750.getTime() + k * 60000).toISOString(), how: 'voice' }));
+        const lots = [0, 1, 2].map(k => ({ id: newId(), code: k === 2 ? 'PK' + String(10000000 + Math.floor(Math.random() * 89999999)) : String(1000000000 + Math.floor(Math.random() * 8999999999)), by: leader, at: new Date(t750.getTime() + k * 60000).toISOString(), how: 'voice' }));
         for (let i = 0; i < n; i++) {
           const inKg = 20 + Math.round(Math.random() * 200) / 10, w = ids[(i + li + day) % 4];
           const badTemp = li === 0 && day === 2 && i === 1, badMetal = li === 1 && day === 4 && i === 2;
           rows.push({ id: newId(), time: `${pad(8 + Math.floor(i * 1.5))}:${pad((i * 25) % 60)}`, product: keys[(i + li * 2 + day) % keys.length],
-            lot: lots[i % lots.length].code, inKg, outKg: Math.round(inKg * (0.84 + Math.random() * 0.1) * 10) / 10,
+            lot: lots[i % lots.length].code, inKg, outKg: Math.round(inKg * yRate(keys[(i + li * 2 + day) % keys.length], li === 0 && day === 3 && i === 2 ? 'low' : li === 1 && day === 1 && i === 0 ? 'over' : '') * 10) / 10,
             temp: badTemp ? 11.5 : Math.round((3 + Math.random() * 5) * 10) / 10, metal: !badMetal, worker: w, by: w,
             src: Math.random() < 0.6 ? { inKg: 'voice', outKg: 'voice', temp: 'voice' } : { inKg: 'key' }, at: d0.toISOString() });
         }
@@ -3660,6 +3826,19 @@
   $('callSend').addEventListener('click', sendCall);
   $('actOpts').addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (!b) return; const k = b.dataset.act; actDraft.ids.has(k) ? actDraft.ids.delete(k) : actDraft.ids.add(k); renderActOpts(); });
   $('actCancel').addEventListener('click', () => $('actOverlay').classList.add('d-none'));
+  $('actX').addEventListener('click', () => $('actOverlay').classList.add('d-none'));
+  $('callX').addEventListener('click', () => $('callOverlay').classList.add('d-none'));
+  // 画面のうしろ（暗いところ）を押す、または Esc キーで閉じる
+  document.querySelectorAll('.overlay').forEach(ov => {
+    let downOnBg = false;
+    ov.addEventListener('pointerdown', e => { downOnBg = (e.target === ov); });
+    ov.addEventListener('click', e => { if (e.target === ov && downOnBg) ov.classList.add('d-none'); downOnBg = false; });
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const open = [...document.querySelectorAll('.overlay:not(.d-none)')];
+    if (open.length) open[open.length - 1].classList.add('d-none');
+  });
   $('actSave').addEventListener('click', saveAction);
   $('reviewBack').addEventListener('click', () => showView('worker'));
   $('reviewId').addEventListener('change', renderReview);
@@ -3678,7 +3857,7 @@
     const box = inp.closest('[data-measure-box]'), cls = measureClass(id);
     box.classList.toggle('on', cls === 'on'); box.classList.toggle('ng', cls === 'ng');
     box.querySelector('.state').className = `bi ${cls === 'on' ? 'bi-check-circle-fill' : cls === 'ng' ? 'bi-x-circle-fill' : 'bi-circle'} state`;
-    box.querySelector('.m-rule').innerHTML = `基準 ${esc(m.rule)}<span class="sub" lang="${lang}">${esc(cls === 'ng' ? tr('outRange') : tr('rule') + ' ' + m.rule)}</span>`;
+    box.querySelector('.m-rule').innerHTML = mRuleHtml(m, inp.value, cls);
   });
   $('micBtn').addEventListener('click', fakeVoice);
   $('noteTags').addEventListener('click', (e) => { const b = e.target.closest('[data-note]'); if (b) { noteState[b.dataset.note] = !noteState[b.dataset.note]; renderNoteTags(); } });
@@ -3709,17 +3888,23 @@
   $('workerTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { store.set(KEYS.tab, b.dataset.tab, true); prodSel = null; renderTabs(); } });
   $('prodSheet').addEventListener('click', (e) => {
     if (e.target.closest('#addRowBtn')) { addRow(); return; }
+    if (e.target.closest('#addSameBtn')) { addRow(true); return; }
+    const dr = e.target.closest('[data-delrow]'); if (dr) { askDeleteRow(+dr.dataset.delrow); return; }
+    const rs = e.target.closest('[data-restore]'); if (rs) { restoreRow(+rs.dataset.restore); return; }
     const c = e.target.closest('[data-r]'); if (c) selectCell(+c.dataset.r, +c.dataset.c);
   });
   $('cellPanel').addEventListener('click', onCellPanelClick);
   $('prodStatus').addEventListener('click', (e) => { if (e.target.closest('#selfBtn')) selfConfirm(); });
+  $('sheetTools').addEventListener('click', (e) => { if (e.target.closest('#delToggle')) { showDeleted = !showDeleted; renderSheet(); } });
+  $('undoBtn').addEventListener('click', () => { if (undoFn) undoFn(); });
   $('lotBlock').addEventListener('click', (e) => { if (e.target.closest('#lotAddBtn')) startLotAdd(); });
   ['eqStart', 'eqEnd'].forEach(id => $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-eq]'); if (b) selectEq(b.dataset.eq, +b.dataset.idx); }));
   $('prodWorker').addEventListener('change', () => { const id = normId($('prodWorker').value); $('prodWorker').value = id; if (id) store.set(KEYS.lastWorker, id); });
   document.addEventListener('keydown', (e) => {   // 実機のキーボードでも入れられる（Excelのように Enter で決定）
     if (!prodSel || $('prodView').classList.contains('d-none') || !$('cpVal') || e.target.matches('input, textarea, select')) return;
-    if (/^[0-9.]$/.test(e.key)) { const b = document.querySelector(`[data-k="${e.key}"]`); if (b) b.click(); e.preventDefault(); }
-    else if (e.key === 'Backspace') { document.querySelector('[data-k="⌫"]').click(); e.preventDefault(); }
+    if (/^[0-9.\-]$/.test(e.key)) { pressKey(e.key); e.preventDefault(); }
+    else if (/^[a-zA-Z]$/.test(e.key)) { pressKey(e.key.toUpperCase()); e.preventDefault(); }
+    else if (e.key === 'Backspace') { pressKey('⌫'); e.preventDefault(); }
     else if (e.key === 'Enter') { $('cpOk').click(); e.preventDefault(); }
   });
   $('prodSampleBtn').addEventListener('click', addProdSamples);
@@ -3798,6 +3983,7 @@
       renderReviewCount();
     } else if (e.key === KEYS.settings) {
       try { settings = Object.assign(settings, JSON.parse(e.newValue) || {}); } catch (err) { /* 無視 */ }
+      if (!TEMPLATES[settings.template]) settings.template = 'meat';
       applyTemplate();
       if (!$('adminView').classList.contains('d-none')) renderSettingsForm();
       renderAdmin();
