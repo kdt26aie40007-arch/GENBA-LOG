@@ -67,10 +67,10 @@
     .company { font-size: 1.15rem; }
     .clock { font-size: 1.4rem; }
   }
-  .photo-preview { position: relative; height: 74px; border-radius: .6rem; overflow: hidden; background: #e2e8f0; }
 
   /* ===== 現場画面 ===== */
   .worker-wrap { max-width: 780px; }
+  .no-hyg .hyg-only, .no-skill .skill-only { display: none !important; }
   /* 製造記録はタブレットの横向きで表全体が見えるように広げる */
   .worker-wrap:has(#prodView:not(.d-none)) { max-width: 1240px; }
   .card-block { background: #fff; border-radius: 1rem; padding: 1rem 1.1rem; margin-bottom: .9rem;
@@ -519,9 +519,82 @@
   .call-state button { font-size: .72rem; font-weight: 800; border-radius: .35rem; border: 1px solid currentColor; background: #fff; color: #1e293b;
                        padding: .15rem .45rem; margin-top: .25rem; min-height: 32px; }
   .call-box { max-width: 460px; }
+  .sh-calls { display: grid; gap: .4rem; }
+  .sh-call { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; border: 1px solid #e2e8f0; border-radius: .6rem; padding: .45rem .6rem; }
   .call-opts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .45rem; }
   .call-opt { border: 2px solid #e2e8f0; background: #fff; color: #1e293b; border-radius: .7rem; min-height: 52px; font-weight: 700; padding: .4rem .5rem; }
   .call-opt.on { border-color: var(--ng); background: #fef2f2; color: #991b1b; }
+  /* カスタムフォーム */
+  .no-forms .form-only { display: none !important; }
+  .fm-list { display: grid; gap: .6rem; }
+  .fm-item { border: 3px solid #e2e8f0; border-radius: .9rem; padding: .7rem .8rem; background: #fff; }
+  .fm-item.ok { border-color: var(--ok); background: #f0fdf4; }
+  .fm-item.ng { border-color: var(--ng); background: #fef2f2; }
+  .fm-item.miss { border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245,158,11,.3); }
+  .fm-label { display: flex; gap: .5rem; align-items: flex-start; font-weight: 700; margin-bottom: .5rem; }
+  .fm-label .sub { display: block; font-weight: 600; font-size: .85rem; color: #475569; }
+  .fm-n { flex-shrink: 0; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: #334155; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: .85rem; }
+  .fm-req { margin-left: auto; flex-shrink: 0; font-size: .72rem; color: #b91c1c; border: 1px solid #fca5a5; border-radius: .4rem; padding: 0 .35rem; font-weight: 700; }
+  .fm-yn { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+  .fm-yn button { min-height: 60px; border-radius: .7rem; border: 2px solid #cbd5e1; background: #fff; font-weight: 700; }
+  .fm-yn button .sub { display: block; font-size: .8rem; font-weight: 600; }
+  .fm-yn .fm-yes.on { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .fm-yn .fm-no.on { background: var(--ng); border-color: var(--ng); color: #fff; }
+  .fm-num { display: flex; align-items: center; gap: .5rem; }
+  .fm-num input { max-width: 10rem; min-height: 52px; font-size: 1.3rem; font-weight: 700; }
+  .fm-unit { font-weight: 700; font-size: 1.1rem; }
+  .fm-rule { font-size: .85rem; margin-top: .3rem; }
+  .fm-rule .sub { display: block; }
+  .fe-row { border: 1px solid #e2e8f0; border-radius: .7rem; padding: .5rem .6rem; margin-bottom: .5rem; background: #f8fafc; }
+  .fe-top { display: flex; gap: .35rem; align-items: center; }
+  .fe-n { flex-shrink: 0; font-weight: 700; width: 1.4rem; text-align: center; }
+  .fe-opts { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .4rem; padding-left: 1.75rem; font-size: .8rem; }
+  .fe-opts select { width: auto; }
+  .fe-opts label { display: flex; flex-direction: column; gap: .15rem; }
+  .fe-opts label input { width: 6rem; }
+  .fe-opts .fe-chk { flex-direction: row; align-items: center; gap: .3rem; align-self: center; }
+  .fe-opts .fe-chk input { width: auto; }
+  .overlay-box.fm-prev-box { max-width: 560px; }
+  .fm-phone { border: 10px solid #1e293b; border-radius: 1.6rem; padding: .8rem; background: #f1f5f9; max-height: 60dvh; overflow-y: auto; }
+  .fm-prev-badge { background: #fef3c7; color: #92400e; font-weight: 700; font-size: .85rem; border-radius: .5rem; padding: .35rem .6rem; margin-bottom: .6rem; }
+  .fm-prev-badge .sub { display: block; font-weight: 600; }
+  .fc-v { display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline; border-bottom: 1px solid #e2e8f0; padding: .25rem 0; }
+  .fc-v b { margin-left: auto; }
+  .fc-v small { width: 100%; color: #64748b; }
+  .fc-v.ng { color: #b91c1c; }
+  .pc-off { display: flex; align-items: center; gap: .5rem; padding: .25rem .5rem; color: #64748b; }
+  .pc-off button { margin-left: auto; }
+  .eq-lead { display: block; font-size: .72rem; font-weight: 700; color: #1d4ed8; }
+  /* 社員証QR */
+  .scan-btn { white-space: nowrap; font-weight: 800; min-height: 48px; line-height: 1.15; }
+  .scan-btn .sub { font-size: .7rem; font-weight: 600; }
+  .overlay-box.scan-box { max-width: 520px; }
+  .scan-view { position: relative; background: #0f172a; border-radius: .8rem; overflow: hidden; aspect-ratio: 4 / 3; }
+  .scan-view video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .scan-frame { position: absolute; inset: 18% 22%; border: 4px solid rgba(255,255,255,.85); border-radius: .8rem; box-shadow: 0 0 0 999px rgba(0,0,0,.35); }
+  .scan-view:not(.on) .scan-frame { border-style: dashed; opacity: .5; }
+  #scanMsg .sub { display: block; font-weight: 600; }
+  .scan-test { display: flex; flex-wrap: wrap; gap: .6rem; }
+  .scan-card { width: 140px; text-align: center; border: 1px solid #e2e8f0; border-radius: .6rem; padding: .4rem; background: #fff; }
+  .scan-card svg { width: 100%; height: auto; }
+  .scan-card b, .scan-card small { display: block; }
+  /* はじめの案内 */
+  .overlay-box.setup-box { max-width: 620px; }
+  .su-step .sub { display: block; font-weight: 600; font-size: .85rem; color: #475569; }
+  .su-badge { background: #1e293b; color: #fff; font-size: .75rem; font-weight: 700; border-radius: .4rem; padding: .1rem .45rem; }
+  .su-lanes { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .5rem; margin-top: .5rem; }
+  .su-lane { border: 3px solid #e2e8f0; border-radius: .8rem; background: #fff; padding: .6rem; font-weight: 800; text-align: left; min-height: 64px; }
+  .su-lane small { display: block; font-weight: 600; color: #64748b; }
+  .su-lane.on { border-color: var(--ok); background: #f0fdf4; }
+  .su-flow { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .4rem; }
+  .su-flow li { display: flex; align-items: flex-start; gap: .5rem; background: #f8fafc; border-radius: .6rem; padding: .5rem .6rem; font-weight: 700; }
+  .su-flow li > i { font-size: 1.3rem; color: #2563eb; }
+  .su-flow .sub { display: block; font-weight: 600; font-size: .85rem; color: #475569; }
+  .su-n { flex-shrink: 0; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #2563eb; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; }
+  .hdr-btn .sub { font-size: .65rem; font-weight: 600; }
+  .save-err { position: fixed; top: 0; left: 0; right: 0; z-index: 3000; background: var(--ng); color: #fff; font-weight: 700;
+    padding: .7rem 1rem; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,.25); }
+  .save-err .sub { display: block; font-size: .85em; font-weight: 600; }
   .toast-lite { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 140%);
                 background: var(--ok); color: #fff; font-weight: 800; font-size: 1.15rem;
                 padding: .9rem 1.6rem; border-radius: 999px; z-index: 300; transition: transform .25s;
@@ -560,6 +633,7 @@
         <div class="clock" id="clock"></div>
         <div class="date-label" id="dateLabel"></div>
       </div>
+      <button type="button" class="btn btn-light hdr-btn" id="helpBtn" aria-label="使い方・目次"><i class="bi bi-question-circle-fill"></i><span class="d-none d-md-inline"> 使い方・目次</span><span class="sub d-none d-md-block" data-sub="help"></span></button>
       <button type="button" class="btn btn-light hdr-btn" id="adminBtn" aria-label="管理者"><i class="bi bi-lock-fill"></i><span class="d-none d-md-inline"> 管理者</span></button>
       <button type="button" class="btn btn-warning hdr-btn d-none" id="backBtn"><i class="bi bi-arrow-left"></i><span class="d-none d-md-inline"> 現場画面</span></button>
     </div>
@@ -570,7 +644,7 @@
 <!-- ================= 現場画面（作業員用） ================= -->
 <div class="container worker-wrap pt-3" id="callArea" aria-live="assertive"></div>
 <main id="workerView" class="container worker-wrap py-3">
-  <div class="station-bar d-none" id="stationBar">
+  <div class="station-bar d-none hyg-only" id="stationBar">
     <i class="bi bi-geo-alt-fill st-ic"></i>
     <div><div class="st-name" id="stationName"></div><div class="st-sub">この場所の点検 <span id="stationSub"></span> <span class="sub d-inline" data-sub="stHere"></span></div></div>
     <button type="button" class="btn btn-sm btn-outline-secondary" id="stationClear">全部の項目<span class="sub" data-sub="allItems"></span></button>
@@ -585,10 +659,18 @@
     <div class="lang-grid" id="langGrid"></div>
   </section>
 
-  <div class="tabs d-none" id="workerTabs" role="tablist">
+  <div class="tabs d-none hyg-only" id="workerTabs" role="tablist">
     <button type="button" class="tab-btn" data-tab="prod" role="tab"><i class="bi bi-table"></i> 製造記録<span class="sub" data-sub="prodTab"></span></button>
     <button type="button" class="tab-btn" data-tab="hyg" role="tab"><i class="bi bi-ui-checks-grid"></i> 衛生・安全チェック<span class="sub" data-sub="checks"></span></button>
   </div>
+
+  <!-- カスタムフォームがあるときのタブ（製造記録 / 衛生・安全チェック） -->
+  <div class="tabs d-none form-only" id="formTabs" role="tablist">
+    <button type="button" class="tab-btn" data-ftab="prod" role="tab"><i class="bi bi-table"></i> 製造記録<span class="sub" data-sub="prodTab"></span></button>
+    <button type="button" class="tab-btn" data-ftab="form" role="tab"><i class="bi bi-ui-checks-grid"></i> 衛生・安全チェック<span class="sub" data-sub="fTab"></span></button>
+  </div>
+  <!-- カスタムフォーム（作業員の入力画面：中身はJSで描く） -->
+  <section class="card-block d-none form-only" id="formView"></section>
 
   <!-- 製造記録（Excel風の表・1日1レーン1枚） -->
   <section class="card-block d-none" id="prodView">
@@ -597,7 +679,8 @@
       <div class="ph-item"><small>レーン <span data-sub="lane"></span></small><span id="prodLane"></span></div>
       <div class="ph-item"><small>リーダー <span data-sub="leader"></span></small><span id="prodLeader"></span></div>
       <div class="ph-item"><small><label for="prodWorker">今の担当（社員ID） <span data-sub="staffId"></span></label></small>
-        <input id="prodWorker" class="form-control" placeholder="例：TT-0123" autocomplete="off" autocapitalize="characters"></div>
+        <div class="d-flex gap-2 align-items-stretch"><input id="prodWorker" class="form-control" placeholder="例：TT-0123" autocomplete="off" autocapitalize="characters">
+          <button type="button" class="btn btn-dark scan-btn" id="scanBtn"><i class="bi bi-qr-code-scan"></i> 社員証スキャン（QR）<span class="sub d-block" data-sub="scanBtn"></span></button></div></div>
     </div>
     <div id="eqStart"></div>
     <div id="lotBlock"></div>
@@ -607,10 +690,10 @@
     <div id="eqEnd" class="mt-3"></div>
     <div class="cell-panel d-none" id="cellPanel"></div>
     <div id="prodStatus"></div>
-    <button type="button" class="btn btn-outline-primary w-100 mt-3 fw-bold" id="mySkillBtn" style="min-height:52px"><i class="bi bi-person-badge"></i> わたしの力量<span class="sub d-block" data-sub="mySkill"></span></button>
+    <button type="button" class="btn btn-outline-primary w-100 mt-3 fw-bold skill-only" id="mySkillBtn" style="min-height:52px"><i class="bi bi-person-badge"></i> わたしの力量<span class="sub d-block" data-sub="mySkill"></span></button>
   </section>
 
-  <form id="recordForm" novalidate>
+  <form id="recordForm" class="hyg-only" novalidate>
 
     <section class="card-block">
       <label class="block-title" for="personId"><i class="bi bi-person-badge"></i> 社員ID・名前 <span class="sub d-inline" data-sub="worker"></span></label>
@@ -693,16 +776,19 @@
 
 <!-- ================= 管理者画面 ================= -->
 <main id="adminView" class="container-xl py-3 d-none">
+  <div class="d-flex flex-wrap gap-2 mb-2 align-items-center"><div class="confirmer-box"><label class="small fw-bold text-nowrap" for="confirmer"><i class="bi bi-pen"></i> 確認者</label>
+              <input id="confirmer" class="form-control form-control-sm" placeholder="例：山田（現場リーダー）" autocomplete="off"></div>
+    <small class="text-muted">本確認・呼び出し・差し戻しをした人として残ります</small></div>
   <div class="row g-2 mb-3">
-    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num" id="statTotal">0</div><div class="stat-label">本日の記録</div></div></div>
-    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num" id="statUnconfirmed">0</div><div class="stat-label">未確認</div></div></div>
-    <div class="col-6 col-md-3"><div class="stat-box warn"><div class="stat-num" id="statAlert">0</div><div class="stat-label">要対応（未確認）</div></div></div>
-    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num" id="statJp">-</div><div class="stat-label">本確認待ちの製造記録</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num" id="statTotal">0</div><div class="stat-label" id="statTotalL">本日の記録</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num" id="statUnconfirmed">0</div><div class="stat-label" id="statUnconfirmedL">未確認</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-box warn"><div class="stat-num" id="statAlert">0</div><div class="stat-label" id="statAlertL">要対応（未確認）</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num" id="statJp">-</div><div class="stat-label" id="statJpL">本確認待ちの製造記録</div></div></div>
   </div>
 
   <div class="row g-3">
     <!-- 記録一覧 -->
-    <div class="col-lg-8">
+    <div class="col-lg-8 hyg-only">
       <div class="panel">
         <div class="panel-head">
           <span><i class="bi bi-clipboard-data"></i> 記録一覧 <small class="fw-normal text-muted"><i class="bi bi-broadcast"></i> リアルタイム更新</small></span>
@@ -713,8 +799,7 @@
         </div>
         <div class="panel-body">
           <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
-            <div class="confirmer-box"><label class="small fw-bold text-nowrap" for="confirmer"><i class="bi bi-pen"></i> 確認者</label>
-              <input id="confirmer" class="form-control form-control-sm" placeholder="例：山田（現場リーダー）" autocomplete="off"></div>
+
             <button type="button" class="btn btn-outline-secondary btn-sm" id="sampleBtn"><i class="bi bi-magic"></i> サンプル追加</button>
             <button type="button" class="btn btn-outline-secondary btn-sm" id="csvBtn"><i class="bi bi-download"></i> CSV出力</button>
             <button type="button" class="btn btn-outline-danger btn-sm ms-auto" id="clearBtn"><i class="bi bi-trash"></i> 全削除</button>
@@ -748,7 +833,7 @@
             <span class="small">〜</span>
             <input type="date" class="form-control form-control-sm" id="rangeTo" aria-label="いつまで">
             <select class="form-select form-select-sm" id="rangeKind" aria-label="出すデータ">
-              <option value="prod">製造記録</option><option value="equip">設備点検</option><option value="hyg">衛生・安全チェック</option><option value="all">全部（3つのファイル）</option>
+              <option value="prod">製造記録</option><option value="equip">設備点検</option><option value="hyg" class="hyg-only">衛生・安全チェック</option><option value="all">全部</option>
             </select>
             <button type="button" class="btn btn-dark btn-sm" id="rangeCsv"><i class="bi bi-download"></i> この期間をCSVで出す</button>
           </div>
@@ -761,8 +846,30 @@
       </div>
     </div>
 
+    <!-- カスタムフォーム（衛生・安全チェック） -->
+    <div class="col-lg-8 order-lg-2 form-only" id="formPanelCol">
+      <div class="panel">
+        <div class="panel-head">
+          <span><i class="bi bi-ui-checks-grid"></i> 衛生・安全チェック <small class="fw-normal text-muted">項目は自分で編集 → プレビュー → 公開</small></span>
+          <div class="d-flex gap-1 flex-wrap">
+            <button type="button" class="btn btn-dark btn-sm" id="fmEditBtn"><i class="bi bi-pencil-square"></i> フォームを編集</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="fmSampleBtn"><i class="bi bi-magic"></i> サンプル</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="fmCsvBtn" title="上の「期間」で出します"><i class="bi bi-download"></i> CSV</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="mb-2" id="fmStatus"></div>
+          <div class="table-responsive record-scroll"><table class="table record-table mb-0">
+            <thead><tr><th>時刻</th><th>社員ID</th><th>版</th><th>結果</th><th>確認</th></tr></thead>
+            <tbody id="fmList"></tbody>
+          </table></div>
+          <div class="text-center text-muted py-3 d-none" id="fmEmpty">今日の記録はまだありません。作業員の画面の「衛生・安全チェック」から送ると、ここに出ます。</div>
+        </div>
+      </div>
+    </div>
+
     <!-- 力量表 -->
-    <div class="col-lg-8 order-lg-2" id="skillPanelCol">
+    <div class="col-lg-8 order-lg-2 skill-only" id="skillPanelCol">
       <div class="panel">
         <div class="panel-head">
           <span><i class="bi bi-person-badge"></i> 力量表 <small class="fw-normal text-muted">実績（記録から自動で数える）＋上司の認定</small></span>
@@ -777,7 +884,7 @@
     </div>
 
     <!-- 報告の内訳（データとして集計） -->
-    <div class="col-lg-8 order-lg-3">
+    <div class="col-lg-8 order-lg-3 hyg-only">
       <div class="panel">
         <div class="panel-head">
           <span><i class="bi bi-bar-chart-steps"></i> 報告の内訳 <small class="fw-normal text-muted">直近7日・どの言語で話しても同じ文例として数える</small></span>
@@ -798,7 +905,7 @@
     </div>
 
     <!-- 機械・設備ごとの不具合 -->
-    <div class="col-lg-8 order-lg-4">
+    <div class="col-lg-8 order-lg-4 hyg-only">
       <div class="panel">
         <div class="panel-head">
           <span><i class="bi bi-activity"></i> 機械・設備ごとの不具合 <small class="fw-normal text-muted">直近7日・壊れる前に気づく</small></span>
@@ -809,11 +916,11 @@
     </div>
 
     <!-- 設定 -->
-    <div class="col-lg-4">
+    <div class="col-lg-4 order-lg-5">
       <div class="panel">
         <div class="panel-head"><span><i class="bi bi-gear-fill"></i> 現場の設定</span></div>
         <div class="panel-body">
-          <button type="button" class="btn wiz-open w-100 mb-3" id="wizOpen"><i class="bi bi-stars"></i> かんたん初期設定<small>3ステップ・紙のチェック表から</small></button>
+          <button type="button" class="btn wiz-open w-100 mb-3 hyg-only" id="wizOpen"><i class="bi bi-stars"></i> かんたん初期設定<small>3ステップ・紙のチェック表から</small></button>
           <label class="form-label fw-bold" for="setCompany">会社名</label>
           <input id="setCompany" class="form-control mb-2" placeholder="例：〇〇食品株式会社">
           <label class="form-label fw-bold" for="setLine">ライン・作業場</label>
@@ -823,22 +930,10 @@
           <label class="form-label fw-bold" for="setMyLane">このタブレットのレーン</label>
           <select id="setMyLane" class="form-select mb-2"></select>
           <div id="setLeaders" class="mb-3"></div>
-          <div class="form-label fw-bold">業種テンプレート</div>
-          <div id="tplOptions"></div>
+          <div class="hyg-only"><div class="form-label fw-bold">業種テンプレート</div>
+          <div id="tplOptions"></div></div>
 
-          <div class="mt-3">
-            <div class="form-label fw-bold mb-1">帯の画像 <small class="text-muted fw-normal" id="photoTplName"></small></div>
-            <div class="photo-preview" id="photoPreview"></div>
-            <div class="d-flex gap-2 mt-2">
-              <label class="btn btn-outline-dark btn-sm flex-fill mb-0 d-flex align-items-center justify-content-center" style="min-height:44px">
-                <i class="bi bi-image me-1"></i> 写真を選ぶ
-                <input type="file" accept="image/*" id="photoInput" hidden>
-              </label>
-              <button type="button" class="btn btn-outline-secondary btn-sm flex-fill" id="photoReset" style="min-height:44px">イラストに戻す</button>
-            </div>
-            <div class="small text-muted mt-1">上で選んでいる業種の帯に使われ、すぐに反映されます。横長の写真がきれいに収まります。</div>
-          </div>
-          <div class="mt-3">
+          <div class="mt-3 hyg-only">
             <div class="form-label fw-bold mb-1">場所とQRコード <small class="text-muted fw-normal" id="stTplName"></small></div>
             <div class="small text-muted mb-2">場所ごとにQRを貼ると、読み取ったときにその場所の点検項目だけが開きます。</div>
             <div id="stList"></div>
@@ -848,7 +943,7 @@
             </div>
           </div>
           <button type="button" class="btn btn-dark w-100 mt-3" id="saveSettings" style="min-height:48px"><i class="bi bi-check2"></i> 設定を保存</button>
-          <p class="small text-muted mt-3 mb-0"><i class="bi bi-info-circle"></i>
+          <p class="small text-muted mt-3 mb-0 hyg-only"><i class="bi bi-info-circle"></i>
             業種を変えると、現場画面のチェック項目・番号の種類・報告の文例が切り替わります。作業員の画面には切り替えボタンは表示されません。</p>
           <hr>
           <p class="small text-muted mb-0"><i class="bi bi-hdd"></i>
@@ -927,8 +1022,124 @@
   <div class="qr-grid" id="qrGrid"></div>
 </div>
 
+<div class="save-err d-none" id="saveErr" role="alert"></div>
 <div class="toast-lite" id="toast" role="status"></div>
 <div class="undo-bar d-none" id="undoBar" role="status"><span id="undoText"></span><button type="button" id="undoBtn"></button></div>
+
+<!-- 社員証QRの読み取り -->
+<div class="overlay d-none" id="scanOverlay" role="dialog" aria-modal="true" aria-labelledby="scanTitle">
+  <div class="overlay-box scan-box">
+    <button type="button" class="btn btn-light border ov-x" id="scanX" aria-label="閉じる"><i class="bi bi-x-lg"></i></button>
+    <h5 class="fw-bold" id="scanTitle"><i class="bi bi-qr-code-scan"></i> 社員証スキャン（QR）</h5>
+    <div class="scan-view" id="scanBox"><video id="scanVideo" playsinline muted></video><div class="scan-frame"></div></div>
+    <canvas id="scanCanvas" hidden></canvas>
+    <div class="small fw-bold mt-2" id="scanMsg"></div>
+    <button type="button" class="btn btn-link btn-sm px-0" id="scanTestBtn"><i class="bi bi-qr-code"></i> テスト用QRを表示（発表・確認用）</button>
+    <div class="scan-test d-none" id="scanTest"></div>
+    <div class="d-flex gap-2 mt-2 ov-foot">
+      <button type="button" class="btn btn-light border flex-fill" id="scanClose" style="min-height:48px">閉じる（手で入れる）</button>
+    </div>
+  </div>
+</div>
+
+<!-- はじめの案内・初期設定（目次） -->
+<div class="overlay d-none" id="setupOverlay" role="dialog" aria-modal="true" aria-labelledby="suTitle">
+  <div class="overlay-box setup-box">
+    <button type="button" class="btn btn-light border ov-x" id="suX" aria-label="閉じる"><i class="bi bi-x-lg"></i></button>
+    <h5 class="fw-bold" id="suTitle"><i class="bi bi-signpost-split-fill"></i> はじめの案内・使い方</h5>
+    <div class="small text-muted mb-2">この画面は最初の1回だけ出ます。あとから右上の「？ 使い方・目次」でいつでも見られます。</div>
+    <div class="d-flex flex-wrap gap-1 mb-3" id="suLangs"></div>
+    <div class="su-step"><span class="su-badge">ステップ1</span> <b id="suLaneL"></b></div>
+    <div class="su-lanes" id="suLanes"></div>
+    <div class="su-step mt-3"><span class="su-badge">ステップ2</span> <b id="suFlowL"></b></div>
+    <ol class="su-flow" id="suFlow"></ol>
+    <div class="d-flex gap-2 mt-3 ov-foot">
+      <button type="button" class="btn btn-success flex-fill fw-bold" id="suStart" style="min-height:56px"></button>
+    </div>
+  </div>
+</div>
+
+<!-- 品目と点検項目の編集（管理者） -->
+<div class="overlay d-none" id="pcOverlay" role="dialog" aria-modal="true" aria-labelledby="pcTitle">
+  <div class="overlay-box sheet-box fm-edit-box">
+    <button type="button" class="btn btn-light border ov-x" id="pcX" aria-label="閉じる"><i class="bi bi-x-lg"></i></button>
+    <h5 class="fw-bold" id="pcTitle"><i class="bi bi-list-check"></i> 品目・表の列・点検項目を編集</h5>
+    <div class="small text-muted mb-2">「保存する」を押すと、作業員の画面（製造記録）に出ます。消したものは昔の記録に残り、「戻す」で元に戻せます。</div>
+    <div class="tabs mb-2" id="pcTabs">
+      <button type="button" class="tab-btn" data-pctab="products"><i class="bi bi-basket"></i> 品目</button>
+      <button type="button" class="tab-btn" data-pctab="cols"><i class="bi bi-layout-three-columns"></i> 表の列</button>
+      <button type="button" class="tab-btn" data-pctab="start"><i class="bi bi-sunrise"></i> 始業点検</button>
+      <button type="button" class="tab-btn" data-pctab="end"><i class="bi bi-moon-stars"></i> 終業点検</button>
+    </div>
+    <div id="pcList"></div>
+    <div class="d-flex gap-2 mt-2">
+      <input id="pcNew" class="form-control" list="pcCand" maxlength="40" aria-label="追加する名前" autocomplete="off">
+      <datalist id="pcCand"></datalist>
+      <button type="button" class="btn btn-outline-dark text-nowrap" id="pcAdd"><i class="bi bi-plus-lg"></i> 追加</button>
+    </div>
+    <div class="small text-muted mt-1" id="pcHint"></div>
+    <div class="invalid-msg d-none mt-2" id="pcErr"></div>
+    <div class="d-flex gap-2 mt-3 ov-foot">
+      <button type="button" class="btn btn-light border" id="pcReset" style="min-height:48px">最初の内容に戻す</button>
+      <button type="button" class="btn btn-success flex-fill fw-bold" id="pcSave" style="min-height:48px"><i class="bi bi-check2"></i> 保存する</button>
+    </div>
+  </div>
+</div>
+
+<!-- カスタムフォーム：編集（下書き） -->
+<div class="overlay d-none" id="fmEditOverlay" role="dialog" aria-modal="true" aria-labelledby="fmEditTitle">
+  <div class="overlay-box sheet-box fm-edit-box">
+    <button type="button" class="btn btn-light border ov-x" id="fmEditX" aria-label="閉じる"><i class="bi bi-x-lg"></i></button>
+    <h5 class="fw-bold" id="fmEditTitle"><i class="bi bi-pencil-square"></i> 衛生・安全チェックのフォームを編集</h5>
+    <div class="small text-muted mb-2">ここで変えた内容は「下書き」です（自動で保存）。作業員の画面は、プレビューで確かめて「公開する」を押すまで変わりません。</div>
+    <div class="mb-2" id="fmEditStatus"></div>
+    <div id="fmFieldList"></div>
+    <div class="d-flex gap-2 mt-2">
+      <input id="fmNewLabel" class="form-control" list="fmBuiltin" maxlength="60" placeholder="項目を追加（例：エアー圧の確認）" aria-label="追加する項目の名前" autocomplete="off">
+      <datalist id="fmBuiltin"></datalist>
+      <button type="button" class="btn btn-outline-dark text-nowrap" id="fmAdd"><i class="bi bi-plus-lg"></i> 追加</button>
+    </div>
+    <div class="small text-muted mt-1">候補から選んだ項目には7言語の翻訳がつきます。自分で書いた項目は、日本語だけで表示されます。</div>
+    <div class="d-flex gap-2 mt-3 ov-foot">
+      <button type="button" class="btn btn-light border" id="fmRevert" style="min-height:48px">公開中の内容に戻す</button>
+      <button type="button" class="btn btn-primary flex-fill fw-bold" id="fmPreviewBtn" style="min-height:48px"><i class="bi bi-eye"></i> プレビューで確かめる</button>
+    </div>
+  </div>
+</div>
+
+<!-- カスタムフォーム：プレビュー → 公開 -->
+<div class="overlay d-none" id="fmPrevOverlay" role="dialog" aria-modal="true" aria-labelledby="fmPrevTitle">
+  <div class="overlay-box fm-prev-box">
+    <button type="button" class="btn btn-light border ov-x" id="fmPrevX" aria-label="閉じる"><i class="bi bi-x-lg"></i></button>
+    <h5 class="fw-bold" id="fmPrevTitle"><i class="bi bi-eye"></i> プレビュー（作業員の画面）</h5>
+    <div class="d-flex flex-wrap gap-1 mb-2" id="fmPrevLangs"></div>
+    <div class="fm-phone" id="fmPrevBody"></div>
+    <div class="invalid-msg d-none mt-2" id="fmPrevErr"></div>
+    <div class="d-flex gap-2 mt-3 ov-foot">
+      <button type="button" class="btn btn-light border" id="fmPrevBack" style="min-height:48px">編集に戻る</button>
+      <button type="button" class="btn btn-success flex-fill fw-bold" id="fmPublish" style="min-height:48px">この内容で公開する</button>
+    </div>
+  </div>
+</div>
+
+<!-- カスタムフォーム：本確認 -->
+<div class="overlay d-none" id="fmConfOverlay" role="dialog" aria-modal="true" aria-labelledby="fcTitle">
+  <div class="overlay-box call-box">
+    <button type="button" class="btn btn-light border ov-x" id="fcX" aria-label="閉じる"><i class="bi bi-x-lg"></i></button>
+    <h5 class="fw-bold" id="fcTitle"><i class="bi bi-clipboard2-check-fill text-success"></i> 衛生・安全チェックを本確認</h5>
+    <div class="small text-muted mb-2" id="fcWho"></div>
+    <div class="mb-2" id="fcVals"></div>
+    <div class="d-none" id="fcActWrap">
+      <label class="form-label fw-bold mb-1" for="fcAct">改善措置（何をしたか） <small class="text-danger fw-normal">基準外があるので必須</small></label>
+      <input id="fcAct" class="form-control" maxlength="100" placeholder="例：消毒槽の湯を入れ替え、83℃以上を確認してから作業再開" autocomplete="off">
+    </div>
+    <div class="invalid-msg d-none" id="fcErr"></div>
+    <div class="d-flex gap-2 mt-3 ov-foot">
+      <button type="button" class="btn btn-light border flex-fill" id="fcCancel" style="min-height:48px">やめる</button>
+      <button type="button" class="btn btn-success flex-fill fw-bold" id="fcSave" style="min-height:48px"><i class="bi bi-check2-square"></i> 本確認する</button>
+    </div>
+  </div>
+</div>
 
 <!-- 製造記録を開く（管理者） -->
 <div class="overlay d-none" id="sheetOverlay" role="dialog" aria-modal="true" aria-labelledby="shTitle">
@@ -942,6 +1153,7 @@
     <div class="sheet-wrap mb-2"><table class="sheet" id="shTable"></table></div>
     <div id="shEqEnd"></div>
     <div id="shDev"></div>
+    <div id="shCalls" class="mb-2"></div>
     <div id="shActions"></div>
   </div>
 </div>
@@ -1008,6 +1220,7 @@
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 
 <script>
 (() => {
@@ -1395,40 +1608,19 @@
 
   };
 
-  const PHOTO_KEY = (t) => 'genbaLog.headerPhoto.' + t;
-  const getPhoto = (t) => store.get(PHOTO_KEY(t));
-  const artHtml = (t) => {
-    const photo = getPhoto(t);
-    return photo ? `<img src="${photo}" alt="">` : ART[t]();
-  };
 
-  // 写真を横1600pxまでに縮めてJPEGにする（ブラウザ内の保存容量を節約）
-  function compressPhoto(file) {
-    return new Promise((resolve, reject) => {
-      const fr = new FileReader();
-      fr.onerror = reject;
-      fr.onload = () => {
-        const img = new Image();
-        img.onerror = reject;
-        img.onload = () => {
-          const scale = Math.min(1, 1600 / img.width);
-          const c = document.createElement('canvas');
-          c.width = Math.round(img.width * scale);
-          c.height = Math.round(img.height * scale);
-          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-          resolve(c.toDataURL('image/jpeg', 0.78));
-        };
-        img.src = fr.result;
-      };
-      fr.readAsDataURL(file);
-    });
-  }
-
+  const artHtml = (t) => ART[t]();
+  // 前の版の「帯の写真」が残っていたら消す（写真の機能はやめた。保存容量の節約）
+  try { Object.keys(localStorage).filter(k => k.startsWith('genbaLog.headerPhoto.')).forEach(k => localStorage.removeItem(k)); } catch (e) { /* 無視 */ }
   const SAMPLE_NAMES =['TT-0123 Nguyen', 'TT-0145 Tran', 'ID-0201 Siti', 'MM-0310 Aung', 'KH-0412 Sokha', 'JP-0012 佐藤'];
   const DEMO_PIN = '1234';
 
   // 日本語学習（言ってみよう・休憩中の復習・日本語の伸び）。教育の軸を「記録をくり返して製造管理を身につける」に変えたので止めている
   const JP_LEARNING = false;
+  const HYGIENE_ON = false;   // 衛生・安全チェック（今は製造記録に全振り。true で戻せる）
+  const SKILLS_ON = false;    // 力量表（今は使わない。true で戻せる）
+  document.body.classList.toggle('no-hyg', !HYGIENE_ON);
+  document.body.classList.toggle('no-skill', !SKILLS_ON);
   const KEYS = {
     records: 'genbaLog.records.v1',
     settings: 'genbaLog.settings.v1',
@@ -1487,6 +1679,7 @@
       },
       cols: [
         { key: 'time', type: 'time', req: true, ja: '開始時刻', t: { vi: 'Giờ bắt đầu', id: 'Jam mulai', my: 'စတင်ချိန်', km: 'ម៉ោងចាប់ផ្តើម', en: 'Start time', ko: '시작 시각', zh: '开始时间' } },
+        { key: 'endTime', type: 'time', req: true, ja: '終了時刻', t: { vi: 'Giờ kết thúc', id: 'Jam selesai', my: 'ပြီးဆုံးချိန်', km: 'ម៉ោងបញ្ចប់', en: 'End time', ko: '종료 시각', zh: '结束时间' } },
         { key: 'product', type: 'select', req: true, ja: '品目', t: { vi: 'Sản phẩm', id: 'Produk', my: 'ထုတ်ကုန်', km: 'ផលិតផល', en: 'Product', ko: '품목', zh: '品名' } },
         { key: 'lot', type: 'lot', req: true, ja: '原料ロット・個体識別番号', t: { vi: 'Lô nguyên liệu・mã cá thể', id: 'Lot bahan・nomor identifikasi', my: 'ကုန်ကြမ်း လော့・မှတ်ပုံတင်နံပါတ်', km: 'ឡូត៍វត្ថុធាតុដើម・លេខសម្គាល់', en: 'Material lot / ID no.', ko: '원료 로트・개체식별번호', zh: '原料批号・个体识别号' } },
         { key: 'inKg', type: 'num', req: true, unit: 'kg', lim: [0, 1000], ja: '原料の重さ', t: { vi: 'Khối lượng nguyên liệu', id: 'Berat bahan', my: 'ကုန်ကြမ်း အလေးချိန်', km: 'ទម្ងន់វត្ថុធាតុដើម', en: 'Material weight', ko: '원료 무게', zh: '原料重量' } },
@@ -1518,6 +1711,26 @@
       }
     }
   };
+  // 管理者が品目・点検項目を変えたときの元（最初の内容）。PROD は設定を重ねたもの（applyProdCustom）
+  const PROD_BASE = JSON.parse(JSON.stringify(PROD));
+  function applyProdCustom() {
+    Object.keys(PROD_BASE).forEach(tpl => {
+      const B = PROD_BASE[tpl], D = PROD[tpl], c = ((typeof settings !== 'undefined' && settings.prodCustom) || {})[tpl];
+      if (c && c.products) {
+        D.products = {};
+        c.products.forEach(p => { D.products[p.key] = Object.assign({ yMin: (B.products[p.key] || {}).yMin ?? null }, JSON.parse(JSON.stringify(p)), { t: p.t || {} }); });
+      } else D.products = JSON.parse(JSON.stringify(B.products));
+      // 最初の品目が一覧から外れても、昔の記録で名前が出るように隠して残す
+      Object.entries(B.products).forEach(([k, p]) => { if (!D.products[k]) D.products[k] = Object.assign(JSON.parse(JSON.stringify(p)), { off: true }); });
+      const C = (c && c.cols) || JSON.parse(JSON.stringify(B.cols));
+      D.cols = C.filter(x => !x.off); D.colsOld = C.filter(x => x.off);
+      if (B.equip) {
+        const E = (c && c.equip) || JSON.parse(JSON.stringify(B.equip));
+        D.equip = { start: E.start.filter(x => !x.off), end: E.end.filter(x => !x.off) };
+        D.equipOld = { start: E.start.filter(x => x.off), end: E.end.filter(x => x.off) };
+      }
+    });
+  }
   const EQ_TIME = {
     start: { ja: '始業点検（朝一）', icon: 'bi-sunrise', t: { vi: 'Kiểm tra đầu ca (buổi sáng)', id: 'Cek awal kerja (pagi)', my: 'အလုပ်စ စစ်ဆေးခြင်း (မနက်)', km: 'ការត្រួតពិនិត្យមុនចាប់ផ្ដើម (ព្រឹក)', en: 'Start-of-day check', ko: '시업 점검 (아침)', zh: '开工点检（早上）' } },
     end:   { ja: '終業点検（帰る前）', icon: 'bi-moon-stars', t: { vi: 'Kiểm tra cuối ca (trước khi về)', id: 'Cek akhir kerja (sebelum pulang)', my: 'အလုပ်ဆင်း စစ်ဆေးခြင်း (မပြန်မီ)', km: 'ការត្រួតពិនិត្យចុងវេន (មុនពេលទៅផ្ទះ)', en: 'End-of-day check (before leaving)', ko: '종업 점검 (퇴근 전)', zh: '收工点检（下班前）' } }
@@ -1638,6 +1851,8 @@
     pickLot:   { vi: 'Chọn lô', id: 'Pilih lot', my: 'လော့ ရွေးပါ', km: 'ជ្រើសរើសឡូត៍', en: 'Choose a lot', ko: '로트 선택', zh: '选择批号' },
     leaderOk:  { vi: 'Trưởng dây chuyền đã kiểm tra (xác nhận tạm)', id: 'Ketua jalur sudah mengecek (konfirmasi sementara)', my: 'လိုင်းခေါင်းဆောင် စစ်ဆေးပြီး (ယာယီ အတည်ပြု)', km: 'ប្រធានខ្សែបានពិនិត្យ (បញ្ជាក់បណ្តោះអាសន្ន)', en: 'Line leader checked it (provisional)', ko: '라인 리더 확인 완료 (가확인)', zh: '组长已确认（临时确认）' },
     selfLeader:{ vi: 'Trưởng dây chuyền sẽ xác nhận tạm', id: 'Konfirmasi sementara dilakukan ketua jalur', my: 'ယာယီ အတည်ပြုချက်ကို လိုင်းခေါင်းဆောင်က လုပ်ပါမည်', km: 'ប្រធានខ្សែនឹងធ្វើការបញ្ជាក់បណ្តោះអាសន្ន', en: 'The line leader does the provisional check', ko: '가확인은 라인 리더가 합니다', zh: '临时确认由组长进行' },
+    eqLeader:  { vi: 'Mục này do trưởng dây chuyền kiểm tra chung cho cả nhóm', id: 'Item ini dicek ketua jalur untuk semua orang', my: 'ဤအချက်ကို လိုင်းခေါင်းဆောင်က အားလုံးအတွက် စစ်ဆေးပါသည်', km: 'ចំណុចនេះ ប្រធានខ្សែពិនិត្យរួមសម្រាប់ទាំងអស់គ្នា', en: 'The line leader checks this item for everyone', ko: '이 항목은 라인 리더가 모두를 대신해 확인합니다', zh: '此项目由组长统一确认' },
+    saveFail:  { vi: 'Chưa lưu được. Đừng nhập thêm, hãy báo trưởng dây chuyền hoặc văn phòng.', id: 'Gagal menyimpan. Jangan input lagi, beri tahu ketua jalur atau kantor.', my: 'သိမ်းဆည်း၍ မရပါ။ ဆက်မထည့်ပါနှင့်၊ လိုင်းခေါင်းဆောင် သို့မဟုတ် ရုံးကို ပြောပါ။', km: 'មិនអាចរក្សាទុកបានទេ។ កុំបញ្ចូលបន្ថែម សូមប្រាប់ប្រធានខ្សែ ឬការិយាល័យ។', en: 'Could not save. Stop entering and tell your line leader or the office.', ko: '저장하지 못했습니다. 입력을 멈추고 라인 리더나 사무실에 알리세요.', zh: '无法保存。请停止输入，并告诉产线组长或办公室。' },
     limErr:    { vi: 'Giá trị không thể có. Hãy nhập trong khoảng {lo}〜{hi}{unit} (kiểm tra nhập sai hoặc đo sai).', id: 'Nilai tidak mungkin. Masukkan antara {lo}〜{hi}{unit} (cek salah ketik atau salah ukur).', my: 'ဖြစ်နိုင်သော တန်ဖိုး မဟုတ်ပါ။ {lo}〜{hi}{unit} အတွင်း ထည့်ပါ (ရိုက်မှား၊ တိုင်းမှား ရှိမရှိ စစ်ပါ)။', km: 'តម្លៃនេះមិនអាចទៅរួចទេ។ សូមបញ្ចូលចន្លោះ {lo}〜{hi}{unit} (ពិនិត្យការវាយខុស ឬវាស់ខុស)។', en: 'Impossible value. Enter between {lo} and {hi}{unit} (check for a typing or measuring mistake).', ko: '있을 수 없는 값입니다. {lo}〜{hi}{unit} 사이로 입력하세요 (입력 실수・측정 실수를 확인하세요).', zh: '不可能的数值。请输入{lo}〜{hi}{unit}之间的值（请检查是否输错或测错）。' },
     lotLen:    { vi: 'Số lô từ 1 đến {max} ký tự (hiện tại {n})', id: 'Nomor lot 1 sampai {max} karakter (sekarang {n})', my: 'လော့နံပါတ်သည် ၁ လုံးမှ {max} လုံးအထိ (ယခု {n} လုံး)', km: 'លេខឡូត៍មានពី ១ ដល់ {max} តួ (ឥឡូវ {n})', en: 'Lot numbers are 1 to {max} characters (now {n})', ko: '로트 번호는 1〜{max}자입니다 (현재 {n}자)', zh: '批号为1〜{max}个字符（现在{n}个）' },
     lotHint:   { vi: 'Số nhận dạng bò: 10 số. Lô mã vạch GS1-128: tối đa 20 ký tự.', id: 'Nomor identifikasi sapi: 10 angka. Lot barcode GS1-128: maks. 20 karakter.', my: 'အမဲ မှတ်ပုံတင်နံပါတ်: ဂဏန်း ၁၀ လုံး။ GS1-128 ဘားကုဒ် လော့: အများဆုံး ၂၀ လုံး။', km: 'លេខសម្គាល់គោ៖ ១០ ខ្ទង់។ ឡូត៍បាកូដ GS1-128៖ អតិបរមា ២០ តួ។', en: 'Cattle ID: 10 digits. GS1-128 barcode lot: up to 20 characters.', ko: '소 개체식별번호: 10자리. GS1-128 바코드 로트: 최대 20자.', zh: '牛的个体识别号：10位。GS1-128条码批号：最多20个字符。' },
@@ -1727,6 +1942,7 @@
     try { settings = Object.assign(settings, JSON.parse(store.get(KEYS.settings)) || {}); } catch (e) { /* 既定値 */ }
     if (!TEMPLATES[settings.template]) settings.template = 'meat';
     ensureStations();
+    applyProdCustom();
     const l = store.get(KEYS.lang);
     if (LANGS[l]) lang = l;
   }
@@ -1772,8 +1988,22 @@
     if (create) settings.customItems[id] = { ja, icon: 'bi-check2-square', t: {} };
     return { id, how: 'new' };
   }
-  const saveRecords = () => store.set(KEYS.records, JSON.stringify(records));
-  const saveSettingsData = () => store.set(KEYS.settings, JSON.stringify(settings));
+  // 記録の保存。失敗（端末の保存容量がいっぱい等）したら、消えない赤い帯で知らせる。次に保存できたら帯を消す
+  function saveData(key, obj) {
+    let ok = false;
+    try { ok = store.set(key, JSON.stringify(obj)); } catch (e) { ok = false; }
+    saveData.failed = Object.assign(saveData.failed || {}, { [key]: !ok });
+    const bad = Object.values(saveData.failed).some(Boolean);
+    const bar = document.getElementById('saveErr');
+    if (bar) {
+      if (bad) bar.innerHTML = '<i class="bi bi-exclamation-octagon-fill"></i> 保存できませんでした。この端末の保存容量がいっぱいの可能性があります。入力を止めて、管理者が古いデータをCSVに出してから消してください。' +
+        `<span class="sub" lang="${lang}">${esc(tr('saveFail'))}</span>`;
+      bar.classList.toggle('d-none', !bad);
+    }
+    return ok;
+  }
+  const saveRecords = () => saveData(KEYS.records, records);
+  const saveSettingsData = () => saveData(KEYS.settings, settings);
 
   /* =========================================================
      ユーティリティ
@@ -1789,8 +2019,8 @@
   // 前の版の記録（workerIdがない）は、名前の先頭の「TT-0123」形式をIDとみなす
   const workerIdOf = (r) => r.workerId || ((/^([A-Za-z]{1,4}-?\d{2,})/.exec(r.name || '') || [])[1] || r.name || '').toUpperCase();
   const pct = (v) => Math.round(v * 100) + '%';
-  const savePractice = () => store.set(KEYS.practice, JSON.stringify(practiceLog));
-  const saveCalls = () => store.set(KEYS.calls, JSON.stringify(calls));
+  const savePractice = () => saveData(KEYS.practice, practiceLog);
+  const saveCalls = () => saveData(KEYS.calls, calls);
   // 数値の項目：その業種で数値を記録するか、基準に合っているか
   const measureOf = (id, t = settings.template) => (MEASURES[t] || {})[id] || null;
   const meets = (m, v) => v != null && !isNaN(v) && (m.min == null || v >= m.min) && (m.max == null || v <= m.max);
@@ -1868,37 +2098,6 @@
     $('dateLabel').textContent = `${d.getMonth() + 1}/${d.getDate()}（${'日月火水木金土'[d.getDay()]}）`;
   }
 
-  /* ---------- 帯の写真（管理者設定） ---------- */
-  function renderPhotoBox() {
-    const t = editingTemplate;
-    $('photoTplName').textContent = `（${TEMPLATES[t].name}）`;
-    $('photoPreview').style.setProperty('--hdr-rgb', HDR_RGB[t]);
-    $('photoPreview').innerHTML = `<div class="hdr-art">${artHtml(t)}</div>`;
-    $('photoReset').disabled = !getPhoto(t);
-  }
-  async function onPhotoSelected(e) {
-    const file = e.target.files && e.target.files[0];
-    e.target.value = '';
-    if (!file) return;
-    try {
-      const data = await compressPhoto(file);
-      if (!store.set(PHOTO_KEY(editingTemplate), data)) {
-        toast('保存容量が足りません。別の業種の写真を外してください', 'var(--ng)');
-        return;
-      }
-      renderPhotoBox();
-      renderHeader();
-      toast('帯の写真を変更しました');
-    } catch (err) {
-      toast('この画像は読み込めませんでした', 'var(--ng)');
-    }
-  }
-  function resetPhoto() {
-    store.del(PHOTO_KEY(editingTemplate));
-    renderPhotoBox();
-    renderHeader();
-    toast('イラストに戻しました');
-  }
 
   /* =========================================================
      現場画面
@@ -2041,6 +2240,7 @@
     $('stationSub').textContent = `（${st.checks.length}項目${st.targets.length ? `・${tpl().targetLabel || '設備'} ${st.targets.length}` : ''}）`;
   }
   function applyTemplate() {
+    if (!HYGIENE_ON && !PROD[settings.template]) settings.template = 'meat';   // 製造記録があるのは食肉加工だけ
     const T = tpl();
     renderStationBar();
     $('codeLabel').textContent = T.codeLabel;
@@ -2671,7 +2871,6 @@
          <i class="bi ${T.icon}"></i>
          <span><span class="t-name">${esc(T.name)}</span><br><span class="t-desc">${esc(T.desc)}</span></span>
        </button>`).join('');
-    renderPhotoBox();
     renderStations();
   }
   function renderLaneSettings() {
@@ -2683,8 +2882,7 @@
     $('setMyLane').innerHTML = lanesOf().map(l => `<option ${l === myLane() ? 'selected' : ''}>${esc(l)}</option>`).join('');
     $('setLeaders').innerHTML = `<div class="form-label fw-bold mb-1">レーンのリーダー（社員ID） <small class="text-muted fw-normal">ロットの登録と仮確認をする人。「、」区切りで複数OK</small></div>` +
       lanesOf().map(l => `<div class="input-group input-group-sm mb-1"><span class="input-group-text">${esc(l)}</span><input class="form-control" data-leader-lane="${esc(l)}" value="${esc(leadersOf(l).join('、'))}" placeholder="例：TT-0123"></div>`).join('') +
-      `<div class="form-label fw-bold mb-1 mt-3">歩留まりの下限（％） <small class="text-muted fw-normal">これより低いと「要対応」。最初の値はサンプルなので、工場の実績に合わせて変えてください。100％超えはいつも要対応</small></div>` +
-      Object.entries(prodDef().products).map(([k, p]) => `<div class="input-group input-group-sm mb-1"><span class="input-group-text" style="min-width:11rem">${esc(p.ja)}</span><input class="form-control" type="number" inputmode="decimal" min="0" max="100" step="0.1" data-ymin="${k}" value="${yieldMin(settings.template, k) ?? ''}" placeholder="なし"><span class="input-group-text">％以上</span></div>`).join('');
+      `<button type="button" class="btn btn-outline-dark w-100 mt-3 fw-bold" id="pcOpen" style="min-height:48px"><i class="bi bi-list-check"></i> 品目・表の列・点検項目を編集<small class="d-block fw-normal">品目と歩留まりの下限、製造記録の表の列、始業・終業点検の項目</small></button>`;
   }
   function saveSettings() {
     settings.company = $('setCompany').value.trim();
@@ -2695,9 +2893,6 @@
       const ld = {};
       document.querySelectorAll('[data-leader-lane]').forEach(inp => { ld[inp.dataset.leaderLane] = inp.value.split(/[、,，\s]+/).map(normId).filter(Boolean); });
       settings.leaders = Object.assign({}, settings.leaders, { [settings.template]: Object.assign({}, (settings.leaders || {})[settings.template], ld) });
-      const ym = {};
-      document.querySelectorAll('[data-ymin]').forEach(inp => { const n = inp.value.trim() === '' ? null : Number(inp.value); ym[inp.dataset.ymin] = n != null && !isNaN(n) && n >= 0 && n <= 100 ? Math.round(n * 10) / 10 : null; });
-      settings.yieldMin = Object.assign({}, settings.yieldMin, { [settings.template]: ym });
       const pick = $('setMyLane').value;
       store.set(KEYS.lane, lanes.includes(pick) ? pick : (lanes[0] || pick));
     }
@@ -2928,9 +3123,10 @@
     $('reviewView').classList.toggle('d-none', !review);
     $('adminView').classList.toggle('d-none', !admin);
     $('adminBtn').classList.toggle('d-none', admin);
+    $('helpBtn').classList.toggle('d-none', admin || review);
     $('callArea').classList.add('d-none');
     $('backBtn').classList.toggle('d-none', !admin);
-    if (admin) { renderSettingsForm(); renderAdmin(); }
+    if (admin) { renderSettingsForm(); renderAdmin(); if (typeof renderFormsAdmin === 'function') renderFormsAdmin(); }
     if (review) renderReview();
     if (!review) renderReviewCount();
     renderCallBanner();
@@ -2974,7 +3170,7 @@
           <div class="review-meta">${fmtDT(x.time)} の報告で使った文 / <span lang="${L}">${esc(tr('usedOn', { d: fmtDT(x.time) }, L))}</span>${x.best != null ? `・最高 / <span lang="${L}">${esc(tr('best', null, L))}</span> ${pct(x.best)}` : ''}${x.done ? `・<span class="text-success fw-bold">言えた / <span lang="${L}">${esc(tr('canSay', null, L))}</span></span>` : ''}</div>
           <div class="practice-ja">${esc(p.ja)}</div>
           <div class="practice-kana">${esc(p.kana)}</div>
-          <div class="practice-native" lang="${L}">${esc(LANGS[L].name)}：${esc(p.t[L])}</div>
+          <div class="practice-native" lang="${L}">${esc(LANGS[L].name)}：${esc((p.t || {})[L])}</div>
           <div class="d-flex gap-2 flex-wrap mt-2">
             <button type="button" class="btn btn-outline-dark practice-btn" data-rv-listen><i class="bi bi-volume-up-fill"></i> お手本<span class="sub" lang="${L}">${esc(LANGS[L].listen)}</span></button>
             <button type="button" class="btn practice-btn say-btn" data-rv-say><i class="bi bi-mic-fill"></i> 言ってみる<span class="sub" lang="${L}">${esc(LANGS[L].say)}</span></button>
@@ -3004,7 +3200,7 @@
   /* =========================================================
      製造記録（Excel風の表）：1日・1レーンで1枚。作業員の仮確認 → 上司の本確認
      ========================================================= */
-  const saveSheets = () => store.set(KEYS.sheets, JSON.stringify(sheets));
+  const saveSheets = () => saveData(KEYS.sheets, sheets);
   const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;   // 端末の日付（UTCにしない）
   const ymdOf = (iso) => ymd(new Date(iso));
   const prodDef = () => PROD[settings.template] || null;
@@ -3044,7 +3240,7 @@
     const D = PROD[sh.template], out = [];
     sh.rows.forEach((r, i) => (r.hist || []).forEach(h => {
       if (h.key === '_row') { out.push(`${i + 1}行目を${h.action}${h.reason ? '（' + h.reason + '）' : ''}：${h.by} ${fmtDT(h.at)}`); return; }
-      const c = D.cols.find(x => x.key === h.key); if (!c) return;
+      const c = D.cols.concat(D.colsOld || []).find(x => x.key === h.key); if (!c) return;
       out.push(`${i + 1}行目 ${c.ja}：${fmtVal(c, h.from, D)} → ${fmtVal(c, h.to, D)}（${h.by} ${fmtDT(h.at)}）`);
     }));
     ['start', 'end'].forEach(w => (D.equip ? D.equip[w] : []).forEach(it => {
@@ -3055,7 +3251,7 @@
   }
   const rowHistText = (r, D) => (r.hist || []).map(h => {
     if (h.key === '_row') return `行を${h.action}${h.reason ? '(' + h.reason + ')' : ''}:${h.by} ${new Date(h.at).toLocaleString('ja-JP')}`;
-    const c = D.cols.find(x => x.key === h.key);
+    const c = D.cols.concat(D.colsOld || []).find(x => x.key === h.key);
     return c ? `${c.ja}:${fmtVal(c, h.from, D)}→${fmtVal(c, h.to, D)}(${h.by} ${new Date(h.at).toLocaleString('ja-JP')})` : '';
   }).filter(Boolean).join(' / ');
   const rowYield = (r) => r.inKg > 0 && r.outKg != null && r.outKg !== '' ? Math.round(r.outKg / r.inKg * 1000) / 10 : null;
@@ -3133,7 +3329,7 @@
         const e = E[it.key], v = e ? e.v : null, sel = editable && prodSel && prodSel.eq === which && prodSel.idx === idx;
         const cls = ['eq-item', sel ? 'sel' : '', colDev(it, v) ? 'ng' : '', miss && v == null ? 'miss' : '', e && e.hist && e.hist.length ? 'fixed' : ''].join(' ');
         const val = v == null ? '<span style="color:#cbd5e1">—</span>' : it.type === 'check' ? (v ? '○' : '✕') : esc(v) + esc(it.unit);
-        const inner = `<span>${esc(it.ja)}${forWorker ? `<span class="sub" lang="${L}">${esc(it.t[L])}</span>` : ''}${it.rule ? `<span class="eq-rule">基準 ${esc(it.rule)}</span>` : ''}</span>
+        const inner = `<span>${esc(it.ja)}${forWorker ? `<span class="sub" lang="${L}">${esc((it.t || {})[L])}</span>` : ''}${it.rule ? `<span class="eq-rule">基準 ${esc(it.rule)}</span>` : ''}${it.leader ? '<span class="eq-lead"><i class="bi bi-person-check-fill"></i> リーダーが確認</span>' : ''}</span>
           <span class="eq-val">${val}</span>${e && e.by ? `<span class="eq-by">${esc(e.by)} ${fmtTime(e.at)}</span>` : ''}`;
         return editable ? `<button type="button" class="${cls}" data-eq="${which}" data-idx="${idx}">${inner}</button>` : `<div class="${cls}">${inner}</div>`;
       }).join('')}</div></div>`;
@@ -3169,6 +3365,7 @@
 
   // ---- 現場画面：タブ ----
   function workerTab() {
+    if (!HYGIENE_ON && prodDef()) return 'prod';
     if (!prodDef() || stationId) return 'hyg';
     return store.get(KEYS.tab, true) === 'hyg' ? 'hyg' : 'prod';
   }
@@ -3180,17 +3377,18 @@
     $('recordForm').classList.toggle('d-none', tab === 'prod');
     $('reviewOpen').classList.toggle('d-none', !JP_LEARNING || tab === 'prod');
     if (tab === 'prod') renderSheet();
+    if (typeof applyFormTab === 'function') applyFormTab();   // カスタムフォーム（衛生・安全チェック）のタブ
   }
 
   // ---- 表を描く（現場：編集できる / 管理者：見るだけ） ----
   function sheetHtml(sh, editable, forWorker) {
     const D = PROD[sh.template], L = lang, subs = forWorker;
     const miss = new Set((sh._showMiss ? missingCells(sh) : []).map(([i, j]) => i + ':' + j));
-    const head = `<thead><tr><th>#</th>${D.cols.map(c => `<th>${esc(c.ja)}${c.unit ? `（${esc(c.unit)}）` : ''}${subs ? `<span class="sub" lang="${L}">${esc(c.t[L])}</span>` : ''}</th>`).join('')}</tr></thead>`;
+    const head = `<thead><tr><th>#</th>${D.cols.map(c => `<th>${esc(c.ja)}${c.unit ? `（${esc(c.unit)}）` : ''}${subs ? `<span class="sub" lang="${L}">${esc((c.t || {})[L])}</span>` : ''}</th>`).join('')}</tr></thead>`;
     const cellText = (c, r) => {
       const v = c.type === 'calc' ? rowYield(r) : r[c.key];
       if (v == null || v === '') return c.type === 'calc' ? '-' : '';
-      if (c.type === 'select') { const p = D.products[v]; return p ? `${esc(p.ja)}${subs ? `<span class="sub" lang="${L}">${esc(p.t[L])}</span>` : ''}` : esc(v); }
+      if (c.type === 'select') { const p = D.products[v]; return p ? `${esc(p.ja)}${subs ? `<span class="sub" lang="${L}">${esc((p.t || {})[L])}</span>` : ''}` : esc(v); }
       if (c.type === 'check') return v ? '○' : '✕';
       if (c.type === 'calc') { const yd = yieldDev(sh.template, r);
         return `${v}%${yd ? ` <i class="bi bi-exclamation-triangle-fill"></i><span class="sub">${yd.kind === 'over' ? '100%超え' : '下限' + yd.min + '%'}</span>` : ''}`; }
@@ -3253,14 +3451,19 @@
       prodSel = { eq: 'start', idx: eqMissing(sh, 'start')[0] }; prodBuf = '';
       renderSheet(); toast('先に始業点検（朝一）をしてください', 'var(--ng)', tr('eqFirst')); return;
     }
-    const row = { id: newId(), time: `${pad(d.getHours())}:${pad(d.getMinutes())}`, worker: id, by: id, at: d.toISOString() };
-    const prev = activeRows(sh).slice(-1)[0];
+    const row = { id: newId(), time: `${pad(d.getHours())}:${pad(d.getMinutes())}`, worker: id, by: id, at: d.toISOString(), lang };   // lang：呼び出しを母語で出すため
+    const prev = activeRows(sh).slice(-1)[0], D0 = prodDef();
+    // 次の行を始めた時刻＝前の行の終了時刻（入っていなければ自動で入れる）
+    if (prev && D0.cols.some(c => c.key === 'endTime') && (prev.endTime == null || prev.endTime === '')) {
+      prev.endTime = row.time; prev.src = Object.assign({}, prev.src, { endTime: 'auto' });
+    }
     if (same && prev) {   // 同じ品目・同じロットで続けて作るとき
       row.product = prev.product; row.lot = prev.lot; row.src = { product: 'copy', lot: 'copy' };
     }
     sh.rows.push(row);
     const D = prodDef();
-    prodSel = { row: sh.rows.length - 1, col: same && prev ? D.cols.findIndex(c => c.key === 'inKg') : 1 };   // 時刻は自動。コピーなら重さから
+    const firstCol = Math.max(0, D.cols.findIndex(c => c.key === 'product'));
+    prodSel = { row: sh.rows.length - 1, col: same && prev ? Math.max(0, D.cols.findIndex(c => c.key === 'inKg')) : firstCol };   // 時刻は自動。コピーなら重さから
     prodBuf = '';
     saveSheets(); renderSheet();
   }
@@ -3290,6 +3493,7 @@
     if (prodSel.eq) {
       const by = normId($('prodWorker').value);
       if (!by) { toast('先に「今の担当（社員ID）」を入れてください', 'var(--ng)', tr('needId')); $('prodWorker').focus(); return; }
+      if (c.leader && !isLeader(by, sh.lane)) { toast(`この項目はレーンのリーダー（${leadersOf(sh.lane).join('、') || '未設定'}）がまとめて確認します`, 'var(--ng)', tr('eqLeader')); return; }
       sh.equip = sh.equip || {}; sh.equip[prodSel.eq] = sh.equip[prodSel.eq] || {};
       const prevE = sh.equip[prodSel.eq][c.key], at = new Date().toISOString();
       const hist = (prevE && prevE.hist || []).slice();
@@ -3317,7 +3521,7 @@
         yd.kind === 'over' ? 'var(--ng)' : '#c2410c', tr(yd.kind === 'over' ? 'yOver' : 'yLow'));
     }
     let next = prodSel.col + 1;
-    while (next < D.cols.length && ['calc', 'worker'].includes(D.cols[next].type)) next++;
+    while (next < D.cols.length && (['calc', 'worker'].includes(D.cols[next].type) || D.cols[next].key === 'endTime')) next++;   // 終了時刻は次の行で自動
     prodSel = next < D.cols.length && D.cols[next].type !== 'text' ? { row: prodSel.row, col: next } : null;
     prodBuf = prodSel ? (r[D.cols[prodSel.col].key] ?? '') + '' : '';
     saveSheets(); renderSheet();
@@ -3374,7 +3578,7 @@
     const t = sh.status === 'draft' ? selTarget(sh) : null;
     if (!t) { $('cellPanel').classList.add('d-none'); return; }
     const D = PROD[sh.template], c = t.c, L = lang;
-    const title = `<div class="cp-title">${esc(t.label)}　${esc(c.ja)}${c.unit ? `（${esc(c.unit)}）` : ''}<span class="sub" lang="${L}">${esc(c.t[L])}</span></div>`;
+    const title = `<div class="cp-title">${esc(t.label)}　${esc(c.ja)}${c.unit ? `（${esc(c.unit)}）` : ''}<span class="sub" lang="${L}">${esc((c.t || {})[L])}</span></div>`;
     let body = '';
     if (c.type === 'num' || c.type === 'code') {
       const signed = c.type === 'num' && c.lim && c.lim[0] < 0;   // マイナスの温度（冷凍の原料など）
@@ -3400,8 +3604,8 @@
         : `<div class="sheet-status back mt-2">リーダーがまだ原料ロットを登録していません<span class="sub" lang="${L}">${esc(tr('noLots'))}</span></div>`;
     } else if (c.type === 'select') {
       const cur = t.val;
-      body = `<div class="cp-opts mt-2">${Object.entries(D.products).map(([k, p]) =>
-        `<button type="button" data-opt="${k}" class="${cur === k ? 'on' : ''}">${esc(p.ja)}<span class="sub d-block" lang="${L}">${esc(p.t[L])}</span></button>`).join('')}</div>`;
+      body = `<div class="cp-opts mt-2">${Object.entries(D.products).filter(([, p]) => !p.off).map(([k, p]) =>
+        `<button type="button" data-opt="${k}" class="${cur === k ? 'on' : ''}">${esc(p.ja)}<span class="sub d-block" lang="${L}">${esc((p.t || {})[L])}</span></button>`).join('')}</div>`;
     } else if (c.type === 'check') {
       body = `<div class="cp-opts mt-2"><button type="button" data-yes="1" class="cp-yes">○<span class="sub d-block">${esc(LANGS[L].ok)}</span></button>
         <button type="button" data-yes="0" class="cp-yes" style="color:#991b1b">✕<span class="sub d-block">${esc(LANGS[L].ng)}</span></button></div>`;
@@ -3527,6 +3731,7 @@
   const SH_STATUS = { draft: '記入中', self: '仮確認済み・本確認待ち', final: '本確認済み' };
   function renderSheetsAdmin() {
     if (!$('sheetList')) return;
+    if (openSheetId && !$('sheetOverlay').classList.contains('d-none')) renderSheetCalls();
     renderSkills();
     const def = !!prodDef();
     $('sheetPanelCol').classList.toggle('d-none', !def);
@@ -3537,6 +3742,14 @@
       .sort((a, b) => b.date.localeCompare(a.date) || a.lane.localeCompare(b.lane));
     $('sheetEmpty').classList.toggle('d-none', list.length > 0);
     if (!JP_LEARNING) $('statJp').textContent = sheets.filter(x => x.status === 'self').length;
+    if (!HYGIENE_ON) {   // 製造記録だけのときの数字
+      const t = ymd(new Date()), mine = sheets.filter(x => x.template === settings.template);
+      $('statTotalL').textContent = '今日の製造記録（行）'; $('statTotal').textContent = mine.filter(x => x.date === t).reduce((n, x) => n + activeRows(x).length, 0);
+      $('statUnconfirmedL').textContent = '要対応（本確認前の基準外）'; $('statUnconfirmed').textContent = mine.filter(x => x.status !== 'final').reduce((n, x) => n + sheetDevs(x).length, 0);
+      $('statAlertL').textContent = '呼び出し中（返事待ち）'; $('statAlert').textContent = calls.filter(c => callStatus(c) === 'open').length;
+      $('statJpL').textContent = '本確認待ち（仮確認済み）';
+      [['statUnconfirmed'], ['statAlert']].forEach(([id]) => $(id).closest('.stat-box').classList.toggle('warn', Number($(id).textContent) > 0));   // 0件なら赤くしない
+    }
     $('sheetList').innerHTML = list.map(sh => {
       const dev = sheetDevs(sh).length, kg = activeRows(sh).reduce((s, r) => s + (Number(r.outKg) || 0), 0), nDel = sh.rows.length - activeRows(sh).length;
       return `<tr class="${dev && sh.status !== 'final' ? 'alert-row' : ''}">
@@ -3564,6 +3777,7 @@
     $('shDev').innerHTML = (hl.length ? `<details class="mb-2" open><summary class="small fw-bold">訂正・削除の履歴（${hl.length}件）</summary>${hl.map(x => `<div class="small">${esc(x)}</div>`).join('')}</details>` : '') + (devs.length ? `<div class="small fw-bold mb-1">基準を外れたこと</div>` + devs.map(d => `<div class="dev-line"><i class="bi bi-exclamation-triangle-fill"></i> ${esc(d)}</div>`).join('') : '') +
       (sh.action ? `<div class="action-box"><b><i class="bi bi-clipboard2-check-fill"></i> 改善措置</b>（${esc(sh.action.by)} ${fmtDT(sh.action.at)}）<br>${sh.action.ids.map(k => esc(ACTIONS.meat[k].ja)).join('<br>')}${sh.action.note ? '<br>' + esc(sh.action.note) : ''}</div>` : '');
     renderSheetActions();
+    renderSheetCalls();
     $('sheetOverlay').classList.remove('d-none');
   }
   function suggestSheetActions(sh) {
@@ -3597,7 +3811,7 @@
   function finalConfirm() {
     const sh = sheets.find(x => x.id === openSheetId), by = $('confirmer').value.trim();
     const err = (m) => { $('shErr').textContent = m; $('shErr').classList.remove('d-none'); };
-    if (!by) return err('先に記録一覧の上の「確認者」に名前を入れてください');
+    if (!by) return err('先に画面上の「確認者」に名前を入れてください');
     const devs = sheetDevs(sh), at = new Date().toISOString();
     if (devs.length) {
       const note = $('shActNote').value.trim();
@@ -3633,17 +3847,18 @@
     const D = prodDef(); if (!D) return 0;
     const list = sheets.filter(x => x.template === settings.template && x.date >= range.from && x.date <= range.to)
       .sort((a, b) => a.date.localeCompare(b.date) || a.lane.localeCompare(b.lane));
-    const head = ['日付', 'レーン', '行', ...D.cols.map(c => c.ja + (c.unit ? `(${c.unit})` : c.type === 'calc' ? '(%)' : '')), '歩留まりの下限(%)', '基準外', '入れ方（音声で入れた列）', '訂正の履歴',
+    const cols = D.cols.concat((D.colsOld || []).filter(c => list.some(sh => sh.rows.some(r => r[c.key] != null && r[c.key] !== ''))));
+    const head = ['日付', 'レーン', '行', ...cols.map(c => c.ja + (c.unit ? `(${c.unit})` : c.type === 'calc' ? '(%)' : '')), '歩留まりの下限(%)', '基準外', '入れ方（音声で入れた列）', '訂正の履歴',
       'ロットを登録したリーダー', '状態', '仮確認者', '仮確認日時', '本確認者', '本確認日時', '改善措置', '改善措置（くわしく）'];
     const out = [head];
     const t = (iso) => iso ? new Date(iso).toLocaleString('ja-JP') : '';
     list.forEach(sh => sh.rows.forEach((r, i) => !r.deleted && out.push([
       sh.date, sh.lane, i + 1,
-      ...D.cols.map(c => c.type === 'calc' ? (rowYield(r) ?? '') : c.type === 'select' ? (D.products[r[c.key]] || { ja: r[c.key] || '' }).ja
+      ...cols.map(c => c.type === 'calc' ? (rowYield(r) ?? '') : c.type === 'select' ? (D.products[r[c.key]] || { ja: r[c.key] || '' }).ja
         : c.type === 'check' ? (r[c.key] == null ? '' : r[c.key] ? '○' : '✕') : (r[c.key] ?? '')),
       yieldMin(sh.template, r.product) ?? '',
       D.cols.filter(c => colDev(c, r[c.key])).map(c => c.ja).concat((() => { const yd = yieldDev(sh.template, r); return yd ? ['歩留まり' + (yd.kind === 'over' ? '（100%超え）' : '（下限' + yd.min + '%未満）')] : []; })()).join(' / '),
-      Object.entries(r.src || {}).filter(([, v]) => v === 'voice').map(([k]) => (D.cols.find(c => c.key === k) || {}).ja).join(' / '),
+      Object.entries(r.src || {}).filter(([, v]) => v === 'voice').map(([k]) => (cols.find(c => c.key === k) || {}).ja).filter(Boolean).join(' / '),
       rowHistText(r, D),
       ((sh.lots || []).find(l => l.code === r.lot) || {}).by || '',
       SH_STATUS[sh.status], sh.selfBy || '', t(sh.selfAt), sh.finalBy || '', t(sh.finalAt),
@@ -3658,7 +3873,7 @@
     const list = sheets.filter(x => x.template === settings.template && x.date >= range.from && x.date <= range.to)
       .sort((a, b) => a.date.localeCompare(b.date) || a.lane.localeCompare(b.lane));
     const out = [['日付', 'レーン', '点検', '項目', '結果', '値', '単位', '基準', '基準外', '担当', '時刻', '入れ方', '訂正の履歴', '状態', '本確認者']];
-    list.forEach(sh => ['start', 'end'].forEach(w => D.equip[w].forEach(it => {
+    list.forEach(sh => ['start', 'end'].forEach(w => D.equip[w].concat(((D.equipOld || {})[w] || []).filter(it => ((sh.equip || {})[w] || {})[it.key])).forEach(it => {
       const e = ((sh.equip || {})[w] || {})[it.key];
       out.push([sh.date, sh.lane, EQ_TIME[w].ja, it.ja,
         !e ? '未' : colDev(it, e.v) ? '✕' : '○', e && it.type === 'num' ? e.v : '', it.unit || '', it.rule || '',
@@ -3674,14 +3889,14 @@
     let n = 0;
     if (kind === 'prod' || kind === 'all') n += exportProdCsv(range);
     if (kind === 'equip' || kind === 'all') n += exportEquipCsv(range);
-    if (kind === 'hyg' || kind === 'all') n += exportCsv(range);
+    if (HYGIENE_ON && (kind === 'hyg' || kind === 'all')) n += exportCsv(range);
     toast(n ? `${range.from} 〜 ${range.to} を出しました（${n}行）` : 'この期間のデータはありません', n ? null : 'var(--ng)');
   }
 
   // ---- サンプル：1週間分の製造記録（2レーン） ----
   function addProdSamples() {
     const D = prodDef(); if (!D) return;
-    const keys = Object.keys(D.products), ids = ['TT-0123', 'ID-0201', 'MM-0310', 'KH-0412'];
+    const keys = Object.keys(D.products).filter(k => !D.products[k].off), ids = ['TT-0123', 'ID-0201', 'MM-0310', 'KH-0412'];
     // 歩留まり：ふだんは下限より2〜7％上。1件だけ低い・1件だけ100％超え（入れ間違い）
     const yRate = (prod, bad) => { const m = yieldMin(settings.template, prod) ?? 80; return bad === 'over' ? 1.06 : bad === 'low' ? (m - 8) / 100 : Math.min(99, m + 2 + Math.random() * 5) / 100; };
     lanesOf().forEach((lane, li) => {
@@ -3700,6 +3915,14 @@
             temp: badTemp ? 11.5 : Math.round((3 + Math.random() * 5) * 10) / 10, metal: !badMetal, worker: w, by: w,
             src: Math.random() < 0.6 ? { inKg: 'voice', outKg: 'voice', temp: 'voice' } : { inKg: 'key' }, at: d0.toISOString() });
         }
+        rows.forEach((r, i) => {   // 終了時刻＝次の行の開始時刻（今日の最後の行は作業中）
+          if (rows[i + 1]) r.endTime = rows[i + 1].time;
+          else if (day > 0) { const [h, m] = r.time.split(':').map(Number), e = h * 60 + m + 70; r.endTime = `${pad(Math.floor(e / 60))}:${pad(e % 60)}`; }
+          (D.colsOld || []).forEach(c => { delete r[c.key]; if (r.src) delete r.src[c.key]; });   // 消した列は入れない
+          D.cols.filter(c => c.key.startsWith('c_')).forEach(c => {   // 管理者が足した列
+            r[c.key] = c.type === 'check' ? true : c.type === 'num' ? (c.min != null ? (c.max != null ? (c.min + c.max) / 2 : c.min + 1) : c.max != null ? c.max - 1 : 1) : '';
+          });
+        });
         const sh = { id, date, lane, template: settings.template, rows, lots, status: day >= 2 ? 'final' : day === 1 ? 'self' : 'draft', log: [] };
         const at = (h, m) => { const x = new Date(d0); x.setHours(h, m || 0, 0, 0); return x.toISOString(); };
         if (D.equip) {   // 設備点検。今日は朝一だけ済み。1件だけ冷蔵庫の温度が基準外
@@ -3710,7 +3933,9 @@
             sh.equip[w] = {};
             D.equip[w].forEach((it, k) => {
               const v = it.type === 'check' ? true : it.key === 'steril' ? 84 + Math.round(Math.random() * 30) / 10
-                : (li === 1 && day === 3 && it.key === 'fridge') ? 12.4 : Math.round((2 + Math.random() * 4) * 10) / 10;
+                : (li === 1 && day === 3 && it.key === 'fridge') ? 12.4
+                : (it.key === 'fridge' || it.key === 'fridgeEnd') ? Math.round((2 + Math.random() * 4) * 10) / 10
+                : it.min != null ? Math.round((it.min + (it.max != null ? (it.max - it.min) / 2 : 1)) * 10) / 10 : it.max != null ? Math.round((it.max - 1) * 10) / 10 : 1;
               sh.equip[w][it.key] = { v, by: w0, at: w === 'start' ? at(7, 40 + k) : at(16, 20 + k), how: it.type === 'num' && Math.random() < 0.6 ? 'voice' : 'tap' };
             });
           });
@@ -3732,7 +3957,7 @@
   /* ---------- 力量表 ---------- */
   let skills = {};
   try { skills = JSON.parse(store.get(KEYS.skills)) || {}; } catch (e) { skills = {}; }
-  const saveSkills = () => store.set(KEYS.skills, JSON.stringify(skills));
+  const saveSkills = () => saveData(KEYS.skills, skills);
   const skillList = () => SKILLS[settings.template] || null;
   const skillOf = (id, key) => (((skills[settings.template] || {})[id] || {})[key]) || { lv: 0 };
   // 記録から作業ごとの回数と最後にした日を数える（消した行は数えない）
@@ -3760,7 +3985,7 @@
   }
   const lvShort = (lv) => SKILL_LV[lv || 0].short;
   function renderSkills() {
-    if (!$('skillTable')) return;
+    if (!SKILLS_ON || !$('skillTable')) return;
     const list = skillList();
     $('skillPanelCol').classList.toggle('d-none', !list);
     if (!list) return;
@@ -3821,6 +4046,7 @@
   }
   // サンプル：まだ認定がないときだけ、見本の認定を入れる
   function addSkillSamples() {
+    if (!SKILLS_ON) return;
     const tpl = settings.template; if (!skillList() || Object.keys(skills[tpl] || {}).length) return;
     const by = '山田（サンプル）', at = new Date(Date.now() - 3 * 86400000).toISOString();
     // 回数に合わせた段階にする（15回以上→一人でできる、3回以上→見習い）。見本として一部だけ変える
@@ -3863,8 +4089,47 @@
   function openCall(recordId) {
     const r = records.find(x => x.id === recordId);
     if (!r) return;
-    callDraft = { recordId, reason: guessReason(r), urgency: 'now' };
-    $('callWho').textContent = `${r.name}・${fmtDT(r.time)}の記録${r.stationName ? '・' + r.stationName : ''}`;
+    openCallFor({ key: recordId, workerId: workerIdOf(r), name: r.name, lang: LANGS[r.lang] ? r.lang : (LANGS[r.noteLang] ? r.noteLang : null),
+      reason: guessReason(r), who: `${r.name}・${fmtDT(r.time)}の記録${r.stationName ? '・' + r.stationName : ''}` });
+  }
+  // 製造記録から：その日・そのレーンで書いた作業員を呼ぶ
+  const sheetCallKey = (sh, id) => `sheet:${sh.id}:${id}`;
+  function sheetWorkers(sh) {
+    const m = new Map();
+    activeRows(sh).forEach((r, i) => {
+      const id = normId(r.worker || r.by); if (!id) return;
+      const w = m.get(id) || { id, rows: [], lang: null, quality: false, yieldDev: false };
+      w.rows.push(i + 1); if (r.lang) w.lang = r.lang;
+      if (r.metal === false || PROD[sh.template].cols.some(c => c.type === 'num' && colDev(c, r[c.key]))) w.quality = true;
+      if (yieldDev(sh.template, r)) w.yieldDev = true;
+      m.set(id, w);
+    });
+    return [...m.values()].sort((a, b) => (b.quality || b.yieldDev) - (a.quality || a.yieldDev));
+  }
+  function openCallSheet(workerId) {
+    const sh = sheets.find(x => x.id === openSheetId); if (!sh) return;
+    const w = sheetWorkers(sh).find(x => x.id === workerId); if (!w) return;
+    openCallFor({ key: sheetCallKey(sh, w.id), workerId: w.id, name: w.id, lang: LANGS[w.lang] ? w.lang : null,
+      reason: w.quality ? 'quality' : 'report', who: `${w.id}・${sh.date.replace(/-/g, '/')} ${sh.lane}の製造記録（${w.rows.join('・')}行目）` });
+  }
+  function renderSheetCalls() {
+    const sh = sheets.find(x => x.id === openSheetId); if (!sh || !$('shCalls')) return;
+    const ws = sheetWorkers(sh);
+    $('shCalls').innerHTML = ws.length ? `<div class="small fw-bold mt-2 mb-1"><i class="bi bi-megaphone-fill text-danger"></i> 作業員を事務所に呼ぶ <span class="fw-normal text-muted">作業員の画面に母語で出ます</span></div>
+      <div class="sh-calls">${ws.map(w => `<div class="sh-call"><div><b>${esc(w.id)}</b> <small class="text-muted">${w.rows.join('・')}行目</small>${w.quality || w.yieldDev ? ' <span class="badge text-bg-danger">基準外あり</span>' : ''}</div>${callCellKey(sheetCallKey(sh, w.id), w.id)}</div>`).join('')}</div>` : '';
+  }
+  function callCellKey(key, workerId) {
+    const c = callOf(key), st = callStatus(c);
+    if (!st || st === 'done') return (st === 'done' ? `<small class="text-muted">対応済み ${esc(c.doneBy)} ${fmtDT(c.doneAt)}</small> ` : '') + `<button type="button" class="btn btn-outline-danger btn-sm" data-call-sheet="${esc(workerId)}" style="min-height:40px"><i class="bi bi-megaphone-fill"></i> 呼び出す</button>`;
+    const head = `${esc(CALL_URGENCY[c.urgency].ja)}・${esc(CALL_REASONS[c.reason].ja)}`;
+    if (st === 'open') return `<div class="call-state open"><i class="bi bi-megaphone-fill"></i> 呼び出し中 ${fmtDT(c.at).split(' ')[1]}・${head}・まだ返事なし
+      <br><button type="button" data-call-done="${c.id}">対応済み</button> <button type="button" data-call-cancel="${c.id}">取り消す</button></div>`;
+    return `<div class="call-state ack"><i class="bi bi-person-walking"></i> 向かっています ${fmtDT(c.ackAt).split(' ')[1]}・${head}
+      <br><button type="button" data-call-done="${c.id}">対応済み</button></div>`;
+  }
+  function openCallFor(d) {
+    callDraft = { recordId: d.key, workerId: d.workerId, name: d.name, lang: d.lang, reason: d.reason, urgency: 'now' };
+    $('callWho').textContent = d.who;
     $('callMsg').value = '';
     $('callErr').classList.add('d-none');
     renderCallOpts();
@@ -3877,17 +4142,16 @@
       `<button type="button" class="call-opt ${callDraft.urgency === k ? 'on' : ''}" data-urgency="${k}" aria-pressed="${callDraft.urgency === k}">${esc(v.ja)}</button>`).join('');
   }
   function sendCall() {
-    const r = records.find(x => x.id === callDraft.recordId);
     const by = $('confirmer').value.trim();
-    if (!by) { $('callErr').textContent = '先に記録一覧の上の「確認者」に名前を入れてください（だれが呼んだかを残します）'; $('callErr').classList.remove('d-none'); return; }
-    if (!r) return;
-    calls.push({ id: newId(), recordId: r.id, workerId: workerIdOf(r), name: r.name, lang: LANGS[r.lang] ? r.lang : (LANGS[r.noteLang] ? r.noteLang : null),
+    if (!by) { $('callErr').textContent = '先に画面上の「確認者」に名前を入れてください（だれが呼んだかを残します）'; $('callErr').classList.remove('d-none'); return; }
+    if (!callDraft) return;
+    calls.push({ id: newId(), recordId: callDraft.recordId, workerId: callDraft.workerId, name: callDraft.name, lang: callDraft.lang,
       reason: callDraft.reason, urgency: callDraft.urgency, msg: $('callMsg').value.trim(), by, at: new Date().toISOString(),
       ackAt: null, doneAt: null, doneBy: null, canceledAt: null, canceledBy: null });
     saveCalls();
     $('callOverlay').classList.add('d-none');
     renderAdmin(); renderCallBanner();
-    toast(`${r.name} さんを呼び出しました`, 'var(--ng)');
+    toast(`${callDraft.name} さんを呼び出しました`, 'var(--ng)');
   }
   function closeCall(id, how) {
     const c = calls.find(x => x.id === id);
@@ -3956,7 +4220,7 @@
   function saveAction() {
     const r = records.find(x => x.id === actDraft.id);
     const by = $('confirmer').value.trim();
-    if (!by) { $('actErr').textContent = '先に記録一覧の上の「確認者」に名前を入れてください'; $('actErr').classList.remove('d-none'); return; }
+    if (!by) { $('actErr').textContent = '先に画面上の「確認者」に名前を入れてください'; $('actErr').classList.remove('d-none'); return; }
     if (!actDraft.ids.size && !$('actNote').value.trim()) { $('actErr').textContent = '何をしたかを1つ以上選ぶか、「くわしく」に書いてください'; $('actErr').classList.remove('d-none'); return; }
     if (!r) return;
     const at = new Date().toISOString();
@@ -4075,6 +4339,11 @@
     const x = e.target.closest('[data-call-cancel]');
     if (x) closeCall(x.dataset.callCancel, 'cancel');
   });
+  $('shCalls').addEventListener('click', (e) => {
+    const c = e.target.closest('[data-call-sheet]'); if (c) { openCallSheet(c.dataset.callSheet); return; }
+    const d = e.target.closest('[data-call-done]'); if (d) { closeCall(d.dataset.callDone, 'done'); return; }
+    const x = e.target.closest('[data-call-cancel]'); if (x) closeCall(x.dataset.callCancel, 'cancel');
+  });
   $('filterUnconfirmed').addEventListener('change', renderAdmin);
   $('sampleBtn').addEventListener('click', addSamples);
   $('csvBtn').addEventListener('click', () => exportCsv());
@@ -4152,8 +4421,6 @@
   $('wizClear').addEventListener('click', () => { $('wizPaste').value = ''; renderWizPreview(); $('wizPaste').focus(); });
   $('wizPaste').addEventListener('input', () => { clearTimeout(renderWizPreview._t); renderWizPreview._t = setTimeout(renderWizPreview, 150); });
   $('wizQr').addEventListener('click', showQrSheet);
-  $('photoInput').addEventListener('change', onPhotoSelected);
-  $('photoReset').addEventListener('click', resetPhoto);
 
   // 別タブ（現場用と管理者用）の間でリアルタイムに連動
   window.addEventListener('storage', (e) => {
@@ -4188,14 +4455,757 @@
     } else if (e.key === KEYS.settings) {
       try { settings = Object.assign(settings, JSON.parse(e.newValue) || {}); } catch (err) { /* 無視 */ }
       if (!TEMPLATES[settings.template]) settings.template = 'meat';
+      applyProdCustom();
       applyTemplate();
+      if (typeof renderSheet === 'function' && !$('prodView').classList.contains('d-none')) renderSheet();
       if (!$('adminView').classList.contains('d-none')) renderSettingsForm();
       renderAdmin();
-    } else if (e.key && e.key.startsWith('genbaLog.headerPhoto.')) {
-      renderHeader();
-      if (editingTemplate) renderPhotoBox();
     }
   });
+
+  /* =========================================================
+     カスタムフォーム（いまは衛生・安全チェックの1つだけ）
+     ・フォームの定義（genbaLog.forms.v1）と、入力済みの記録（genbaLog.formEntries.v1）を別々に保存する
+     ・定義は「下書き(draft)」と「公開中(published)」に分ける。作業員は公開中だけを見る
+     ・記録には、送った時点の項目名・基準をコピーして残す（あとでフォームを変えても昔の記録は変わらない）
+     ・製造記録のデータ（sheets）には触らない
+     ========================================================= */
+  const FORMS_ON = false;  // 衛生・安全チェックのフォーム（今は使わない：衛生の項目はリーダーが始業点検でまとめて確認）。true で戻せる
+  const FKEYS = { forms: 'genbaLog.forms.v1', entries: 'genbaLog.formEntries.v1', tab: 'genbaLog.formTab' };
+  const FORM_T = {
+    fTab:  { vi: 'Kiểm tra vệ sinh・an toàn', id: 'Cek kebersihan・keselamatan', my: 'သန့်ရှင်းရေး・ဘေးကင်းရေး စစ်ဆေးခြင်း', km: 'ពិនិត្យអនាម័យ・សុវត្ថិភាព', en: 'Hygiene & safety check', ko: '위생・안전 점검', zh: '卫生・安全检查' },
+    fDone: { vi: 'Đã làm', id: 'Sudah', my: 'ပြီးပါပြီ', km: 'រួចរាល់', en: 'Done', ko: '했음', zh: '已完成' },
+    fNot:  { vi: 'Chưa làm được', id: 'Belum', my: 'မပြီးသေးပါ', km: 'មិនទាន់', en: 'Not done', ko: '못 했음', zh: '未完成' },
+    fReq:  { vi: 'Bắt buộc', id: 'Wajib', my: 'မဖြစ်မနေ', km: 'ចាំបាច់', en: 'Required', ko: '필수', zh: '必填' },
+    fNew:  { vi: 'Mẫu kiểm tra đã được cập nhật', id: 'Formulir sudah diperbarui', my: 'ဖောင်ကို အသစ်ပြင်ထားသည်', km: 'ទម្រង់ត្រូវបានធ្វើបច្ចុប្បន្នភាព', en: 'The form was updated', ko: '양식이 새로 바뀌었습니다', zh: '表格已更新' },
+    fPrev: { vi: 'Xem trước (không gửi được)', id: 'Pratinjau (tidak bisa dikirim)', my: 'အစမ်းကြည့်ရန် (ပို့၍ မရပါ)', km: 'មើលជាមុន (មិនអាចផ្ញើបាន)', en: 'Preview (cannot send)', ko: '미리보기 (전송 불가)', zh: '预览（不能发送）' }
+  };
+  Object.keys(FORM_T).forEach(key => Object.keys(FORM_T[key]).forEach(k => { if (LANGS[k]) LANGS[k][key] = FORM_T[key][k]; }));
+  document.body.classList.toggle('no-forms', !FORMS_ON);
+
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  let forms = {}, formEntries = [];
+  let formState = {}, formWorker = store.get(KEYS.lastWorker) || '', formNote = '', formSeenVer = null;
+  let prevState = {}, prevLang = 'vi';
+  const F = () => forms.hyg;
+  const saveForms = () => saveData(FKEYS.forms, forms);
+  const saveEntries = () => saveData(FKEYS.entries, formEntries);
+
+  // 決まっている衛生項目（7言語の翻訳つき）から項目を作る
+  function fieldFromCheck(id) {
+    const c = CHECKS[id], m = (MEASURES.meat || {})[id];
+    const f = { id: 'f_' + id, src: id, type: m ? 'num' : 'check', ja: c.ja, t: Object.assign({}, c.t), required: true };
+    if (m) Object.assign(f, { unit: m.unit, min: m.min ?? null, max: m.max ?? null, lim: m.lim ? m.lim.slice() : null });
+    return f;
+  }
+  const builtinOf = (ja) => { const n = normItem(ja); const hit = Object.entries(CHECKS).find(([, c]) => normItem(c.ja) === n); return hit ? hit[0] : null; };
+  function uniqFieldId(fields) { let id; do { id = 'f_' + newId().slice(-6); } while (fields.some(f => f.id === id)); return id; }
+  function newField(ja, fields) {
+    const b = builtinOf(ja);
+    return Object.assign(b ? fieldFromCheck(b) : { type: 'check', ja, t: {}, required: true }, { id: uniqFieldId(fields) });
+  }
+  function ruleOf(f) {
+    if (f.type !== 'num') return '';
+    const u = f.unit || '';
+    if (f.min != null && f.max != null) return `${f.min}〜${f.max}${u}`;
+    if (f.min != null) return `${f.min}${u}以上`;
+    if (f.max != null) return `${f.max}${u}以下`;
+    return '';
+  }
+  // null＝未入力 / true＝OK / false＝できていない・基準外
+  function fieldOk(f, v) {
+    if (v == null || v === '') return null;
+    if (f.type === 'check') return v === true;
+    const n = Number(v);
+    if (isNaN(n)) return false;
+    return !((f.min != null && n < f.min) || (f.max != null && n > f.max));
+  }
+  const fLim = (f, v) => f.type === 'num' && !!f.lim && f.lim[0] != null && f.lim[1] != null && outLim(f, v);
+
+  function loadForms() {
+    try { forms = JSON.parse(store.get(FKEYS.forms)) || {}; } catch (e) { forms = {}; }
+    try { formEntries = JSON.parse(store.get(FKEYS.entries)) || []; } catch (e) { formEntries = []; }
+    if (!forms.hyg) {   // 最初は、今までの食肉加工の衛生項目を第1版として公開しておく
+      const fields = TEMPLATES.meat.checks.filter(id => CHECKS[id]).map(fieldFromCheck), now = new Date().toISOString();
+      forms.hyg = { id: 'hyg', name: '衛生・安全チェック', draft: { fields: clone(fields), at: now }, published: { version: 1, fields, at: now, by: '初期設定' }, history: [] };
+    }
+  }
+  const draftDirty = () => JSON.stringify(F().draft.fields) !== JSON.stringify(F().published ? F().published.fields : []);
+
+  /* ---- 作業員とプレビューで同じ描き方を使う ---- */
+  function fmRuleHtml(f, v, L) {
+    if (f.type !== 'num') return '';
+    if (fLim(f, v)) return `<b class="text-danger">${esc(limMsg(f))}</b><span class="sub" lang="${L}">${esc(tr('limErr', { lo: f.lim[0], hi: f.lim[1], unit: f.unit || '' }, L))}</span>`;
+    const r = ruleOf(f);
+    return r ? `基準 ${esc(r)}${fieldOk(f, v) === false ? `<span class="sub" lang="${L}">${esc(tr('outRange', null, L))}</span>` : ''}` : '';
+  }
+  const fmCls = (f, v) => { const ok = fLim(f, v) ? false : fieldOk(f, v); return ok === false ? 'ng' : ok ? 'ok' : ''; };
+  function formFieldsHtml(fields, st, L) {
+    return fields.map((f, i) => {
+      const v = st[f.id];
+      const sub = f.t && f.t[L] ? `<span class="sub" lang="${L}">${esc(f.t[L])}</span>` : '';
+      const req = f.required ? `<span class="fm-req">必須 <span lang="${L}">${esc(tr('fReq', null, L))}</span></span>` : '';
+      const body = f.type === 'check'
+        ? `<div class="fm-yn">
+             <button type="button" class="fm-yes ${v === true ? 'on' : ''}" data-fv="${esc(f.id)}" data-val="1"><i class="bi bi-circle"></i> できた<span class="sub" lang="${L}">${esc(tr('fDone', null, L))}</span></button>
+             <button type="button" class="fm-no ${v === false ? 'on' : ''}" data-fv="${esc(f.id)}" data-val="0"><i class="bi bi-x-lg"></i> できていない<span class="sub" lang="${L}">${esc(tr('fNot', null, L))}</span></button>
+           </div>`
+        : `<div class="fm-num"><input type="number" inputmode="decimal" step="0.1" class="form-control" data-fnum="${esc(f.id)}" value="${esc(v ?? '')}" aria-label="${esc(f.ja)}">
+             <span class="fm-unit">${esc(f.unit || '')}</span></div>
+           <div class="fm-rule">${fmRuleHtml(f, v, L)}</div>`;
+      return `<div class="fm-item ${fmCls(f, v)}" data-fitem="${esc(f.id)}"><div class="fm-label"><span class="fm-n">${i + 1}</span><span>${esc(f.ja)}${sub}</span>${req}</div>${body}</div>`;
+    }).join('') || '<div class="text-muted small">項目がありません。</div>';
+  }
+  // ○✕を押した・数字を入れたとき（数字は入力欄を描き直さない：入力中のカーソルを消さないため）
+  function bindFormFields(box, fields, st, L, rerender) {
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-fv]'); if (!b) return;
+      const id = b.dataset.fv, val = b.dataset.val === '1';
+      st[id] = st[id] === val ? undefined : val;   // もう一度押すと取り消し
+      rerender();
+    });
+    box.addEventListener('input', (e) => {
+      const inp = e.target.closest('[data-fnum]'); if (!inp) return;
+      const f = fields().find(x => x.id === inp.dataset.fnum); if (!f) return;
+      st[f.id] = inp.value;
+      const item = inp.closest('[data-fitem]');
+      item.className = `fm-item ${fmCls(f, inp.value)}`;
+      item.querySelector('.fm-rule').innerHTML = fmRuleHtml(f, inp.value, L());
+    });
+  }
+
+  /* ---- 作業員の画面 ---- */
+  function formTab() { return store.get(FKEYS.tab, true) === 'form' ? 'form' : 'prod'; }
+  function applyFormTab() {   // renderTabs の最後に呼ばれる
+    const has = FORMS_ON && !HYGIENE_ON && !!prodDef() && !!(F() && F().published);
+    $('formTabs').classList.toggle('d-none', !has);
+    const on = has && formTab() === 'form';
+    document.querySelectorAll('[data-ftab]').forEach(b => { const s = b.dataset.ftab === (on ? 'form' : 'prod'); b.classList.toggle('on', s); b.setAttribute('aria-selected', s); });
+    $('formView').classList.toggle('d-none', !on);
+    if (on) { $('prodView').classList.add('d-none'); renderFormView(); }
+  }
+  function renderFormView() {
+    const P = F().published, L = lang;
+    if (!P) { $('formView').innerHTML = ''; return; }
+    if (formSeenVer !== null && formSeenVer !== P.version) {   // 入力中に新しい版が公開された：残っている項目の値は残す
+      const ids = new Set(P.fields.map(f => f.id));
+      Object.keys(formState).forEach(k => { if (!ids.has(k)) delete formState[k]; });
+      toast(`フォームが新しくなりました（第${P.version}版）`, '#2563eb', tr('fNew'));
+    }
+    formSeenVer = P.version;
+    $('formView').innerHTML = `
+      <div class="block-title"><i class="bi bi-ui-checks-grid"></i> ${esc(F().name)} <small class="text-muted fw-normal">第${P.version}版</small><span class="sub" lang="${L}">${esc(tr('fTab'))}</span></div>
+      <label class="form-label fw-bold mb-1" for="fmWorker">社員ID <span class="sub d-inline" lang="${L}">${esc(tr('staffId'))}</span></label>
+      <input id="fmWorker" class="form-control mb-3" placeholder="例：TT-0123" autocomplete="off" autocapitalize="characters" value="${esc(formWorker)}">
+      <div class="fm-list" id="fmFields">${formFieldsHtml(P.fields, formState, L)}</div>
+      <label class="form-label fw-bold mt-3 mb-1" for="fmNote">気づいたこと（なくてもOK） <span class="sub d-inline" lang="${L}">${esc(LANGS[L].note || '')}</span></label>
+      <input id="fmNote" class="form-control" maxlength="100" autocomplete="off" value="${esc(formNote)}">
+      <button type="button" class="btn btn-primary w-100 mt-3 fw-bold" id="fmSend" style="min-height:56px"><i class="bi bi-send-fill"></i> 送信<span class="sub d-block" lang="${L}">${esc(LANGS[L].send || '')}</span></button>`;
+  }
+  function sendForm() {
+    const P = F().published; if (!P) return;
+    const wid = normId(formWorker);
+    if (!wid) { toast('社員IDを入れてください', 'var(--ng)', tr('missing')); $('fmWorker').focus(); return; }
+    const miss = P.fields.find(f => f.required && (formState[f.id] == null || formState[f.id] === ''));
+    if (miss) {
+      toast(`「${miss.ja}」が入っていません`, 'var(--ng)', tr('missing'));
+      const el = document.querySelector(`#fmFields [data-fitem="${miss.id}"]`); if (el) { el.classList.add('miss'); el.scrollIntoView({ block: 'center', behavior: 'instant' }); }
+      return;
+    }
+    const bad = P.fields.find(f => fLim(f, formState[f.id]));
+    if (bad) { toast(limMsg(bad), 'var(--ng)', tr('limErr', { lo: bad.lim[0], hi: bad.lim[1], unit: bad.unit || '' })); return; }
+    const values = P.fields.map(f => {
+      const v = formState[f.id], has = v != null && v !== '';
+      return { fieldId: f.id, ja: f.ja, type: f.type, v: !has ? null : f.type === 'num' ? Number(v) : v, unit: f.unit || '', rule: ruleOf(f), ok: fieldOk(f, v) };
+    });
+    const note = formNote.trim();
+    const e = { id: newId(), time: new Date().toISOString(), formId: 'hyg', formName: F().name, formVersion: P.version,
+                workerId: wid, lang, values, note, noteLang: note ? lang : null, alert: values.some(x => x.ok === false), confirmed: false };
+    formEntries.unshift(e);
+    saveEntries();
+    store.set(KEYS.lastWorker, wid);
+    Object.keys(formState).forEach(k => delete formState[k]); formNote = '';
+    renderFormView();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    if (e.alert) toast('送信しました（管理者に通知）', '#d97706', tr('notified')); else toast('送信しました', null, tr('sent'));
+  }
+
+  /* ---- 管理者：フォームの状態と、届いた記録 ---- */
+  function renderFormsAdmin() {
+    if (!FORMS_ON || !$('fmStatus')) return;
+    const f = F(), P = f.published;
+    $('fmStatus').innerHTML = (P ? `<span class="badge text-bg-success">公開中 第${P.version}版</span> <small class="text-muted">${fmtDT(P.at)}・${esc(P.by)}・${P.fields.length}項目</small>` : '<span class="badge text-bg-secondary">未公開</span>') +
+      (draftDirty() ? ' <span class="badge text-bg-warning">公開していない変更があります</span>' : '');
+    const list = formEntries.filter(e => isToday(e.time) || !e.confirmed).slice(0, 80);
+    $('fmList').innerHTML = list.map(e => {
+      const ng = e.values.filter(v => v.ok === false);
+      return `<tr class="${e.alert && !e.confirmed ? 'table-warning' : ''}">
+        <td class="text-nowrap">${fmtDT(e.time)}</td><td>${esc(e.workerId)}</td><td>第${e.formVersion}版</td>
+        <td>${ng.length ? ng.map(v => `<span class="chk ng"><i class="bi bi-x-lg"></i>${esc(v.ja)}${v.type === 'num' ? `<span class="val">${esc(v.v)}${esc(v.unit)}</span>` : ''}</span>`).join('') : '<span class="text-success">すべてOK</span>'}${e.note ? `<div class="small text-muted">メモ：${esc(e.note)}</div>` : ''}</td>
+        <td>${e.confirmed ? `<span class="small text-success">確認済<br>${esc(e.confirmedBy || '')}</span>` : `<button type="button" class="btn btn-sm ${e.alert ? 'btn-warning' : 'btn-outline-dark'}" data-fconf="${esc(e.id)}" style="min-height:40px">確認する</button>`}</td></tr>`;
+    }).join('');
+    $('fmEmpty').classList.toggle('d-none', list.length > 0);
+    if (!$('fmEditOverlay').classList.contains('d-none')) renderFormEditor();
+  }
+
+  /* ---- 管理者：編集（下書き） ---- */
+  function renderFormEditor() {
+    const fields = F().draft.fields;
+    $('fmEditStatus').innerHTML = draftDirty() ? '<span class="badge text-bg-warning">公開していない変更があります</span>' : '<span class="badge text-bg-light border">公開中と同じ内容です</span>';
+    $('fmFieldList').innerHTML = fields.map((f, i) => `
+      <div class="fe-row" data-fe-id="${esc(f.id)}">
+        <div class="fe-top">
+          <span class="fe-n">${i + 1}</span>
+          <input class="form-control form-control-sm" data-fe="ja" value="${esc(f.ja)}" maxlength="60" aria-label="${i + 1}番目の項目の名前">
+          <span class="badge ${f.src ? 'text-bg-info' : 'text-bg-light border'} text-nowrap">${f.src ? '7言語' : '日本語のみ'}</span>
+          <button type="button" class="btn btn-sm btn-light border" data-fe-move="-1" ${i === 0 ? 'disabled' : ''} aria-label="上へ"><i class="bi bi-arrow-up"></i></button>
+          <button type="button" class="btn btn-sm btn-light border" data-fe-move="1" ${i === fields.length - 1 ? 'disabled' : ''} aria-label="下へ"><i class="bi bi-arrow-down"></i></button>
+          <button type="button" class="btn btn-sm btn-outline-danger" data-fe-del aria-label="この項目を消す"><i class="bi bi-trash"></i></button>
+        </div>
+        <div class="fe-opts">
+          <select class="form-select form-select-sm" data-fe="type" aria-label="入れ方">
+            <option value="check" ${f.type === 'check' ? 'selected' : ''}>○✕（できた・できていない）</option>
+            <option value="num" ${f.type === 'num' ? 'selected' : ''}>数字（基準つき）</option>
+          </select>
+          <label class="fe-chk"><input type="checkbox" data-fe="required" ${f.required ? 'checked' : ''}> 必須</label>
+          ${f.type === 'num' ? `
+          <label>単位<input class="form-control form-control-sm" data-fe="unit" value="${esc(f.unit || '')}" maxlength="6" placeholder="℃"></label>
+          <label>下限<input class="form-control form-control-sm" type="number" step="any" data-fe="min" value="${f.min ?? ''}" placeholder="なし"></label>
+          <label>上限<input class="form-control form-control-sm" type="number" step="any" data-fe="max" value="${f.max ?? ''}" placeholder="なし"></label>
+          <label>ありえない値（入力を止める）<span class="d-flex gap-1 align-items-center"><input class="form-control form-control-sm" type="number" step="any" data-fe="lim0" value="${f.lim ? f.lim[0] : ''}" placeholder="最小">〜<input class="form-control form-control-sm" type="number" step="any" data-fe="lim1" value="${f.lim ? f.lim[1] : ''}" placeholder="最大"></span></label>
+          <span class="small text-muted align-self-end">基準：${esc(ruleOf(f) || 'なし')}</span>` : ''}
+        </div>
+      </div>`).join('') || '<div class="text-muted small mb-2">項目がありません。下の欄から追加してください。</div>';
+  }
+  const numOrNull = (v) => { const s = String(v ?? '').trim(); if (s === '') return null; const n = Number(s); return isNaN(n) ? null : n; };
+  function onEditorChange(e) {
+    const el = e.target.closest('[data-fe]'), row = e.target.closest('[data-fe-id]'); if (!el || !row) return;
+    const f = F().draft.fields.find(x => x.id === row.dataset.feId); if (!f) return;
+    const k = el.dataset.fe;
+    if (k === 'ja') {
+      const ja = el.value.trim() || f.ja;
+      if (ja !== f.ja) {   // 名前を変えたら、決まっている項目の翻訳は使えない（同じ名前の項目があればその翻訳を使う）
+        const b = builtinOf(ja);
+        f.ja = b ? CHECKS[b].ja : ja; f.t = b ? Object.assign({}, CHECKS[b].t) : {}; if (b) f.src = b; else delete f.src;
+      }
+    } else if (k === 'type') {
+      f.type = el.value;
+      if (f.type === 'num') { f.unit = f.unit || ''; f.min = f.min ?? null; f.max = f.max ?? null; f.lim = f.lim || null; }
+      else { delete f.unit; delete f.min; delete f.max; delete f.lim; }
+    } else if (k === 'required') f.required = el.checked;
+    else if (k === 'unit') f.unit = el.value.trim();
+    else if (k === 'min' || k === 'max') f[k] = numOrNull(el.value);
+    else if (k === 'lim0' || k === 'lim1') {
+      const lo = numOrNull(row.querySelector('[data-fe="lim0"]').value), hi = numOrNull(row.querySelector('[data-fe="lim1"]').value);
+      f.lim = lo == null && hi == null ? null : [lo, hi];
+    }
+    F().draft.at = new Date().toISOString();
+    saveForms();
+    renderFormEditor();
+    renderFormsAdmin();
+  }
+  function onEditorClick(e) {
+    const row = e.target.closest('[data-fe-id]'); if (!row) return;
+    const fields = F().draft.fields, i = fields.findIndex(x => x.id === row.dataset.feId); if (i < 0) return;
+    const mv = e.target.closest('[data-fe-move]');
+    if (mv) { const j = i + Number(mv.dataset.feMove); if (j < 0 || j >= fields.length) return; [fields[i], fields[j]] = [fields[j], fields[i]]; }
+    else if (e.target.closest('[data-fe-del]')) fields.splice(i, 1);
+    else return;
+    F().draft.at = new Date().toISOString();
+    saveForms(); renderFormEditor(); renderFormsAdmin();
+  }
+  function addFormField() {
+    const inp = $('fmNewLabel'), ja = inp.value.trim();
+    if (!ja) { inp.focus(); return; }
+    const fields = F().draft.fields;
+    if (fields.some(f => normItem(f.ja) === normItem(ja))) { toast(`「${ja}」はもうあります`, 'var(--ng)'); return; }
+    const f = newField(ja, fields);
+    fields.push(f);
+    F().draft.at = new Date().toISOString();
+    inp.value = '';
+    saveForms(); renderFormEditor(); renderFormsAdmin();
+    toast(f.src ? `「${f.ja}」を追加しました（7言語の翻訳あり）` : `「${f.ja}」を追加しました（日本語のみ）`);
+  }
+  function openFormEditor() {
+    $('fmBuiltin').innerHTML = TEMPLATES.meat.checks.concat(Object.keys(CHECKS).filter(id => !TEMPLATES.meat.checks.includes(id)))
+      .map(id => `<option value="${esc(CHECKS[id].ja)}">`).join('');
+    renderFormEditor();
+    $('fmEditOverlay').classList.remove('d-none');
+  }
+  function revertDraft() {
+    if (!F().published || !draftDirty()) return;
+    F().draft = { fields: clone(F().published.fields), at: new Date().toISOString() };
+    saveForms(); renderFormEditor(); renderFormsAdmin();
+    toast('公開中の内容に戻しました');
+  }
+
+  /* ---- 管理者：プレビュー → 公開 ---- */
+  function draftErrors() {
+    const out = [], fields = F().draft.fields;
+    if (!fields.length) out.push('項目が1つもありません');
+    fields.forEach((f, i) => {
+      const n = `${i + 1}番目「${f.ja}」`;
+      if (!f.ja.trim()) out.push(`${i + 1}番目の項目に名前がありません`);
+      if (f.type !== 'num') return;
+      if (f.min != null && f.max != null && f.min > f.max) out.push(`${n}：下限が上限より大きくなっています`);
+      if (f.lim) {
+        if (f.lim[0] == null || f.lim[1] == null) out.push(`${n}：ありえない値は、最小と最大の両方を入れてください`);
+        else if (f.lim[0] >= f.lim[1]) out.push(`${n}：ありえない値の最小が最大以上になっています`);
+        else if ((f.min != null && (f.min < f.lim[0] || f.min > f.lim[1])) || (f.max != null && (f.max < f.lim[0] || f.max > f.lim[1]))) out.push(`${n}：基準が「ありえない値」の範囲の外にあります`);
+      }
+    });
+    return out;
+  }
+  function renderPreview() {
+    const L = prevLang, fields = F().draft.fields;
+    $('fmPrevLangs').innerHTML = Object.keys(LANGS).map(k => `<button type="button" class="btn btn-sm ${k === L ? 'btn-dark' : 'btn-outline-dark'}" data-plang="${k}">${esc(LANGS[k].name)}</button>`).join('');
+    $('fmPrevBody').innerHTML = `
+      <div class="fm-prev-badge"><i class="bi bi-eye"></i> プレビュー（押しても記録されません）<span class="sub" lang="${L}">${esc(tr('fPrev', null, L))}</span></div>
+      <div class="block-title"><i class="bi bi-ui-checks-grid"></i> ${esc(F().name)} <small class="text-muted fw-normal">第${(F().published ? F().published.version : 0) + 1}版（予定）</small><span class="sub" lang="${L}">${esc(tr('fTab', null, L))}</span></div>
+      <div class="fm-list" id="fmPrevFields">${formFieldsHtml(fields, prevState, L)}</div>`;
+    const errs = draftErrors();
+    $('fmPrevErr').innerHTML = errs.map(x => `<div><i class="bi bi-exclamation-triangle-fill"></i> ${esc(x)}</div>`).join('');
+    $('fmPrevErr').classList.toggle('d-none', !errs.length);
+    $('fmPublish').disabled = !!errs.length || !draftDirty();
+    $('fmPublish').innerHTML = draftDirty() ? `<i class="bi bi-megaphone-fill"></i> この内容で公開する（第${(F().published ? F().published.version : 0) + 1}版）` : '公開中と同じ内容です';
+  }
+  function openPreview() {
+    Object.keys(prevState).forEach(k => delete prevState[k]);
+    prevLang = LANGS[lang] ? lang : 'vi';
+    renderPreview();
+    $('fmPrevOverlay').classList.remove('d-none');
+  }
+  function publishForm() {
+    if (draftErrors().length || !draftDirty()) return;
+    const f = F(), old = f.published, by = $('confirmer').value.trim() || '管理者';
+    if (old) { f.history = (f.history || []).concat([old]).slice(-20); }
+    f.published = { version: (old ? old.version : 0) + 1, fields: clone(f.draft.fields), at: new Date().toISOString(), by };
+    saveForms();
+    $('fmPrevOverlay').classList.add('d-none');
+    $('fmEditOverlay').classList.add('d-none');
+    renderFormsAdmin();
+    applyFormTab();
+    toast(`第${f.published.version}版を公開しました。作業員の画面に出ます`);
+  }
+
+  /* ---- 管理者：本確認（基準外は改善措置が必須） ---- */
+  let fmConfId = null;
+  function openFormConfirm(id) {
+    const e = formEntries.find(x => x.id === id); if (!e) return;
+    fmConfId = id;
+    $('fcWho').textContent = `${fmtDT(e.time)}　${e.workerId}　${e.formName} 第${e.formVersion}版`;
+    $('fcVals').innerHTML = e.values.map(v => `<div class="fc-v ${v.ok === false ? 'ng' : ''}"><span>${esc(v.ja)}</span><b>${v.v == null ? '—' : v.type === 'check' ? (v.v ? '○' : '✕') : esc(v.v) + esc(v.unit)}</b>${v.rule ? `<small>基準 ${esc(v.rule)}</small>` : ''}</div>`).join('') +
+      (e.note ? `<div class="small mt-1">気づいたこと：${esc(e.note)}</div>` : '');
+    $('fcActWrap').classList.toggle('d-none', !e.alert);
+    $('fcAct').value = '';
+    $('fcErr').classList.add('d-none');
+    $('fmConfOverlay').classList.remove('d-none');
+  }
+  function saveFormConfirm() {
+    const e = formEntries.find(x => x.id === fmConfId); if (!e) return;
+    const by = $('confirmer').value.trim(), act = $('fcAct').value.trim();
+    const err = (m) => { $('fcErr').textContent = m; $('fcErr').classList.remove('d-none'); };
+    if (!by) return err('先に画面上の「確認者」に名前を入れてください');
+    if (e.alert && !act) return err('基準外があります。何をしたか（改善措置）を書いてください');
+    const now = new Date().toISOString();
+    Object.assign(e, { confirmed: true, confirmedBy: by, confirmedAt: now }, e.alert ? { action: { note: act, by, at: now } } : {});
+    saveEntries();
+    $('fmConfOverlay').classList.add('d-none');
+    renderFormsAdmin();
+    toast('本確認しました');
+  }
+
+  /* ---- サンプル・CSV ---- */
+  function addFormSamples() {
+    const P = F().published; if (!P) return;
+    const mk = (wid, min, bad) => {
+      const t = new Date(Date.now() - min * 60000).toISOString();
+      const values = P.fields.map(f => {
+        let v = f.type === 'check' ? true : (f.min != null ? f.min + 2 : f.max != null ? f.max - 4 : 0);
+        if (bad && f.id === bad.id) v = f.type === 'check' ? false : (f.min != null ? f.min - 7 : f.max + 3);
+        return { fieldId: f.id, ja: f.ja, type: f.type, v, unit: f.unit || '', rule: ruleOf(f), ok: fieldOk(f, v) };
+      });
+      return { id: newId(), time: t, formId: 'hyg', formName: F().name, formVersion: P.version, workerId: wid, lang: 'vi', values, note: '', noteLang: null, alert: values.some(x => x.ok === false), confirmed: false, sample: true };
+    };
+    const bad = P.fields.find(f => f.type === 'num') || P.fields[0];
+    formEntries.unshift(mk('TT-0123', 95), mk('ID-0201', 80, bad), mk('MM-0305', 60));
+    formEntries.sort((a, b) => b.time.localeCompare(a.time));
+    saveEntries(); renderFormsAdmin();
+    toast('サンプルを3件入れました（1件は基準外）');
+  }
+  function exportFormCsv() {
+    const from = $('rangeFrom').value, to = $('rangeTo').value;
+    const src = formEntries.filter(e => { const d = ymdOf(e.time); return (!from || d >= from) && (!to || d <= to); });
+    if (!src.length) { toast('この期間の衛生・安全チェックはありません', 'var(--ng)'); return; }
+    const head = ['日時', 'フォーム', '版', '社員ID', '入力した言語', '項目と結果', '基準外', '気づいたこと', '改善措置', '改善措置をした人', '確認', '確認者', '確認日時'];
+    const val = (v) => v.v == null ? '未入力' : v.type === 'check' ? (v.v ? '○' : '×') : `${v.v}${v.unit}`;
+    const rows = src.map(e => [
+      new Date(e.time).toLocaleString('ja-JP'), e.formName, e.formVersion, e.workerId, LANGS[e.lang] ? LANGS[e.lang].ja : '',
+      e.values.map(v => `${v.ja}:${val(v)}${v.rule ? `(基準${v.rule})` : ''}`).join(' / '),
+      e.values.filter(v => v.ok === false).map(v => v.ja).join(' / '), e.note || '',
+      e.action ? e.action.note : '', e.action ? e.action.by : '',
+      e.confirmed ? '確認済' : '未確認', e.confirmedBy || '', e.confirmedAt ? new Date(e.confirmedAt).toLocaleString('ja-JP') : ''
+    ]);
+    const safe = (v) => { const t = String(v ?? ''); return /^[=+\-@\t\r]/.test(t) ? "'" + t : t; };
+    const csv = [head, ...rows].map(r => r.map(v => `"${safe(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' }));
+    a.download = `genba-log_form_hyg_${from || 'all'}_${to || 'all'}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast(`${rows.length}件をCSVに出しました`);
+  }
+
+  /* ---- つなぎこみ ---- */
+  loadForms();
+  if (FORMS_ON) {
+    $('formTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-ftab]'); if (!b) return; store.set(FKEYS.tab, b.dataset.ftab, true); prodSel = null; renderTabs(); });
+    bindFormFields($('formView'), () => F().published ? F().published.fields : [], formState, () => lang, () => { $('fmFields').innerHTML = formFieldsHtml(F().published.fields, formState, lang); });
+    $('formView').addEventListener('input', (e) => { if (e.target.id === 'fmWorker') formWorker = e.target.value; if (e.target.id === 'fmNote') formNote = e.target.value; });
+    $('formView').addEventListener('change', (e) => { if (e.target.id === 'fmWorker') { formWorker = normId(e.target.value); e.target.value = formWorker; } });
+    $('formView').addEventListener('click', (e) => { if (e.target.closest('#fmSend')) sendForm(); });
+    $('fmEditBtn').addEventListener('click', openFormEditor);
+    $('fmSampleBtn').addEventListener('click', addFormSamples);
+    $('fmCsvBtn').addEventListener('click', exportFormCsv);
+    $('fmList').addEventListener('click', (e) => { const b = e.target.closest('[data-fconf]'); if (b) openFormConfirm(b.dataset.fconf); });
+    $('fmFieldList').addEventListener('change', onEditorChange);
+    $('fmFieldList').addEventListener('click', onEditorClick);
+    $('fmAdd').addEventListener('click', addFormField);
+    $('fmNewLabel').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addFormField(); } });
+    $('fmRevert').addEventListener('click', revertDraft);
+    $('fmPreviewBtn').addEventListener('click', openPreview);
+    $('fmEditX').addEventListener('click', () => $('fmEditOverlay').classList.add('d-none'));
+    $('fmPrevX').addEventListener('click', () => $('fmPrevOverlay').classList.add('d-none'));
+    $('fmPrevBack').addEventListener('click', () => $('fmPrevOverlay').classList.add('d-none'));
+    $('fmPublish').addEventListener('click', publishForm);
+    $('fmPrevLangs').addEventListener('click', (e) => { const b = e.target.closest('[data-plang]'); if (b) { prevLang = b.dataset.plang; renderPreview(); } });
+    bindFormFields($('fmPrevBody'), () => F().draft.fields, prevState, () => prevLang, () => { $('fmPrevFields').innerHTML = formFieldsHtml(F().draft.fields, prevState, prevLang); });
+    $('fcX').addEventListener('click', () => $('fmConfOverlay').classList.add('d-none'));
+    $('fcCancel').addEventListener('click', () => $('fmConfOverlay').classList.add('d-none'));
+    $('fcSave').addEventListener('click', saveFormConfirm);
+    // ほかのタブ（作業員のタブレット役）と同期
+    window.addEventListener('storage', (e) => {
+      if (e.key === FKEYS.forms) {
+        try { forms = JSON.parse(e.newValue) || forms; } catch (err) { /* 無視 */ }
+        if (!forms.hyg) loadForms();
+        applyFormTab();
+        renderFormsAdmin();
+      } else if (e.key === FKEYS.entries) {
+        try { formEntries = JSON.parse(e.newValue) || []; } catch (err) { formEntries = []; }
+        renderFormsAdmin();
+      }
+    });
+  }
+
+  /* =========================================================
+     品目と点検項目の編集（管理者）
+     settings.prodCustom[業種] = { products:[{key, ja, t, off}], equip:{ start:[項目], end:[項目] } }
+     ・消した品目・項目は off にして残す（昔の記録の表示・CSVのため）。「戻す」で元に戻せる
+     ・歩留まりの下限は今までどおり settings.yieldMin に入れる
+     ========================================================= */
+  let pcDraft = null, pcTab = 'products';
+  function pcBuild() {
+    const tpl = settings.template, D = prodDef(), c = (settings.prodCustom || {})[tpl] || {};
+    const prods = c.products ? clone(c.products) : Object.entries(PROD_BASE[tpl].products).map(([key, p]) => ({ key, ja: p.ja, t: clone(p.t || {}) }));
+    prods.forEach(p => { p.yMin = yieldMin(tpl, p.key); });
+    const eq = (w) => c.equip && c.equip[w] ? clone(c.equip[w]) : clone((PROD_BASE[tpl].equip || {})[w] || []);
+    pcDraft = { products: prods, cols: c.cols ? clone(c.cols) : clone(PROD_BASE[tpl].cols), start: eq('start'), end: eq('end') };
+  }
+  const pcList = () => pcTab === 'products' ? pcDraft.products : pcDraft[pcTab];
+  // 点検項目の候補に出す衛生の項目（食肉加工に合うものだけ。KY・ヘルメット・フォークリフトなど他業種のものは出さない）
+  const PC_EQ_CHECKS = TEMPLATES.meat.checks.concat(['glove', 'foreign']).filter(id => CHECKS[id]);
+  const PC_LOCK = ['product', 'lot', 'inKg', 'outKg', 'yield'];   // 歩留まり・ロットの仕組みに使う列は消せない
+  const PC_TYPE = { time: '時刻', select: '品目を選ぶ', lot: 'ロットを選ぶ', num: '数字', calc: '自動計算', check: '○✕', worker: '担当（自動）', text: '文字（メモ）' };
+  function pcCandidates() {
+    if (pcTab === 'cols') return PROD_BASE[settings.template].cols.map(c => c.ja);
+    if (pcTab === 'products') return Object.values(PROD_BASE[settings.template].products).map(p => p.ja);
+    const base = ['start', 'end'].flatMap(w => (PROD_BASE[settings.template].equip || {})[w] || []).map(it => it.ja);
+    return [...new Set(base.concat(PC_EQ_CHECKS.map(id => CHECKS[id].ja)))];
+  }
+  function pcNewItem(ja) {
+    const tpl = settings.template, key = 'c_' + newId().slice(-7);
+    if (pcTab === 'cols') return { key, type: 'check', ja, t: {}, req: true };
+    if (pcTab === 'products') {
+      const hit = Object.entries(PROD_BASE[tpl].products).find(([, p]) => normItem(p.ja) === normItem(ja));
+      return hit ? { key: pcDraft.products.some(p => p.key === hit[0]) ? key : hit[0], ja: hit[1].ja, t: clone(hit[1].t), yMin: hit[1].yMin ?? null } : { key, ja, t: {}, yMin: null };
+    }
+    const be = ['start', 'end'].flatMap(w => (PROD_BASE[tpl].equip || {})[w] || []).find(it => normItem(it.ja) === normItem(ja));
+    if (be) return Object.assign(clone(be), { key });
+    const ck = PC_EQ_CHECKS.find(id => normItem(CHECKS[id].ja) === normItem(ja));
+    if (ck) {   // 衛生の項目：リーダーが全員分をまとめて確認する
+      const m = (MEASURES.meat || {})[ck];
+      return Object.assign({ key, type: m ? 'num' : 'check', ja: CHECKS[ck].ja, t: clone(CHECKS[ck].t), leader: true },
+        m ? { unit: m.unit, min: m.min ?? null, max: m.max ?? null, lim: m.lim ? m.lim.slice() : null } : {});
+    }
+    return { key, type: 'check', ja, t: {} };
+  }
+  function pcRuleOf(it) { return ruleOf(it); }
+  function renderPc() {
+    $('pcErr').classList.add('d-none');   // 直したらエラーは消す（保存のときにもう一度確かめる）
+    $('pcTabs').querySelectorAll('[data-pctab]').forEach(b => b.classList.toggle('on', b.dataset.pctab === pcTab));
+    const list = pcList(), act = list.filter(x => !x.off), off = list.filter(x => x.off);
+    const row = (x, i, n) => {
+      const tr7 = x.t && Object.keys(x.t).length ? '<span class="badge text-bg-info">7言語</span>' : '<span class="badge text-bg-light border">日本語のみ</span>';
+      const head = `<div class="fe-top"><span class="fe-n">${i + 1}</span>
+          <input class="form-control form-control-sm" data-pc="ja" value="${esc(x.ja)}" maxlength="40" aria-label="名前">${tr7}
+          <button type="button" class="btn btn-sm btn-light border" data-pc-move="-1" ${i === 0 ? 'disabled' : ''} aria-label="上へ"><i class="bi bi-arrow-up"></i></button>
+          <button type="button" class="btn btn-sm btn-light border" data-pc-move="1" ${i === n - 1 ? 'disabled' : ''} aria-label="下へ"><i class="bi bi-arrow-down"></i></button>
+          ${pcTab === 'cols' && PC_LOCK.includes(x.key) ? '<span class="btn btn-sm btn-light border disabled" title="歩留まり・ロットの仕組みに使うので消せません"><i class="bi bi-lock-fill"></i></span>'
+            : '<button type="button" class="btn btn-sm btn-outline-danger" data-pc-off aria-label="消す"><i class="bi bi-trash"></i></button>'}</div>`;
+      let opts;
+      const numOpts = () => `<label>単位<input class="form-control form-control-sm" data-pc="unit" value="${esc(x.unit || '')}" maxlength="6" placeholder="℃"></label>
+          <label>下限<input class="form-control form-control-sm" type="number" step="any" data-pc="min" value="${x.min ?? ''}" placeholder="なし"></label>
+          <label>上限<input class="form-control form-control-sm" type="number" step="any" data-pc="max" value="${x.max ?? ''}" placeholder="なし"></label>
+          <label>ありえない値（入力を止める）<span class="d-flex gap-1 align-items-center"><input class="form-control form-control-sm" type="number" step="any" data-pc="lim0" value="${x.lim ? x.lim[0] ?? '' : ''}" placeholder="最小">〜<input class="form-control form-control-sm" type="number" step="any" data-pc="lim1" value="${x.lim ? x.lim[1] ?? '' : ''}" placeholder="最大"></span></label>
+          <span class="small text-muted align-self-end">基準：${esc(pcRuleOf(x) || 'なし')}</span>`;
+      if (pcTab === 'cols') {
+        const custom = x.key.startsWith('c_');
+        opts = (custom ? `<select class="form-select form-select-sm" data-pc="type" aria-label="入れ方">
+              <option value="check" ${x.type === 'check' ? 'selected' : ''}>○✕</option><option value="num" ${x.type === 'num' ? 'selected' : ''}>数字（基準つき）</option><option value="text" ${x.type === 'text' ? 'selected' : ''}>文字（メモ）</option></select>`
+            : `<span class="badge text-bg-light border align-self-center">${esc(PC_TYPE[x.type] || x.type)}</span>`) +
+          (['calc', 'worker'].includes(x.type) || PC_LOCK.includes(x.key) ? '' : `<label class="fe-chk"><input type="checkbox" data-pc="req" ${x.req ? 'checked' : ''}> 必須（仮確認の前に全部の行で入れる）</label>`) +
+          (x.key === 'endTime' ? '<span class="small text-muted align-self-center">次の行を追加したとき、前の行に自動で入ります</span>' : '') +
+          (x.type === 'num' ? numOpts() : '');
+      } else if (pcTab === 'products') opts = `<label>歩留まりの下限（％）<input class="form-control form-control-sm" type="number" step="0.1" min="0" max="100" data-pc="yMin" value="${x.yMin ?? ''}" placeholder="なし"></label>`;
+      else opts = `<select class="form-select form-select-sm" data-pc="type" aria-label="入れ方">
+            <option value="check" ${x.type === 'check' ? 'selected' : ''}>○✕</option><option value="num" ${x.type === 'num' ? 'selected' : ''}>数字（基準つき）</option></select>
+          <label class="fe-chk"><input type="checkbox" data-pc="leader" ${x.leader ? 'checked' : ''}> リーダーだけが入れる</label>
+          ${x.type === 'num' ? `<label>単位<input class="form-control form-control-sm" data-pc="unit" value="${esc(x.unit || '')}" maxlength="6" placeholder="℃"></label>
+          <label>下限<input class="form-control form-control-sm" type="number" step="any" data-pc="min" value="${x.min ?? ''}" placeholder="なし"></label>
+          <label>上限<input class="form-control form-control-sm" type="number" step="any" data-pc="max" value="${x.max ?? ''}" placeholder="なし"></label>
+          <label>ありえない値（入力を止める）<span class="d-flex gap-1 align-items-center"><input class="form-control form-control-sm" type="number" step="any" data-pc="lim0" value="${x.lim ? x.lim[0] ?? '' : ''}" placeholder="最小">〜<input class="form-control form-control-sm" type="number" step="any" data-pc="lim1" value="${x.lim ? x.lim[1] ?? '' : ''}" placeholder="最大"></span></label>
+          <span class="small text-muted align-self-end">基準：${esc(pcRuleOf(x) || 'なし')}</span>` : ''}`;
+      return `<div class="fe-row" data-pc-key="${esc(x.key)}">${head}<div class="fe-opts">${opts}</div></div>`;
+    };
+    $('pcList').innerHTML = (act.map((x, i) => row(x, i, act.length)).join('') || '<div class="text-muted small mb-2">項目がありません。</div>') +
+      (off.length ? `<div class="small fw-bold text-muted mt-3 mb-1">消したもの（昔の記録には残っています）</div>` +
+        off.map(x => `<div class="pc-off" data-pc-key="${esc(x.key)}"><s>${esc(x.ja)}</s><button type="button" class="btn btn-sm btn-outline-secondary" data-pc-on>戻す</button></div>`).join('') : '');
+    $('pcCand').innerHTML = pcCandidates().map(j => `<option value="${esc(j)}">`).join('');
+    $('pcNew').placeholder = pcTab === 'cols' ? '列を追加（例：包装の状態）' : pcTab === 'products' ? '品目を追加（例：鶏もも（唐揚げ用））' : '項目を追加（例：手指消毒 → リーダーが全員分を確認）';
+    $('pcHint').textContent = pcTab === 'cols' ? '足した列は、○✕・数字（基準つき）・文字から選べます。品目・ロット・重さ・歩留まりは仕組みに使うので消せません（🔒）。' : pcTab === 'products' ? '候補から選んだ品目には7言語の訳がつきます。自分で書いた品目は日本語だけで表示されます。'
+      : '候補には衛生の項目（手指消毒・体調・服装など）もあります。衛生の項目は「リーダーだけが入れる」になります（リーダーが全員分をまとめて確認）。';
+  }
+  const pcFind = (key) => pcList().find(x => x.key === key);
+  function pcMove(key, d) {   // 消したものを飛ばして、見えている並びの中で動かす
+    const L = pcList(), act = L.filter(x => !x.off), i = act.findIndex(x => x.key === key), j = i + d;
+    if (j < 0 || j >= act.length) return;
+    const a = L.indexOf(act[i]), b = L.indexOf(act[j]); [L[a], L[b]] = [L[b], L[a]];
+  }
+  function onPcChange(e) {
+    const el = e.target.closest('[data-pc]'), row = e.target.closest('[data-pc-key]'); if (!el || !row) return;
+    const x = pcFind(row.dataset.pcKey); if (!x) return;
+    const k = el.dataset.pc;
+    if (k === 'ja') { const v = el.value.trim(); if (v && v !== x.ja) { x.ja = v; x.t = {}; } }   // 名前を変えたら訳は使えない
+    else if (k === 'yMin') { const n = numOrNull(el.value); x.yMin = n != null && n >= 0 && n <= 100 ? Math.round(n * 10) / 10 : null; }
+    else if (k === 'type') { x.type = el.value; if (x.type !== 'num') { delete x.unit; delete x.min; delete x.max; delete x.lim; delete x.rule; } }
+    else if (k === 'leader') x.leader = el.checked;
+    else if (k === 'req') x.req = el.checked;
+    else if (k === 'unit') x.unit = el.value.trim();
+    else if (k === 'min' || k === 'max') x[k] = numOrNull(el.value);
+    else if (k === 'lim0' || k === 'lim1') { const lo = numOrNull(row.querySelector('[data-pc="lim0"]').value), hi = numOrNull(row.querySelector('[data-pc="lim1"]').value); x.lim = lo == null && hi == null ? null : [lo, hi]; }
+    renderPc();
+  }
+  function onPcClick(e) {
+    const tab = e.target.closest('[data-pctab]'); if (tab) { pcTab = tab.dataset.pctab; renderPc(); return; }
+    const row = e.target.closest('[data-pc-key]'); if (!row) return;
+    const x = pcFind(row.dataset.pcKey); if (!x) return;
+    const mv = e.target.closest('[data-pc-move]');
+    if (mv) pcMove(x.key, Number(mv.dataset.pcMove));
+    else if (e.target.closest('[data-pc-off]')) x.off = true;
+    else if (e.target.closest('[data-pc-on]')) delete x.off;
+    else return;
+    renderPc();
+  }
+  function pcAdd() {
+    const inp = $('pcNew'), ja = inp.value.trim(); if (!ja) { inp.focus(); return; }
+    const L = pcList(), same = L.find(x => normItem(x.ja) === normItem(ja));
+    if (same && !same.off) { toast(`「${ja}」はもうあります`, 'var(--ng)'); return; }
+    if (same && same.off) { delete same.off; inp.value = ''; renderPc(); toast(`「${same.ja}」を戻しました`); return; }
+    const x = pcNewItem(ja); L.push(x); inp.value = ''; renderPc();
+    toast(`「${x.ja}」を追加しました${x.t && Object.keys(x.t).length ? '（7言語の訳あり）' : '（日本語のみ）'}`);
+  }
+  function pcErrors() {
+    const out = [], names = { products: '品目', cols: '表の列', start: '始業点検', end: '終業点検' };
+    if (!pcDraft.products.some(p => !p.off)) out.push('品目が1つもありません');
+    ['products', 'cols', 'start', 'end'].forEach(g => pcDraft[g].filter(x => !x.off).forEach((x, i) => {
+      const n = `${names[g]} ${i + 1}番目「${x.ja}」`;
+      if (!x.ja.trim()) out.push(`${names[g]} ${i + 1}番目：名前がありません`);
+      if (g === 'products' || x.type !== 'num') return;
+      if (x.min != null && x.max != null && x.min > x.max) out.push(`${n}：下限が上限より大きくなっています`);
+      if (x.lim && (x.lim[0] == null || x.lim[1] == null)) out.push(`${n}：ありえない値は、最小と最大の両方を入れてください`);
+      else if (x.lim && x.lim[0] >= x.lim[1]) out.push(`${n}：ありえない値の最小が最大以上になっています`);
+    }));
+    return out;
+  }
+  function openPc() { pcBuild(); pcTab = 'products'; renderPc(); $('pcErr').classList.add('d-none'); $('pcOverlay').classList.remove('d-none'); }
+  function savePc() {
+    const errs = pcErrors();
+    if (errs.length) { $('pcErr').innerHTML = errs.map(x => `<div><i class="bi bi-exclamation-triangle-fill"></i> ${esc(x)}</div>`).join(''); $('pcErr').classList.remove('d-none'); return; }
+    const tpl = settings.template;
+    const fixEq = (L) => L.map(x => { const y = clone(x); if (y.type === 'num') y.rule = ruleOf(y); return y; });
+    settings.prodCustom = Object.assign({}, settings.prodCustom, { [tpl]: {
+      products: pcDraft.products.map(p => Object.assign({ key: p.key, ja: p.ja, t: p.t || {} }, p.off ? { off: true } : {})),
+      cols: fixEq(pcDraft.cols), equip: { start: fixEq(pcDraft.start), end: fixEq(pcDraft.end) } } });
+    const ym = {}; pcDraft.products.forEach(p => { ym[p.key] = p.yMin ?? null; });
+    settings.yieldMin = Object.assign({}, settings.yieldMin, { [tpl]: ym });
+    saveSettingsData();
+    applyProdCustom();
+    prodSel = null; prodBuf = '';   // 列が動いたので、選んでいたマスは外す
+    $('pcOverlay').classList.add('d-none');
+    renderTabs(); renderAdmin(); renderLaneSettings();
+    toast('品目と点検項目を保存しました。作業員の画面に出ます');
+  }
+  function resetPc() {   // 最初の内容（サンプル）に戻す。保存を押すまでは確定しない
+    const tpl = settings.template;
+    const old = pcDraft;
+    pcDraft = { products: Object.entries(PROD_BASE[tpl].products).map(([key, p]) => ({ key, ja: p.ja, t: clone(p.t || {}), yMin: p.yMin ?? null })),
+      cols: clone(PROD_BASE[tpl].cols), start: clone((PROD_BASE[tpl].equip || {}).start || []), end: clone((PROD_BASE[tpl].equip || {}).end || []) };
+    // 自分で足したものは「消したもの」に残す（昔の記録のため）
+    ['products', 'cols', 'start', 'end'].forEach(g => old[g].forEach(x => { if (!pcDraft[g].some(y => y.key === x.key)) pcDraft[g].push(Object.assign(x, { off: true })); }));
+    renderPc();
+    toast('最初の内容に戻しました（「保存する」で確定）');
+  }
+  $('pcTabs').addEventListener('click', onPcClick);
+  $('pcList').addEventListener('click', onPcClick);
+  $('pcList').addEventListener('change', onPcChange);
+  $('pcAdd').addEventListener('click', pcAdd);
+  $('pcNew').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); pcAdd(); } });
+  $('pcSave').addEventListener('click', savePc);
+  $('pcReset').addEventListener('click', resetPc);
+  $('pcX').addEventListener('click', () => $('pcOverlay').classList.add('d-none'));
+  document.addEventListener('click', (e) => { if (e.target.closest('#pcOpen')) openPc(); });
+
+  /* =========================================================
+     社員証QRのカメラ読み取り（今の担当に自動で入れる）
+     ・Chrome などにある BarcodeDetector を使い、なければ jsQR（CDN）で読む
+     ・ダイアログを閉じたら、どの閉じ方でもカメラを止める（電池を減らさない）
+     ========================================================= */
+  const QR_T = {
+    scanBtn:  { vi: 'Quét thẻ nhân viên (QR)', id: 'Pindai kartu karyawan (QR)', my: 'ဝန်ထမ်းကတ် စကင်ဖတ်ရန် (QR)', km: 'ស្កេនកាតបុគ្គលិក (QR)', en: 'Scan staff ID card (QR)', ko: '사원증 스캔 (QR)', zh: '扫描员工证（QR）' },
+    scanHint: { vi: 'Đưa mã QR vào khung', id: 'Arahkan kode QR ke dalam bingkai', my: 'QR ကုဒ်ကို ဘောင်အတွင်း ထားပါ', km: 'ដាក់កូដ QR ក្នុងស៊ុម', en: 'Put the QR code inside the frame', ko: 'QR 코드를 틀 안에 맞추세요', zh: '请把二维码放进框内' },
+    scanOk:   { vi: 'Đã đọc mã nhân viên', id: 'ID karyawan terbaca', my: 'ဝန်ထမ်း ID ဖတ်ပြီးပါပြီ', km: 'បានអានលេខសម្គាល់បុគ្គលិក', en: 'Staff ID read', ko: '사원 ID를 읽었습니다', zh: '已读取员工编号' },
+    camErr:   { vi: 'Không dùng được camera. Hãy nhập mã bằng tay.', id: 'Kamera tidak bisa dipakai. Ketik ID secara manual.', my: 'ကင်မရာ သုံး၍ မရပါ။ ID ကို လက်ဖြင့် ရိုက်ထည့်ပါ။', km: 'មិនអាចប្រើកាមេរ៉ាបានទេ។ សូមវាយលេខសម្គាល់ដោយដៃ។', en: 'Camera not available. Type your ID instead.', ko: '카메라를 사용할 수 없습니다. ID를 직접 입력하세요.', zh: '无法使用摄像头。请手动输入编号。' },
+    help:     { vi: 'Cách dùng・Mục lục', id: 'Cara pakai・Daftar isi', my: 'အသုံးပြုနည်း・မာတိကာ', km: 'របៀបប្រើ・មាតិកា', en: 'How to use / Contents', ko: '사용법・목차', zh: '使用方法・目录' },
+    flow:     { vi: 'Các bước làm việc hôm nay', id: 'Alur kerja hari ini', my: 'ယနေ့ အလုပ်အဆင့်များ', km: 'លំដាប់ការងារថ្ងៃនេះ', en: "Today's workflow", ko: '오늘의 작업 순서', zh: '今天的工作流程' },
+    g1:       { vi: 'Quét thẻ nhân viên (hoặc nhập mã)', id: 'Pindai kartu karyawan (atau ketik ID)', my: 'ဝန်ထမ်းကတ် စကင်ဖတ်ပါ (သို့မဟုတ် ID ရိုက်ပါ)', km: 'ស្កេនកាតបុគ្គលិក (ឬវាយលេខសម្គាល់)', en: 'Scan your staff ID card (or type your ID)', ko: '사원증 스캔 (또는 ID 입력)', zh: '扫描员工证（或输入编号）' },
+    g2:       { vi: 'Kiểm tra đầu ca (buổi sáng)', id: 'Cek awal kerja (pagi)', my: 'အလုပ်မစမီ စစ်ဆေးခြင်း (မနက်)', km: 'ពិនិត្យដើមវេន (ពេលព្រឹក)', en: 'Start-of-shift check (morning)', ko: '시업 점검 (아침)', zh: '开工点检（早上）' },
+    g3:       { vi: 'Đăng ký lô (trưởng dây chuyền) & ghi chép sản xuất', id: 'Daftar lot (ketua jalur) & isi catatan produksi', my: 'လော့ မှတ်ပုံတင် (လိုင်းခေါင်းဆောင်) နှင့် ထုတ်လုပ်မှု မှတ်တမ်း ဖြည့်ခြင်း', km: 'ចុះឈ្មោះឡូត៍ (ប្រធានខ្សែ) និងកត់ត្រាផលិតកម្ម', en: 'Register lots (leader) & enter production records', ko: '로트 등록 (라인 리더) & 제조 기록 입력', zh: '登记批号（组长）＆填写生产记录' },
+    g4:       { vi: 'Kiểm tra cuối ca & trưởng dây chuyền xác nhận tạm', id: 'Cek akhir kerja & konfirmasi sementara ketua jalur', my: 'အလုပ်ပြီး စစ်ဆေးခြင်း နှင့် လိုင်းခေါင်းဆောင်၏ ယာယီအတည်ပြုခြင်း', km: 'ពិនិត្យចុងវេន និងការបញ្ជាក់បណ្តោះអាសន្នរបស់ប្រធានខ្សែ', en: "End-of-shift check & leader's provisional check", ko: '종업 점검 & 라인 리더 임시 확인', zh: '收工点检＆组长临时确认' },
+    laneQ:    { vi: 'Dây chuyền của máy tính bảng này', id: 'Jalur untuk tablet ini', my: 'ဤတက်ဘလက်၏ လိုင်း', km: 'ខ្សែសម្រាប់ថេប្លេតនេះ', en: 'Line for this tablet', ko: '이 태블릿의 라인', zh: '本平板的产线' },
+    startBtn: { vi: 'Lưu và bắt đầu ghi chép', id: 'Simpan dan mulai mencatat', my: 'သိမ်းပြီး မှတ်တမ်း စတင်ပါ', km: 'រក្សាទុក ហើយចាប់ផ្តើមកត់ត្រា', en: 'Save and start recording', ko: '저장하고 기록 시작', zh: '保存并开始记录' }
+  };
+  Object.keys(QR_T).forEach(key => Object.keys(QR_T[key]).forEach(k => { if (LANGS[k]) LANGS[k][key] = QR_T[key][k]; }));
+
+  let scanStream = null, scanTimer = 0, scanDetector = null, scanBusy = false;
+  const scanMsg = (ja, key, bad) => { $('scanMsg').innerHTML = `${bad ? '<i class="bi bi-exclamation-triangle-fill"></i> ' : ''}${esc(ja)}<span class="sub" lang="${lang}">${esc(tr(key))}</span>`; $('scanMsg').classList.toggle('text-danger', !!bad); };
+  function stopScan() {
+    clearInterval(scanTimer); scanTimer = 0; scanBusy = false;
+    if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
+    const v = $('scanVideo'); if (v) { v.pause(); v.srcObject = null; }
+    $('scanBox').classList.remove('on');
+  }
+  async function openScan() {
+    $('scanTest').classList.add('d-none');
+    $('scanOverlay').classList.remove('d-none');
+    scanMsg('社員証のQRコードを枠に入れてください', 'scanHint');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { scanMsg('このブラウザではカメラを使えません。社員IDを手で入れてください（https のページで開くと使えることがあります）', 'camErr', true); return; }
+    try {
+      const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      if ($('scanOverlay').classList.contains('d-none')) { st.getTracks().forEach(t => t.stop()); return; }   // 待っている間に閉じた
+      scanStream = st;
+    } catch (e) {
+      scanMsg('カメラを使えませんでした（許可されていない・カメラがない）。社員IDを手で入れてください', 'camErr', true); return;
+    }
+    const v = $('scanVideo');
+    v.srcObject = scanStream; v.setAttribute('playsinline', ''); v.muted = true;
+    try { await v.play(); } catch (e) { /* 自動再生の制限：映像が出たら読む */ }
+    $('scanBox').classList.add('on');
+    scanDetector = null;
+    if ('BarcodeDetector' in window) { try { scanDetector = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { scanDetector = null; } }
+    if (!scanDetector && !window.jsQR) { scanMsg('QRを読む部品を読み込めませんでした（ネットにつながっているか確認）。社員IDを手で入れてください', 'camErr', true); stopScan(); return; }
+    scanTimer = setInterval(scanTick, 200);
+  }
+  async function scanTick() {
+    const v = $('scanVideo');
+    if (scanBusy || !scanStream || v.readyState < 2 || !v.videoWidth) return;
+    scanBusy = true;
+    try {
+      let text = null;
+      if (scanDetector) {
+        const codes = await scanDetector.detect(v);
+        text = codes && codes[0] ? codes[0].rawValue : null;
+      } else {
+        const s = Math.min(1, 640 / v.videoWidth), w = Math.round(v.videoWidth * s), h = Math.round(v.videoHeight * s);
+        const c = $('scanCanvas'); c.width = w; c.height = h;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(v, 0, 0, w, h);
+        const r = window.jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
+        text = r ? r.data : null;
+      }
+      if (text != null && scanStream) onScanned(text);
+    } catch (e) { /* 次のコマで読み直す */ }
+    scanBusy = false;
+  }
+  // 社員証のQRの中身＝社員ID（例：TT-0123）。大文字にして空白を取る
+  function onScanned(text) {
+    const id = normId(text);
+    if (!/^[A-Z0-9][A-Z0-9-]{1,19}$/.test(id)) { scanMsg(`社員IDのQRではないようです（${String(text).slice(0, 30)}）`, 'scanHint', true); return; }
+    $('prodWorker').value = id;
+    $('prodWorker').dispatchEvent(new Event('change'));   // 今までの入力と同じ処理（最後の担当として覚える）
+    $('scanOverlay').classList.add('d-none');   // カメラは閉じたときに止まる
+    if (typeof renderSheet === 'function' && !$('prodView').classList.contains('d-none')) renderSheet();
+    const lead = isLeader(id, myLane());
+    toast(`社員ID ${id} を読み取りました${lead ? '（リーダー）' : ''}`, null, tr('scanOk'));
+  }
+  // 発表・テスト用：リーダーと作業員の社員証QRを画面に出す（スマホで撮れば、それを読み取れる）
+  function showTestQr() {
+    const ids = [...new Set(lanesOf().flatMap(l => leadersOf(l)).concat(['MM-0310']))].slice(0, 6);
+    $('scanTest').innerHTML = window.qrcode ? ids.map(id => {
+      const q = qrcode(0, 'M'); q.addData(id); q.make();
+      const lane = lanesOf().find(l => leadersOf(l).includes(id));
+      return `<div class="scan-card">${q.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}<b>${esc(id)}</b><small>${lane ? esc(lane) + 'のリーダー' : '作業員'}</small></div>`;
+    }).join('') : '<div class="small text-muted">QRを作れませんでした（ネットにつながっているか確認してください）</div>';
+    $('scanTest').classList.toggle('d-none');
+  }
+
+  /* =========================================================
+     はじめの案内・初期設定（目次）：初めて開いたときだけ自動で出す。ヘッダーの「？」でいつでも開ける
+     ========================================================= */
+  const SETUP_KEY = 'genbaLog.setupDone.v1';
+  function renderSetup() {
+    const L = lang;
+    $('suLangs').innerHTML = Object.keys(LANGS).map(k => `<button type="button" class="btn btn-sm ${k === L ? 'btn-dark' : 'btn-outline-dark'}" data-su-lang="${k}">${esc(LANGS[k].name)}</button>`).join('');
+    $('suLaneL').innerHTML = `このタブレットのレーン<span class="sub" lang="${L}">${esc(tr('laneQ'))}</span>`;
+    $('suLanes').innerHTML = lanesOf().map(l => `<button type="button" class="su-lane ${l === myLane() ? 'on' : ''}" data-su-lane="${esc(l)}"><i class="bi bi-diagram-3"></i> ${esc(l)}<small>リーダー：${esc(leadersOf(l).join('、') || '未設定')}</small></button>`).join('');
+    $('suFlowL').innerHTML = `今日の作業の流れ<span class="sub" lang="${L}">${esc(tr('flow'))}</span>`;
+    const steps = [['bi-qr-code-scan', '社員証QRスキャン（またはID入力）', 'g1'], ['bi-sunrise', '始業点検（朝一チェック）', 'g2'],
+      ['bi-box-seam', '原料ロット登録（リーダー）＆ 製造記録の入力', 'g3'], ['bi-moon-stars', '終業点検 ＆ リーダー仮確認', 'g4']];
+    $('suFlow').innerHTML = steps.map(([ic, ja, k], i) => `<li><span class="su-n">${i + 1}</span><i class="bi ${ic}"></i><span>${esc(ja)}<span class="sub" lang="${L}">${esc(tr(k))}</span></span></li>`).join('');
+    $('suStart').innerHTML = `<i class="bi bi-play-fill"></i> 設定を保存して記録を始める<span class="sub d-block" lang="${L}">${esc(tr('startBtn'))}</span>`;
+  }
+  function openSetup() { renderSetup(); $('setupOverlay').classList.remove('d-none'); }
+  function finishSetup() {
+    store.set(SETUP_KEY, 'true');
+    $('setupOverlay').classList.add('d-none');
+    renderTabs();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  $('scanBtn').addEventListener('click', openScan);
+  $('scanX').addEventListener('click', () => $('scanOverlay').classList.add('d-none'));
+  $('scanClose').addEventListener('click', () => $('scanOverlay').classList.add('d-none'));
+  $('scanTestBtn').addEventListener('click', showTestQr);
+  // ×・背景・Esc・読み取り完了のどれで閉じても、カメラを止める
+  new MutationObserver(() => { if ($('scanOverlay').classList.contains('d-none')) stopScan(); }).observe($('scanOverlay'), { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('pagehide', stopScan);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && scanStream) $('scanOverlay').classList.add('d-none'); });
+  $('helpBtn').addEventListener('click', openSetup);
+  $('suX').addEventListener('click', finishSetup);
+  $('suStart').addEventListener('click', finishSetup);
+  $('suLangs').addEventListener('click', (e) => { const b = e.target.closest('[data-su-lang]'); if (b) { applyLang(b.dataset.suLang); renderSetup(); } });
+  $('suLanes').addEventListener('click', (e) => { const b = e.target.closest('[data-su-lane]'); if (b) { store.set(KEYS.lane, b.dataset.suLane); prodSel = null; renderSetup(); renderTabs(); } });
+  // 背景・Esc で閉じても「済み」にする（次から毎回出ないように）
+  new MutationObserver(() => { if ($('setupOverlay').classList.contains('d-none') && !store.get(SETUP_KEY)) store.set(SETUP_KEY, 'true'); }).observe($('setupOverlay'), { attributes: true, attributeFilter: ['class'] });
 
   /* =========================================================
      起動
@@ -4208,6 +5218,7 @@
   tickClock();
   setInterval(tickClock, 15000);
   if (location.hash === '#admin') openAdmin();
+  else if (!store.get(SETUP_KEY) && prodDef()) openSetup();   // 初めて開いたときだけ、はじめの案内を出す
 })();
 </script>
 </body>
