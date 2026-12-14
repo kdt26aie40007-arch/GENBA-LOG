@@ -846,6 +846,23 @@
       </div>
     </div>
 
+    <!-- 作業員（生徒）ごとの記録 -->
+    <div class="col-lg-8 order-lg-2" id="peoplePanelCol">
+      <div class="panel">
+        <div class="panel-head">
+          <span><i class="bi bi-people-fill"></i> 作業員ごとの記録 <small class="fw-normal text-muted">上の「期間」で数えます</small></span>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="peopleCsv"><i class="bi bi-download"></i> CSV</button>
+        </div>
+        <div class="panel-body">
+          <div class="table-responsive record-scroll"><table class="table record-table mb-0">
+            <thead><tr><th>社員ID</th><th>記録した行</th><th>日数</th><th>設備点検</th><th>基準外</th><th>訂正</th><th>最後の日</th></tr></thead>
+            <tbody id="peopleBody"></tbody>
+          </table></div>
+          <div class="text-center text-muted py-3 d-none" id="peopleEmpty">この期間の記録はありません。</div>
+        </div>
+      </div>
+    </div>
+
     <!-- カスタムフォーム（衛生・安全チェック） -->
     <div class="col-lg-8 order-lg-2 form-only" id="formPanelCol">
       <div class="panel">
@@ -921,6 +938,9 @@
         <div class="panel-head"><span><i class="bi bi-gear-fill"></i> 現場の設定</span></div>
         <div class="panel-body">
           <button type="button" class="btn wiz-open w-100 mb-3 hyg-only" id="wizOpen"><i class="bi bi-stars"></i> かんたん初期設定<small>3ステップ・紙のチェック表から</small></button>
+          <label class="form-label fw-bold" for="setMode">使う場所</label>
+          <select id="setMode" class="form-select mb-1"><option value="factory">工場（製造の現場）</option><option value="school">学校（実習の記録）</option></select>
+          <div class="small text-muted mb-2">学校にすると、言葉が「学籍番号・班長・班・生徒」になり、ヘッダーは校舎の絵になります。歩留まりやロットの列も消せるようになります。</div>
           <label class="form-label fw-bold" for="setCompany">会社名</label>
           <input id="setCompany" class="form-control mb-2" placeholder="例：〇〇食品株式会社">
           <label class="form-label fw-bold" for="setLine">ライン・作業場</label>
@@ -1609,7 +1629,7 @@
   };
 
 
-  const artHtml = (t) => ART[t]();
+  const artHtml = (t) => isSchool() ? SCHOOL_ART() : ART[t]();
   // 前の版の「帯の写真」が残っていたら消す（写真の機能はやめた。保存容量の節約）
   try { Object.keys(localStorage).filter(k => k.startsWith('genbaLog.headerPhoto.')).forEach(k => localStorage.removeItem(k)); } catch (e) { /* 無視 */ }
   const SAMPLE_NAMES =['TT-0123 Nguyen', 'TT-0145 Tran', 'ID-0201 Siti', 'MM-0310 Aung', 'KH-0412 Sokha', 'JP-0012 佐藤'];
@@ -1943,6 +1963,7 @@
     if (!TEMPLATES[settings.template]) settings.template = 'meat';
     ensureStations();
     applyProdCustom();
+    applyModeLangs();
     const l = store.get(KEYS.lang);
     if (LANGS[l]) lang = l;
   }
@@ -2086,11 +2107,11 @@
      ========================================================= */
   function renderHeader() {
     const T = tpl();
-    $('appHeader').style.setProperty('--hdr-rgb', HDR_RGB[settings.template]);
+    $('appHeader').style.setProperty('--hdr-rgb', isSchool() ? '30,64,120' : HDR_RGB[settings.template]);
     $('hdrArt').innerHTML = artHtml(settings.template);
     $('companyName').textContent = settings.company || '（会社名未設定）';
     $('lineName').textContent = settings.line;
-    $('tplChip').textContent = T.name;
+    $('tplChip').textContent = isSchool() ? '学校の実習' : T.name;
   }
   function tickClock() {
     const d = new Date();
@@ -2511,6 +2532,7 @@
      管理者画面
      ========================================================= */
   function renderAdmin() {
+    if (typeof renderPeople === 'function') renderPeople();   // 作業員（生徒）ごとの記録
     const today = records.filter(r => isToday(r.time));
     const withReport = today.filter(r => r.report);
     $('statTotal').textContent = today.length;
@@ -2859,6 +2881,7 @@
   }
 
   function renderSettingsForm() {
+    $('setMode').value = isSchool() ? 'school' : 'factory';
     $('setCompany').value = settings.company;
     $('setLine').value = settings.line;
     renderLaneSettings();
@@ -2885,6 +2908,8 @@
       `<button type="button" class="btn btn-outline-dark w-100 mt-3 fw-bold" id="pcOpen" style="min-height:48px"><i class="bi bi-list-check"></i> 品目・表の列・点検項目を編集<small class="d-block fw-normal">品目と歩留まりの下限、製造記録の表の列、始業・終業点検の項目</small></button>`;
   }
   function saveSettings() {
+    const modeBefore = isSchool() ? 'school' : 'factory', modeAfter = $('setMode').value;
+    settings.mode = modeAfter;
     settings.company = $('setCompany').value.trim();
     settings.line = $('setLine').value.trim();
     if (prodDef() && editingTemplate === settings.template) {
@@ -2902,6 +2927,7 @@
     applyTemplate();
     renderAdmin();
     renderLaneSettings();
+    if (modeBefore !== modeAfter) { toast(modeAfter === 'school' ? '学校モードにしました。画面を読み込み直します' : '工場モードにしました。画面を読み込み直します'); setTimeout(() => location.reload(), 900); return; }
     toast('設定を保存しました');
   }
 
@@ -3260,6 +3286,7 @@
     const P = ((PROD[tpl] || {}).products || {})[prod]; return P && P.yMin != null ? P.yMin : null; };
   // 歩留まりの異常：over＝100％超え（入れ間違い・はかり間違いの疑い） / low＝下限より低い（取りこぼしなど）
   function yieldDev(tpl, r) {
+    if (!((PROD[tpl] || {}).cols || []).some(c => c.type === 'calc')) return null;   // 歩留まりの列を消した
     const y = rowYield(r); if (y == null) return null;
     if (y > 100) return { kind: 'over', y };
     const min = yieldMin(tpl, r.product);
@@ -3306,6 +3333,7 @@
     return r && c ? { c, val: r[c.key], label: `${prodSel.row + 1}行目` } : null;
   }
   function lotHtml(sh, editable) {
+    if (!PROD[sh.template].cols.some(c => c.type === 'lot')) return '';   // ロットの列を消した（学校など）
     const L = lang, lots = sh.lots || [];
     return `<div class="lot-block"><div class="eq-title"><i class="bi bi-upc-scan"></i> 今日の原料ロット<span class="sub" lang="${L}">${esc(tr('lotsTitle'))}</span>
       <small class="text-muted fw-normal">リーダーが登録 → 各行で選ぶ</small></div>
@@ -3730,6 +3758,7 @@
   }
   const SH_STATUS = { draft: '記入中', self: '仮確認済み・本確認待ち', final: '本確認済み' };
   function renderSheetsAdmin() {
+    if (typeof renderPeople === 'function') setTimeout(renderPeople);   // 期間の初期値が入ってから数える
     if (!$('sheetList')) return;
     if (openSheetId && !$('sheetOverlay').classList.contains('d-none')) renderSheetCalls();
     renderSkills();
@@ -4915,6 +4944,7 @@
   // 点検項目の候補に出す衛生の項目（食肉加工に合うものだけ。KY・ヘルメット・フォークリフトなど他業種のものは出さない）
   const PC_EQ_CHECKS = TEMPLATES.meat.checks.concat(['glove', 'foreign']).filter(id => CHECKS[id]);
   const PC_LOCK = ['product', 'lot', 'inKg', 'outKg', 'yield'];   // 歩留まり・ロットの仕組みに使う列は消せない
+  const pcLocked = (key) => !isSchool() && PC_LOCK.includes(key);   // 学校モードでは全部の列を消せる
   const PC_TYPE = { time: '時刻', select: '品目を選ぶ', lot: 'ロットを選ぶ', num: '数字', calc: '自動計算', check: '○✕', worker: '担当（自動）', text: '文字（メモ）' };
   function pcCandidates() {
     if (pcTab === 'cols') return PROD_BASE[settings.template].cols.map(c => c.ja);
@@ -4950,7 +4980,7 @@
           <input class="form-control form-control-sm" data-pc="ja" value="${esc(x.ja)}" maxlength="40" aria-label="名前">${tr7}
           <button type="button" class="btn btn-sm btn-light border" data-pc-move="-1" ${i === 0 ? 'disabled' : ''} aria-label="上へ"><i class="bi bi-arrow-up"></i></button>
           <button type="button" class="btn btn-sm btn-light border" data-pc-move="1" ${i === n - 1 ? 'disabled' : ''} aria-label="下へ"><i class="bi bi-arrow-down"></i></button>
-          ${pcTab === 'cols' && PC_LOCK.includes(x.key) ? '<span class="btn btn-sm btn-light border disabled" title="歩留まり・ロットの仕組みに使うので消せません"><i class="bi bi-lock-fill"></i></span>'
+          ${pcTab === 'cols' && pcLocked(x.key) ? '<span class="btn btn-sm btn-light border disabled" title="歩留まり・ロットの仕組みに使うので消せません"><i class="bi bi-lock-fill"></i></span>'
             : '<button type="button" class="btn btn-sm btn-outline-danger" data-pc-off aria-label="消す"><i class="bi bi-trash"></i></button>'}</div>`;
       let opts;
       const numOpts = () => `<label>単位<input class="form-control form-control-sm" data-pc="unit" value="${esc(x.unit || '')}" maxlength="6" placeholder="℃"></label>
@@ -4963,7 +4993,7 @@
         opts = (custom ? `<select class="form-select form-select-sm" data-pc="type" aria-label="入れ方">
               <option value="check" ${x.type === 'check' ? 'selected' : ''}>○✕</option><option value="num" ${x.type === 'num' ? 'selected' : ''}>数字（基準つき）</option><option value="text" ${x.type === 'text' ? 'selected' : ''}>文字（メモ）</option></select>`
             : `<span class="badge text-bg-light border align-self-center">${esc(PC_TYPE[x.type] || x.type)}</span>`) +
-          (['calc', 'worker'].includes(x.type) || PC_LOCK.includes(x.key) ? '' : `<label class="fe-chk"><input type="checkbox" data-pc="req" ${x.req ? 'checked' : ''}> 必須（仮確認の前に全部の行で入れる）</label>`) +
+          (['calc', 'worker'].includes(x.type) || pcLocked(x.key) ? '' : `<label class="fe-chk"><input type="checkbox" data-pc="req" ${x.req ? 'checked' : ''}> 必須（仮確認の前に全部の行で入れる）</label>`) +
           (x.key === 'endTime' ? '<span class="small text-muted align-self-center">次の行を追加したとき、前の行に自動で入ります</span>' : '') +
           (x.type === 'num' ? numOpts() : '');
       } else if (pcTab === 'products') opts = `<label>歩留まりの下限（％）<input class="form-control form-control-sm" type="number" step="0.1" min="0" max="100" data-pc="yMin" value="${x.yMin ?? ''}" placeholder="なし"></label>`;
@@ -4982,7 +5012,7 @@
         off.map(x => `<div class="pc-off" data-pc-key="${esc(x.key)}"><s>${esc(x.ja)}</s><button type="button" class="btn btn-sm btn-outline-secondary" data-pc-on>戻す</button></div>`).join('') : '');
     $('pcCand').innerHTML = pcCandidates().map(j => `<option value="${esc(j)}">`).join('');
     $('pcNew').placeholder = pcTab === 'cols' ? '列を追加（例：包装の状態）' : pcTab === 'products' ? '品目を追加（例：鶏もも（唐揚げ用））' : '項目を追加（例：手指消毒 → リーダーが全員分を確認）';
-    $('pcHint').textContent = pcTab === 'cols' ? '足した列は、○✕・数字（基準つき）・文字から選べます。品目・ロット・重さ・歩留まりは仕組みに使うので消せません（🔒）。' : pcTab === 'products' ? '候補から選んだ品目には7言語の訳がつきます。自分で書いた品目は日本語だけで表示されます。'
+    $('pcHint').textContent = pcTab === 'cols' ? (isSchool() ? '足した列は、○✕・数字（基準つき）・文字から選べます。学校モードでは、歩留まり・ロット・重さの列も消せます（重さを量らない実習のとき）。' : '足した列は、○✕・数字（基準つき）・文字から選べます。品目・ロット・重さ・歩留まりは仕組みに使うので消せません（🔒）。学校モードでは消せます。') : pcTab === 'products' ? '候補から選んだ品目には7言語の訳がつきます。自分で書いた品目は日本語だけで表示されます。'
       : '候補には衛生の項目（手指消毒・体調・服装など）もあります。衛生の項目は「リーダーだけが入れる」になります（リーダーが全員分をまとめて確認）。';
   }
   const pcFind = (key) => pcList().find(x => x.key === key);
@@ -5027,6 +5057,7 @@
   function pcErrors() {
     const out = [], names = { products: '品目', cols: '表の列', start: '始業点検', end: '終業点検' };
     if (!pcDraft.products.some(p => !p.off)) out.push('品目が1つもありません');
+    if (!pcDraft.cols.some(c => !c.off)) out.push('表の列が1つもありません');
     ['products', 'cols', 'start', 'end'].forEach(g => pcDraft[g].filter(x => !x.off).forEach((x, i) => {
       const n = `${names[g]} ${i + 1}番目「${x.ja}」`;
       if (!x.ja.trim()) out.push(`${names[g]} ${i + 1}番目：名前がありません`);
@@ -5208,6 +5239,93 @@
   new MutationObserver(() => { if ($('setupOverlay').classList.contains('d-none') && !store.get(SETUP_KEY)) store.set(SETUP_KEY, 'true'); }).observe($('setupOverlay'), { attributes: true, attributeFilter: ['class'] });
 
   /* =========================================================
+     学校モード（実習の記録）：settings.mode === 'school'
+     ・画面の言葉を学校の言い方に変える（社員ID→学籍番号、リーダー→班長、レーン→班 など）
+     ・ヘッダーは動物のいない絵にする
+     ・歩留まり・ロットなどの列も消せる（重さを量らない実習もあるため）
+     ========================================================= */
+  const isSchool = () => typeof settings !== 'undefined' && settings.mode === 'school';
+  const SCHOOL_TERMS = [['社員証', '学生証'], ['社員ID', '学籍番号'], ['レーンのリーダー', '班長'], ['リーダー', '班長'], ['レーン', '班'], ['作業員', '生徒'], ['事務所', '職員室'], ['会社名', '学校名'], ['現場画面', '生徒の画面']];
+  const SCHOOL_RE = /社員|リーダー|レーン|作業員|事務所|会社名|現場画面/;
+  const schoolText = (t) => SCHOOL_TERMS.reduce((s, [a, b]) => s.split(a).join(b), t);
+  function schoolize(root) {
+    if (!isSchool() || !root) return;
+    if (root.nodeType === 3) { if (SCHOOL_RE.test(root.nodeValue) && !(root.parentNode && root.parentNode.closest && root.parentNode.closest('textarea,script,style'))) root.nodeValue = schoolText(root.nodeValue); return; }
+    if (root.nodeType !== 1 || root.closest('textarea,script,style')) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode());) if (SCHOOL_RE.test(n.nodeValue) && !n.parentNode.closest('textarea,script,style')) n.nodeValue = schoolText(n.nodeValue);
+    const els = [root, ...root.querySelectorAll('[placeholder],[aria-label],[title]')];
+    els.forEach(el => ['placeholder', 'aria-label', 'title'].forEach(a => { const v = el.getAttribute && el.getAttribute(a); if (v && SCHOOL_RE.test(v)) el.setAttribute(a, schoolText(v)); }));
+  }
+  // 母語の補助表示も、いくつかの言葉は学校の言い方にする
+  const SCHOOL_T = {
+    staffId: { vi: 'Mã số học sinh', id: 'Nomor induk siswa', my: 'ကျောင်းသား နံပါတ်', km: 'លេខសិស្ស', en: 'Student ID', ko: '학번', zh: '学号' },
+    leader:  { vi: 'Nhóm trưởng', id: 'Ketua kelompok', my: 'အဖွဲ့ခေါင်းဆောင်', km: 'ប្រធានក្រុម', en: 'Group leader', ko: '조장', zh: '组长' },
+    lane:    { vi: 'Nhóm', id: 'Kelompok', my: 'အဖွဲ့', km: 'ក្រុម', en: 'Group', ko: '조', zh: '小组' },
+    scanBtn: { vi: 'Quét thẻ học sinh (QR)', id: 'Pindai kartu pelajar (QR)', my: 'ကျောင်းသားကတ် စကင်ဖတ်ရန် (QR)', km: 'ស្កេនកាតសិស្ស (QR)', en: 'Scan student card (QR)', ko: '학생증 스캔 (QR)', zh: '扫描学生证（QR）' },
+    laneQ:   { vi: 'Nhóm dùng máy tính bảng này', id: 'Kelompok untuk tablet ini', my: 'ဤတက်ဘလက်ကို သုံးမည့် အဖွဲ့', km: 'ក្រុមសម្រាប់ថេប្លេតនេះ', en: 'Group for this tablet', ko: '이 태블릿의 조', zh: '本平板的小组' }
+  };
+  function applyModeLangs() {
+    if (!isSchool()) return;
+    Object.keys(SCHOOL_T).forEach(key => Object.keys(SCHOOL_T[key]).forEach(k => { if (LANGS[k]) LANGS[k][key] = SCHOOL_T[key][k]; }));
+  }
+  // 学校の絵：校舎と木（動物は出さない）
+  const SCHOOL_ART = () => svgWrap(`
+    <rect width="1200" height="160" fill="url(#skyS)"/>
+    <circle cx="1150" cy="40" r="20" fill="#ffd54f"/>
+    <path d="M0 122 Q300 104 600 120 T1200 112 V160 H0Z" fill="#8bc34a"/>
+    <g transform="translate(760 40)">
+      <rect x="0" y="30" width="250" height="78" fill="#fdf6e3" stroke="#8d6e63" stroke-width="3"/>
+      <rect x="95" y="0" width="60" height="108" fill="#fff8e1" stroke="#8d6e63" stroke-width="3"/>
+      <circle cx="125" cy="22" r="12" fill="#fff" stroke="#5d4037" stroke-width="3"/><path d="M125 15 V22 H131" stroke="#5d4037" stroke-width="2.5" fill="none"/>
+      ${[15, 50, 175, 210].map(x => `<rect x="${x}" y="45" width="24" height="20" fill="#90caf9" stroke="#8d6e63" stroke-width="2"/><rect x="${x}" y="76" width="24" height="20" fill="#90caf9" stroke="#8d6e63" stroke-width="2"/>`).join('')}
+      <rect x="112" y="78" width="26" height="30" fill="#a1887f"/>
+    </g>
+    <g transform="translate(1060 70)"><rect x="-5" y="20" width="10" height="34" fill="#795548"/><circle cx="0" cy="10" r="26" fill="#66bb6a"/></g>
+    <g transform="translate(700 80)"><rect x="-4" y="16" width="8" height="28" fill="#795548"/><circle cx="0" cy="8" r="20" fill="#81c784"/></g>`,
+    '<linearGradient id="skyS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bbdefb"/><stop offset="1" stop-color="#e3f2fd"/></linearGradient>');
+  new MutationObserver(muts => {
+    if (!isSchool()) return;
+    muts.forEach(m => { if (m.type === 'characterData') schoolize(m.target); else m.addedNodes.forEach(schoolize); });
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+
+  /* ---- 作業員（生徒）ごとの記録：管理者画面。上の「期間」で数える ---- */
+  function peopleStats() {
+    const from = $('rangeFrom').value, to = $('rangeTo').value, m = new Map();
+    const get = (id) => { if (!m.has(id)) m.set(id, { id, rows: 0, days: new Set(), dev: 0, fixes: 0, eq: 0, last: '' }); return m.get(id); };
+    const seen = (p, d) => { p.days.add(d); if (p.last < d) p.last = d; };
+    sheets.filter(sh => sh.template === settings.template && (!from || sh.date >= from) && (!to || sh.date <= to)).forEach(sh => {
+      const D = PROD[sh.template];
+      activeRows(sh).forEach(r => {
+        const id = normId(r.worker || r.by); if (!id) return;
+        const p = get(id); p.rows++; seen(p, sh.date);
+        if (D.cols.some(c => colDev(c, r[c.key])) || yieldDev(sh.template, r)) p.dev++;
+      });
+      sh.rows.forEach(r => (r.hist || []).forEach(h => { const id = normId(h.by); if (id) get(id).fixes++; }));
+      ['start', 'end'].forEach(w => Object.values((sh.equip || {})[w] || {}).forEach(e => { const id = normId(e.by); if (id) { const p = get(id); p.eq++; seen(p, sh.date); } }));
+    });
+    return [...m.values()].sort((a, b) => a.id.localeCompare(b.id));
+  }
+  function renderPeople() {
+    if (!$('peopleBody')) return;
+    const list = peopleStats(), leaders = new Set(lanesOf().flatMap(l => leadersOf(l)));
+    $('peopleBody').innerHTML = list.map(p => `<tr>
+      <td class="fw-bold text-nowrap">${esc(p.id)}${leaders.has(p.id) ? ' <span class="badge text-bg-primary">リーダー</span>' : ''}</td>
+      <td>${p.rows}</td><td>${p.days.size}</td><td>${p.eq}</td>
+      <td class="${p.dev ? 'text-danger fw-bold' : ''}">${p.dev}</td><td>${p.fixes}</td><td class="text-nowrap">${esc(p.last)}</td></tr>`).join('');
+    $('peopleEmpty').classList.toggle('d-none', list.length > 0);
+  }
+  function exportPeopleCsv() {
+    const list = peopleStats();
+    if (!list.length) { toast('この期間の記録はありません', 'var(--ng)'); return; }
+    const head = ['社員ID', '記録した行', '記録した日数', '設備点検（項目）', '基準外の行', '訂正した回数', '最後に記録した日'].map(schoolText2);
+    downloadCsv(`genba-log_people_${$('rangeFrom').value}_${$('rangeTo').value}.csv`, [head, ...list.map(p => [p.id, p.rows, p.days.size, p.eq, p.dev, p.fixes, p.last])]);
+  }
+  const schoolText2 = (t) => isSchool() ? schoolText(t) : t;
+  $('peopleCsv').addEventListener('click', exportPeopleCsv);
+  ['rangeFrom', 'rangeTo'].forEach(id => $(id).addEventListener('change', renderPeople));
+
+  /* =========================================================
      起動
      ========================================================= */
   loadAll();
@@ -5217,6 +5335,7 @@
   renderCallBanner();
   tickClock();
   setInterval(tickClock, 15000);
+  schoolize(document.body);   // 学校モード：最初からある画面の言葉も変える
   if (location.hash === '#admin') openAdmin();
   else if (!store.get(SETUP_KEY) && prodDef()) openSetup();   // 初めて開いたときだけ、はじめの案内を出す
 })();
