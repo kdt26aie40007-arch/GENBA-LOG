@@ -527,6 +527,8 @@
   /* カスタムフォーム */
   .no-forms .form-only { display: none !important; }
   .no-kg .kg-col { display: none; }
+  .io-box { border-top: 1px solid #dee2e6; padding-top: .8rem; }
+  #ioOverlay.io-ex .ioi, #ioOverlay.io-im .ioe { display: none; }
   .smap { background: #fff; border: 1px solid #dee2e6; border-radius: 12px; padding: .5rem .8rem; }
   .smap summary { font-weight: 700; cursor: pointer; min-height: 36px; display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
   .smap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .5rem; margin: .5rem 0 .3rem; }
@@ -986,6 +988,15 @@
             </div>
           </div>
           <button type="button" class="btn btn-dark w-100 mt-3" id="saveSettings" style="min-height:48px"><i class="bi bi-check2"></i> 設定を保存</button>
+          <div class="io-box mt-3" id="ioBox">
+            <div class="form-label fw-bold mb-1"><i class="bi bi-arrow-left-right"></i> 設定の書き出し・読み込み</div>
+            <div class="small text-muted mb-2">今の「使う場所」の品目・表の列・点検・班をファイルにして、別の端末や別の会社に渡せます。記録（データ）は入りません。</div>
+            <label class="small d-flex gap-2 align-items-start mb-2"><input type="checkbox" id="ioPrivate" class="form-check-input mt-1"> <span>会社名・作業場の名前とリーダーのIDも入れる<br><span class="text-muted">同じ会社の別の端末に移すときだけ</span></span></label>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-outline-dark btn-sm flex-fill" id="ioExport" style="min-height:44px"><i class="bi bi-box-arrow-up"></i> 書き出す</button>
+              <button type="button" class="btn btn-outline-dark btn-sm flex-fill" id="ioImport" style="min-height:44px"><i class="bi bi-box-arrow-in-down"></i> 読み込む</button>
+            </div>
+          </div>
           <p class="small text-muted mt-3 mb-0 hyg-only"><i class="bi bi-info-circle"></i>
             業種を変えると、現場画面のチェック項目・番号の種類・報告の文例が切り替わります。作業員の画面には切り替えボタンは表示されません。</p>
           <hr>
@@ -1129,6 +1140,29 @@
       <button type="button" class="btn btn-light border" id="pcReset" style="min-height:48px">最初の内容に戻す</button>
       <button type="button" class="btn btn-primary flex-fill fw-bold d-none" id="cwNext" style="min-height:48px">次へ <i class="bi bi-arrow-right"></i></button>
       <button type="button" class="btn btn-success flex-fill fw-bold" id="pcSave" style="min-height:48px"><i class="bi bi-check2"></i> 保存する</button>
+    </div>
+  </div>
+</div>
+
+<!-- 設定の書き出し・読み込み -->
+<div class="overlay d-none" id="ioOverlay" role="dialog" aria-modal="true" aria-labelledby="ioTitle">
+  <div class="overlay-box sheet-box fm-edit-box">
+    <button type="button" class="btn btn-light border ov-x" id="ioX" aria-label="閉じる"><i class="bi bi-x-lg"></i></button>
+    <h5 class="fw-bold" id="ioTitle"></h5>
+    <div id="ioExportPart">
+      <div class="small text-muted mb-2">「ファイルに保存」でJSONファイルができます。保存できない画面では「コピー」して、メールやメモで渡してください。</div>
+    </div>
+    <div id="ioImportPart" class="d-none">
+      <div class="small text-muted mb-2">書き出したファイルを選ぶか、中身を下に貼り付けてください。中身を確かめてから読み込みます。</div>
+      <input type="file" id="ioFile" class="form-control mb-2" accept=".json,application/json">
+    </div>
+    <textarea id="ioText" class="form-control font-monospace small" rows="8" spellcheck="false" aria-label="設定の中身"></textarea>
+    <div class="invalid-msg d-none mt-2" id="ioErr"></div>
+    <div id="ioPreview" class="mt-2"></div>
+    <div class="d-flex gap-2 mt-3 ov-foot">
+      <button type="button" class="btn btn-light border ioe" id="ioCopy" style="min-height:48px"><i class="bi bi-clipboard"></i> コピー</button>
+      <button type="button" class="btn btn-success flex-fill fw-bold ioe" id="ioSave" style="min-height:48px"><i class="bi bi-download"></i> ファイルに保存</button>
+      <button type="button" class="btn btn-success flex-fill fw-bold ioi" id="ioApply" style="min-height:48px" disabled><i class="bi bi-check2"></i> この設定を読み込む</button>
     </div>
   </div>
 </div>
@@ -5674,6 +5708,7 @@
       ['company', 'bi-building', '会社名・作業場の名前', 'ヘッダーに出る名前'],
       ['lanes', 'bi-people', 'レーンとリーダー', 'タブレット1台ずつのグループと、まとめ役のID'],
       ['pc', 'bi-list-check', '品目・表の列・点検項目', settings.template === 'meat' ? '品目と歩留まりの下限、表の列、始業・終業点検' : '品目、表の列、始業・終業点検'],
+      ['io', 'bi-arrow-left-right', '設定の書き出し・読み込み', '品目・列・点検・班をファイルで別の端末・会社へ'],
       ['csv', 'bi-download', 'CSVで出す', '期間を選んで、表計算ソフト用に出す'],
       ['sample', 'bi-magic', '1週間分のサンプル', '説明やデモのために見本の記録を入れる'],
       ['help', 'bi-question-circle', '言語・使い方（作業員の画面）', '言語は作業員の画面の上で選ぶ。「使い方・目次」で案内']
@@ -5684,13 +5719,172 @@
     if (k === 'wizard') { openCw('terms'); return; }
     if (k === 'pc') { if (isCustom()) openCw('products'); else openPc(); return; }
     if (k === 'help') { showView('worker'); setTimeout(openSetup, 200); return; }
-    const el = $({ mode: 'setMode', company: 'setCompany', lanes: 'setLanes', csv: 'rangeCsv', sample: 'prodSampleBtn' }[k]);
+    const el = $({ mode: 'setMode', company: 'setCompany', lanes: 'setLanes', io: 'ioBox', csv: 'rangeCsv', sample: 'prodSampleBtn' }[k]);
     if (!el) return;
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     el.classList.add('smap-flash'); setTimeout(() => el.classList.remove('smap-flash'), 1800);
     if (el.focus) setTimeout(() => el.focus({ preventScroll: true }), 400);
   }
   $('smapGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-smap]'); if (b) smapGo(b.dataset.smap); });
+
+  /* =========================================================
+     設定の書き出し・読み込み：今の「使う場所」の設定をファイル（JSON）にして、別の端末・別の会社に渡す
+     ・記録（データ）は入れない。名前とリーダーのIDは、チェックしたときだけ入れる
+     ・読み込むときは、決まった形・長さのものだけを取り出す（変なファイルで壊れないように）
+     ========================================================= */
+  const IO_APP = 'GENBA LOG', IO_KIND = 'settings', IO_VER = 1;
+  const TPL_MODE = { meat: 'factory', school: 'school', custom: 'custom' };
+  let ioPending = null;
+  function exportSettingsObj(withPrivate) {
+    const tpl = settings.template, pick = (o) => (o || {})[tpl];
+    const data = { prodCustom: pick(settings.prodCustom) || null, yieldMin: pick(settings.yieldMin) || null, lanes: lanesOf().slice() };
+    if (isCustom()) data.terms = termsOf();
+    if (withPrivate) { data.company = settings.company; data.line = settings.line; data.leaders = Object.fromEntries(lanesOf().map(l => [l, leadersOf(l).slice()])); }
+    return { app: IO_APP, kind: IO_KIND, version: IO_VER, exportedAt: new Date().toISOString(), template: tpl, name: tpl === 'custom' ? (termsOf().record || '') : TEMPLATES[tpl].name, data };
+  }
+  function ioFileName() { const d = new Date(); return `genba-log_settings_${settings.template}_${ymd(d)}.json`; }
+  function openExport() {
+    const obj = exportSettingsObj($('ioPrivate').checked);
+    $('ioText').value = JSON.stringify(obj, null, 2);
+    $('ioTitle').innerHTML = '<i class="bi bi-box-arrow-up"></i> 設定を書き出す';
+    $('ioExportPart').classList.remove('d-none'); $('ioImportPart').classList.add('d-none'); $('ioOverlay').classList.add('io-ex'); $('ioOverlay').classList.remove('io-im');
+    $('ioText').readOnly = true; $('ioErr').classList.add('d-none');
+    $('ioOverlay').classList.remove('d-none');
+  }
+  function openImport() {
+    ioPending = null;
+    $('ioTitle').innerHTML = '<i class="bi bi-box-arrow-in-down"></i> 設定を読み込む';
+    $('ioExportPart').classList.add('d-none'); $('ioImportPart').classList.remove('d-none'); $('ioOverlay').classList.add('io-im'); $('ioOverlay').classList.remove('io-ex');
+    $('ioText').readOnly = false; $('ioText').value = ''; $('ioFile').value = '';
+    $('ioPreview').innerHTML = ''; $('ioApply').disabled = true; $('ioErr').classList.add('d-none');
+    $('ioOverlay').classList.remove('d-none');
+  }
+  // ---- 読み込んだ中身を、決まった形だけに直す ----
+  const ioStr = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
+  const ioNum = (v) => typeof v === 'number' && isFinite(v) ? v : null;
+  const ioKey = (v) => typeof v === 'string' && /^[A-Za-z0-9_]{1,30}$/.test(v) ? v : null;
+  const IO_TYPES = ['time', 'select', 'lot', 'num', 'calc', 'check', 'worker', 'text'];
+  function ioT(t) {   // 7言語の訳
+    const out = {};
+    if (t && typeof t === 'object') Object.keys(LANGS).forEach(k => { const s = ioStr(t[k], 80); if (s) out[k] = s; });
+    return out;
+  }
+  function ioItem(x, isCol) {
+    if (!x || typeof x !== 'object') return null;
+    const key = ioKey(x.key), ja = ioStr(x.ja, 40);
+    if (!key || !ja) return null;
+    const y = { key, ja, t: ioT(x.t) };
+    const type = IO_TYPES.includes(x.type) ? x.type : 'check';
+    if (isCol || x.type != null) y.type = isCol ? type : (['check', 'num'].includes(type) ? type : 'check');
+    if (y.type === 'num') {
+      const u = ioStr(x.unit, 6); if (u) y.unit = u;
+      ['min', 'max'].forEach(k => { const n = ioNum(x[k]); if (n != null) y[k] = n; });
+      if (Array.isArray(x.lim) && ioNum(x.lim[0]) != null && ioNum(x.lim[1]) != null && x.lim[0] < x.lim[1]) y.lim = [x.lim[0], x.lim[1]];
+      const r = ioStr(x.rule, 30); if (r) y.rule = r;
+    }
+    if (x.req === true) y.req = true;
+    if (x.leader === true) y.leader = true;
+    if (x.off === true) y.off = true;
+    return y;
+  }
+  const ioList = (L, isCol, max) => Array.isArray(L) ? L.slice(0, max).map(x => ioItem(x, isCol)).filter(Boolean) : [];
+  function parseSettingsFile(text) {
+    let o;
+    try { o = JSON.parse(text); } catch (e) { throw new Error('ファイルの形が正しくありません（JSONとして読めません）'); }
+    if (!o || o.app !== IO_APP || o.kind !== IO_KIND) throw new Error('GENBA LOG の設定ファイルではありません');
+    if (o.version !== IO_VER) throw new Error('この版では読めない設定ファイルです');
+    if (!PROD_BASE[o.template] || !TPL_MODE[o.template]) throw new Error('この版にない使う場所の設定です');
+    const d = o.data || {}, out = { template: o.template };
+    if (d.prodCustom) {
+      const pc = d.prodCustom, products = Array.isArray(pc.products) ? pc.products.slice(0, 100).map(p => {
+        const y = ioItem(p, false); if (!y) return null; delete y.type;
+        const id = typeof p.idNo === 'string' ? p.idNo.replace(/\D/g, '').slice(0, 10) : ''; if (id) y.idNo = id;
+        return y;
+      }).filter(Boolean) : [];
+      const keys = new Set();
+      const uniq = (L) => L.filter(x => !keys.has(x.key) && keys.add(x.key));
+      const cols = ioList(pc.cols, true, 40);
+      if (!products.some(p => !p.off)) throw new Error('品目が1つもありません');
+      if (!cols.some(c => !c.off)) throw new Error('表の列が1つもありません');
+      if (o.template === 'meat' && PC_LOCK.some(k => !cols.some(c => c.key === k && !c.off))) throw new Error('食肉加工に必要な列（品目・ロット・重さ・歩留まり）がありません');
+      const eq = pc.equip || {};
+      out.prodCustom = { products: uniq(products), cols: (keys.clear(), uniq(cols)), equip: { start: (keys.clear(), uniq(ioList(eq.start, false, 40))), end: (keys.clear(), uniq(ioList(eq.end, false, 40))) } };
+    }
+    if (d.yieldMin && typeof d.yieldMin === 'object') {
+      out.yieldMin = {}; Object.keys(d.yieldMin).slice(0, 100).forEach(k => { const n = ioNum(d.yieldMin[k]); if (ioKey(k) && (n == null || (n >= 0 && n <= 100))) out.yieldMin[k] = n; });
+    }
+    if (Array.isArray(d.lanes)) out.lanes = [...new Set(d.lanes.map(l => ioStr(l, 30)).filter(Boolean))].slice(0, 12);
+    if (d.terms && typeof d.terms === 'object') { out.terms = {}; Object.keys(TERM_BASE).forEach(k => { out.terms[k] = ioStr(d.terms[k], 12) || TERM_BASE[k]; }); }
+    if (typeof d.company === 'string') out.company = ioStr(d.company, 30);
+    if (typeof d.line === 'string') out.line = ioStr(d.line, 30);
+    if (d.leaders && typeof d.leaders === 'object' && out.lanes) {
+      out.leaders = {}; out.lanes.forEach(l => { const v = d.leaders[l]; if (Array.isArray(v)) out.leaders[l] = v.map(normId).filter(x => /^[A-Z0-9][A-Z0-9-]{1,19}$/.test(x)).slice(0, 10); });
+    }
+    return out;
+  }
+  function ioPreview(text) {
+    ioPending = null; $('ioApply').disabled = true; $('ioErr').classList.add('d-none'); $('ioPreview').innerHTML = '';
+    if (!text.trim()) return;
+    let s;
+    try { s = parseSettingsFile(text); } catch (e) { $('ioErr').textContent = e.message; $('ioErr').classList.remove('d-none'); return; }
+    ioPending = s;
+    const act = (L) => (L || []).filter(x => !x.off).map(x => x.ja), pc = s.prodCustom;
+    const li = (L) => L.length ? esc(L.join('、')) : '<span class="text-muted">なし</span>';
+    const where = { meat: '工場（食肉加工）', school: '学校（牛の飼育）', custom: '一から作る' + (s.terms ? `（${s.terms.record}）` : '') }[s.template];
+    $('ioPreview').innerHTML = `<dl class="cw-sum mb-0">
+      <dt>使う場所</dt><dd>${esc(where)}${s.template !== settings.template ? ' <span class="badge text-bg-warning">今と違う場所に切りかわります</span>' : ''}</dd>
+      ${pc ? `<dt>品目（${act(pc.products).length}）</dt><dd>${li(act(pc.products))}</dd>
+      <dt>表の列（${act(pc.cols).length}）</dt><dd>${li(act(pc.cols))}</dd>
+      <dt>始業点検／終業点検</dt><dd>${li(act(pc.equip.start))}／${li(act(pc.equip.end))}</dd>` : '<dt>品目・列・点検</dt><dd>最初の内容のまま</dd>'}
+      ${s.lanes ? `<dt>班・レーン</dt><dd>${li(s.lanes)}</dd>` : ''}
+      ${s.company != null ? `<dt>名前</dt><dd>${esc(s.company)}／${esc(s.line || '')}</dd>` : ''}
+      ${s.leaders ? `<dt>リーダー</dt><dd>${s.lanes.map(l => `${esc(l)}（${esc((s.leaders[l] || []).join('、') || 'なし')}）`).join('、')}</dd>` : ''}
+    </dl>`;
+    $('ioPreview').setAttribute('data-noterm', '');
+    $('ioApply').disabled = false;
+  }
+  function applyImport() {
+    const s = ioPending; if (!s) return;
+    if (!confirm('この設定で、今の「使う場所」の品目・列・点検・班を上書きします。記録（データ）は消えません。よろしいですか？')) return;
+    const tpl = s.template, put = (k, v) => { settings[k] = Object.assign({}, settings[k], { [tpl]: v }); };
+    settings.template = tpl; settings.mode = TPL_MODE[tpl];
+    if (s.prodCustom) put('prodCustom', s.prodCustom); else if (settings.prodCustom) delete settings.prodCustom[tpl];
+    if (s.yieldMin) put('yieldMin', s.yieldMin);
+    if (s.lanes && s.lanes.length) { put('lanes', s.lanes); if (!s.lanes.includes(store.get(KEYS.lane))) store.set(KEYS.lane, s.lanes[0]); }
+    if (s.leaders) put('leaders', s.leaders);
+    if (s.terms) settings.terms = s.terms;
+    if (s.company != null) settings.company = s.company;
+    if (s.line != null) settings.line = s.line;
+    if (tpl === 'custom') settings.customReady = true;
+    saveSettingsData();
+    $('ioOverlay').classList.add('d-none');
+    toast('設定を読み込みました。画面を読み込み直します');
+    setTimeout(() => location.reload(), 900);
+  }
+  $('ioExport').addEventListener('click', openExport);
+  $('ioImport').addEventListener('click', openImport);
+  $('ioX').addEventListener('click', () => $('ioOverlay').classList.add('d-none'));
+  $('ioPrivate').addEventListener('change', () => { if (!$('ioOverlay').classList.contains('d-none') && !$('ioExportPart').classList.contains('d-none')) openExport(); });
+  $('ioSave').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([$('ioText').value], { type: 'application/json' }));
+    a.download = ioFileName(); a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast('ファイルに保存しました（ダウンロード）');
+  });
+  $('ioCopy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('ioText').value); toast('コピーしました'); }
+    catch (e) { $('ioText').select(); toast('全部選びました。長押し・右クリックでコピーしてください'); }
+  });
+  $('ioFile').addEventListener('change', (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    if (f.size > 1024 * 1024) { $('ioErr').textContent = 'ファイルが大きすぎます（1MBまで）'; $('ioErr').classList.remove('d-none'); return; }
+    const r = new FileReader();
+    r.onload = () => { $('ioText').value = String(r.result || ''); ioPreview($('ioText').value); };
+    r.readAsText(f);
+  });
+  $('ioText').addEventListener('input', () => { if (!$('ioText').readOnly) ioPreview($('ioText').value); });
+  $('ioApply').addEventListener('click', applyImport);
 
   /* ---- 作業員（生徒）ごとの記録：管理者画面。上の「期間」で数える ---- */
   function peopleStats() {
