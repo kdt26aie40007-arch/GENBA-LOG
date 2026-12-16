@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
+<!-- アプリのように使う（PWA）：ホーム画面のアイコン・全画面表示 -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f3d4c">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GENBA LOG">
 <title>GENBA LOG – 多言語 衛生・作業記録</title>
 <meta name="claude:search" content="製造業や食品工場の現場向けの、多言語対応の衛生・作業記録アプリのプロトタイプ。作業員が母語の訳つきで入室・退室、衛生チェック、報告を記録し、日本語の文を練習できる。管理者は記録の確認、作業員ごとの日本語の伸び、機械ごとの不具合を見られる。HACCPの記録表や点検アプリに近い。">
 <!-- 会場のネットがつながらずBootstrapが読み込めなくても、画面の切り替えだけは動くようにする予備 -->
@@ -1028,6 +1036,16 @@
               <button type="button" class="btn btn-outline-dark btn-sm flex-fill" id="ioImport" style="min-height:44px"><i class="bi bi-box-arrow-in-down"></i> 読み込む</button>
             </div>
           </div>
+          <div class="io-box mt-3" id="pinBox">
+            <div class="form-label fw-bold mb-1"><i class="bi bi-key-fill"></i> 管理者のPIN（パスワード）</div>
+            <div class="small mb-2" id="pinState"></div>
+            <input type="password" inputmode="numeric" id="pinCur" class="form-control form-control-sm mb-1" maxlength="8" placeholder="今のPIN" autocomplete="current-password" aria-label="今のPIN">
+            <input type="password" inputmode="numeric" id="pinNew1" class="form-control form-control-sm mb-1" maxlength="8" placeholder="新しいPIN（4〜8桁の数字）" autocomplete="new-password" aria-label="新しいPIN">
+            <input type="password" inputmode="numeric" id="pinNew2" class="form-control form-control-sm mb-1" maxlength="8" placeholder="新しいPIN（もう一度）" autocomplete="new-password" aria-label="新しいPIN（もう一度）">
+            <div class="invalid-msg d-none mb-1" id="pinChErr"></div>
+            <button type="button" class="btn btn-outline-dark btn-sm w-100" id="pinChange" style="min-height:44px"><i class="bi bi-key"></i> PINを変える</button>
+            <div class="small text-muted mt-2">PINはこの端末ごとです。忘れたときは、この端末のブラウザのデータを消すと1234に戻ります（記録も消えるので、先にCSVと設定を書き出してください）。</div>
+          </div>
           <p class="small text-muted mt-3 mb-0 hyg-only"><i class="bi bi-info-circle"></i>
             業種を変えると、現場画面のチェック項目・番号の種類・報告の文例が切り替わります。作業員の画面には切り替えボタンは表示されません。</p>
           <hr>
@@ -1086,7 +1104,7 @@
   <div class="overlay-box">
     <h5 class="fw-bold"><i class="bi bi-lock-fill"></i> 管理者ログイン</h5>
     <input type="password" inputmode="numeric" id="pinInput" class="form-control big-input text-center" maxlength="8" autocomplete="off" aria-label="PIN">
-    <div class="small text-muted mt-1">デモ用PIN：1234</div>
+    <div class="small text-muted mt-1" id="pinHint">最初のPIN：1234（設定で変えられます）</div>
     <div class="invalid-msg d-none" id="pinError">PINが違います</div>
     <div class="d-flex gap-2 mt-3">
       <button type="button" class="btn btn-light flex-fill" id="pinCancel" style="min-height:48px">キャンセル</button>
@@ -1138,6 +1156,10 @@
     <div class="su-lanes" id="suLanes"></div>
     <div class="su-step mt-3"><span class="su-badge">ステップ2</span> <b id="suFlowL"></b></div>
     <ol class="su-flow" id="suFlow"></ol>
+    <div class="d-none" id="suInstall">
+      <div class="su-step mt-3"><span class="su-badge">便利</span> <b>アプリのように、ホーム画面に置く</b></div>
+      <div id="suInstallBody" class="mt-1"></div>
+    </div>
     <div class="d-flex gap-2 mt-3 ov-foot">
       <button type="button" class="btn btn-success flex-fill fw-bold" id="suStart" style="min-height:56px"></button>
     </div>
@@ -3048,6 +3070,7 @@
   }
 
   function renderSettingsForm() {
+    renderPinState();
     $('setMode').value = modeOf();
     $('setCompany').value = settings.company;
     $('setLine').value = settings.line;
@@ -4496,11 +4519,57 @@
     if (store.get(KEYS.admin, true) === '1') { showView('admin'); return; }
     $('pinInput').value = '';
     $('pinError').classList.add('d-none');
+    $('pinHint').classList.toggle('d-none', !!pinRec());
     $('pinOverlay').classList.remove('d-none');
     setTimeout(() => $('pinInput').focus(), 50);
   }
-  function tryPin() {
-    if ($('pinInput').value === DEMO_PIN) {
+  /* ---- 管理者のPIN：最初は 1234。変えたら、ハッシュ（元に戻せない形）にして端末に保存する ---- */
+  const PIN_KEY = 'genbaLog.pin.v1';
+  let pinFails = 0, pinLockUntil = 0;
+  function pinRec() { try { const r = JSON.parse(localStorage.getItem(PIN_KEY) || 'null'); return r && r.salt && r.hash ? r : null; } catch (e) { return null; } }
+  async function pinHash(pin, salt, kind) {
+    const s = salt + ':' + pin;
+    if (kind !== 'f1' && window.crypto && crypto.subtle) {
+      const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+      return 'h1:' + [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+    }
+    let h = 2166136261; for (const ch of s) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; }   // 予備（暗号の機能がない画面）
+    return 'f1:' + h.toString(16);
+  }
+  async function checkPin(pin) {
+    const r = pinRec(); if (!r) return pin === DEMO_PIN;
+    return (await pinHash(pin, r.salt, r.hash.slice(0, 2))) === r.hash;
+  }
+  function renderPinState() {
+    if (!$('pinState')) return;
+    const r = pinRec();
+    $('pinState').innerHTML = r ? `<i class="bi bi-check-circle-fill text-success"></i> 変更済み（${esc(r.at ? r.at.slice(0, 10) : '')}）`
+      : '<i class="bi bi-exclamation-triangle-fill text-warning"></i> 最初のPIN（1234）のままです。変えておきましょう。';
+  }
+  async function changePin() {
+    const cur = $('pinCur').value, n1 = $('pinNew1').value, n2 = $('pinNew2').value;
+    const err = (m) => { $('pinChErr').textContent = m; $('pinChErr').classList.toggle('d-none', !m); };
+    if (!(await checkPin(cur))) return err('今のPINが違います');
+    if (!/^\d{4,8}$/.test(n1)) return err('新しいPINは4〜8桁の数字にしてください');
+    if (n1 !== n2) return err('新しいPINが2回で違っています');
+    if (n1 === cur) return err('今のPINと同じです');
+    err('');
+    if (n1 === DEMO_PIN) localStorage.removeItem(PIN_KEY);   // 1234 に戻したときは最初の状態
+    else {
+      const salt = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('');
+      try { localStorage.setItem(PIN_KEY, JSON.stringify({ salt, hash: await pinHash(n1, salt), at: new Date().toISOString() })); }
+      catch (e) { return err('保存できませんでした（この端末の保存容量がいっぱいかもしれません）'); }
+    }
+    ['pinCur', 'pinNew1', 'pinNew2'].forEach(id => { $(id).value = ''; });
+    renderPinState();
+    toast('PINを変えました。次のログインから新しいPINを使います');
+  }
+  async function tryPin() {
+    if (Date.now() < pinLockUntil) { $('pinError').textContent = `何回も違ったので、${Math.ceil((pinLockUntil - Date.now()) / 1000)}秒待ってください`; $('pinError').classList.remove('d-none'); return; }
+    const ok = await checkPin($('pinInput').value);
+    if (!ok) { pinFails++; if (pinFails >= 5) { pinFails = 0; pinLockUntil = Date.now() + 30000; } }
+    $('pinError').textContent = 'PINが違います';
+    if (ok) { pinFails = 0;
       store.set(KEYS.admin, '1', true);
       $('pinOverlay').classList.add('d-none');
       showView('admin');
@@ -4567,6 +4636,8 @@
   $('adminBtn').addEventListener('click', openAdmin);
   $('backBtn').addEventListener('click', () => showView('worker'));
   $('pinOk').addEventListener('click', tryPin);
+  $('pinChange').addEventListener('click', changePin);
+  $('pinNew2').addEventListener('keydown', (e) => { if (e.key === 'Enter') changePin(); });
   $('pinInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') tryPin(); });
   $('pinCancel').addEventListener('click', () => $('pinOverlay').classList.add('d-none'));
 
@@ -5438,7 +5509,7 @@
     $('suFlow').innerHTML = steps.map(([ic, ja, k], i) => `<li><span class="su-n">${i + 1}</span><i class="bi ${ic}"></i><span>${esc(ja)}<span class="sub" lang="${L}">${esc(tr(k))}</span></span></li>`).join('');
     $('suStart').innerHTML = `<i class="bi bi-play-fill"></i> 設定を保存して記録を始める<span class="sub d-block" lang="${L}">${esc(tr('startBtn'))}</span>`;
   }
-  function openSetup() { renderSetup(); $('setupOverlay').classList.remove('d-none'); }
+  function openSetup() { renderSetup(); renderInstall(); $('setupOverlay').classList.remove('d-none'); }
   function finishSetup() {
     store.set(SETUP_KEY, 'true');
     $('setupOverlay').classList.add('d-none');
@@ -5740,6 +5811,7 @@
       ['company', 'bi-building', '会社名・作業場の名前', 'ヘッダーに出る名前'],
       ['lanes', 'bi-people', 'レーンとリーダー', 'タブレット1台ずつのグループと、まとめ役のID'],
       ['pc', 'bi-list-check', '品目・表の列・点検項目', settings.template === 'meat' ? '品目と歩留まりの下限、表の列、始業・終業点検' : '品目、表の列、始業・終業点検'],
+      ['pin', 'bi-key-fill', '管理者のPIN', '最初は1234。今のPINを入れて変える'],
       ['io', 'bi-arrow-left-right', '設定の書き出し・読み込み', '品目・列・点検・班をファイルで別の端末・会社へ'],
       ['csv', 'bi-download', 'CSVで出す', '期間を選んで、表計算ソフト用に出す'],
       ['sample', 'bi-magic', '1週間分のサンプル', '説明やデモのために見本の記録を入れる'],
@@ -5751,7 +5823,7 @@
     if (k === 'wizard') { openCw('terms'); return; }
     if (k === 'pc') { if (isCustom()) openCw('products'); else openPc(); return; }
     if (k === 'help') { showView('worker'); setTimeout(openSetup, 200); return; }
-    const el = $({ mode: 'setMode', company: 'setCompany', lanes: 'setLanes', io: 'ioBox', csv: 'rangeCsv', sample: 'prodSampleBtn' }[k]);
+    const el = $({ mode: 'setMode', company: 'setCompany', lanes: 'setLanes', pin: 'pinBox', io: 'ioBox', csv: 'rangeCsv', sample: 'prodSampleBtn' }[k]);
     if (!el) return;
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     el.classList.add('smap-flash'); setTimeout(() => el.classList.remove('smap-flash'), 1800);
@@ -6075,6 +6147,45 @@
   $('vzRoot').addEventListener('change', (e) => { if (e.target.id === 'vzColSel') { vzCol = e.target.value; renderCharts(); } });
   let vzResizeT = null;
   window.addEventListener('resize', () => { clearTimeout(vzResizeT); vzResizeT = setTimeout(() => { if (!$('adminView').classList.contains('d-none')) renderCharts(); }, 200); });
+
+  /* =========================================================
+     アプリのように使う（PWA）：ホーム画面に置ける・一度開けばネットがなくても開ける
+     ・https で公開したとき（GitHub Pages など）だけ動く。アーティファクトの画面（枠の中）では何もしない
+     ========================================================= */
+  const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  const isTopWindow = (() => { try { return window.self === window.top; } catch (e) { return false; } })();
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const pwaOk = 'serviceWorker' in navigator && window.isSecureContext && /^https?:$/.test(location.protocol) && isTopWindow;
+  let installEvt = null;
+  if (pwaOk) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(reg => {
+        // 最初に開いたときに読み込んだ部品も保存してもらう（次からオフラインで開けるように）
+        const urls = performance.getEntriesByType('resource').map(e => e.name).concat([location.href.split('#')[0]]);
+        if (reg.active) reg.active.postMessage({ type: 'cache-urls', urls });
+      }).catch(() => { /* 入れられなくても、ふつうのWebページとして動く */ });
+    });
+  }
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; renderInstall(); });
+  window.addEventListener('appinstalled', () => { installEvt = null; renderInstall(); toast('ホーム画面に追加しました'); });
+  function renderInstall() {
+    const box = $('suInstall'); if (!box) return;
+    let html = '';
+    if (isStandalone() || !isTopWindow) html = '';
+    else if (installEvt) html = `<button type="button" class="btn btn-primary fw-bold w-100" id="installBtn" style="min-height:48px"><i class="bi bi-download"></i> ホーム画面に追加する</button>
+      <div class="small text-muted mt-1">アイコンから1タップで開けて、一度開けばネットがなくても開けます。</div>`;
+    else if (isIOS && pwaOk) html = `<ol class="small mb-0 ps-3"><li>Safari の <b>共有ボタン</b>（<i class="bi bi-box-arrow-up"></i>）を押す</li><li><b>「ホーム画面に追加」</b>を押す</li><li>ホーム画面の <b>GENBA LOG</b> のアイコンから開く</li></ol>`;
+    else if (pwaOk) html = '<div class="small">Chrome・Edge では、アドレスバーの右の <b>インストール</b>（<i class="bi bi-display"></i>）から追加できます。</div>';
+    $('suInstallBody').innerHTML = html;
+    box.classList.toggle('d-none', !html);
+  }
+  document.addEventListener('click', async (e) => {
+    if (!e.target.closest('#installBtn') || !installEvt) return;
+    const ev = installEvt; installEvt = null;
+    ev.prompt();
+    try { await ev.userChoice; } catch (err) { /* 閉じられた */ }
+    renderInstall();
+  });
 
   /* ---- 作業員（生徒）ごとの記録：管理者画面。上の「期間」で数える ---- */
   function peopleStats() {
