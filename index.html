@@ -527,6 +527,26 @@
   /* カスタムフォーム */
   .no-forms .form-only { display: none !important; }
   .no-kg .kg-col { display: none; }
+  .vz-root { position: relative; }
+  .vz-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 16px; }
+  .vz-card { border: 1px solid #e9ecef; border-radius: 12px; padding: .6rem .7rem .4rem; background: #fff; min-width: 0; }
+  .vz-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; margin-bottom: .3rem; }
+  .vz-title { font-weight: 700; color: #191919; }
+  .vz-sub { font-size: .8rem; color: #666; }
+  .vz-legend { display: flex; flex-wrap: wrap; gap: .3rem .9rem; font-size: .8rem; color: #191919; margin: .1rem 0 .2rem; }
+  .vz-legend i, .vz-tip i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: .35rem; vertical-align: -1px; }
+  .vz-root svg { display: block; overflow: visible; touch-action: pan-y; }
+  .vz-grid { stroke: #eceef1; stroke-width: 1; }
+  .vz-base { stroke: #c7ccd1; stroke-width: 1; }
+  .vz-ref { stroke: #6c757d; stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .vz-ax { font-size: 11px; fill: #666; }
+  .vz-val { font-size: 11px; fill: #191919; font-weight: 700; }
+  .vz-hit { fill: transparent; cursor: crosshair; }
+  .vz-cross { stroke: #9aa1a9; stroke-width: 1; }
+  .vz-tip { position: absolute; z-index: 5; pointer-events: none; background: #fff; border: 1px solid #dee2e6; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.12); padding: .4rem .6rem; font-size: .82rem; color: #191919; min-width: 120px; }
+  .vz-tip-d { font-weight: 700; margin-bottom: .15rem; }
+  .vz-tip-tot { border-top: 1px solid #eee; margin-top: .2rem; padding-top: .2rem; color: #666; }
+  .vz-table { max-height: 240px; overflow: auto; font-size: .85rem; }
   .io-box { border-top: 1px solid #dee2e6; padding-top: .8rem; }
   #ioOverlay.io-ex .ioi, #ioOverlay.io-im .ioe { display: none; }
   .smap { background: #fff; border: 1px solid #dee2e6; border-radius: 12px; padding: .5rem .8rem; }
@@ -870,6 +890,14 @@
           </table></div>
           <div class="text-center text-muted py-3 d-none" id="sheetEmpty">この期間の製造記録はありません。「1週間分のサンプル」で見本を入れられます。</div>
         </div>
+      </div>
+    </div>
+
+    <!-- グラフ -->
+    <div class="col-12" id="chartPanelCol">
+      <div class="panel">
+        <div class="panel-head"><span><i class="bi bi-graph-up"></i> グラフ <small class="fw-normal text-muted">上の「期間」で表示・グラフに指をのせると数字が出ます</small></span></div>
+        <div class="panel-body position-relative"><div class="vz-root" id="vzRoot"></div><div class="vz-tip d-none" id="vzTip" role="status"></div></div>
       </div>
     </div>
 
@@ -3909,6 +3937,7 @@
   const SH_STATUS = { draft: '記入中', self: '仮確認済み・本確認待ち', final: '本確認済み' };
   function renderSheetsAdmin() {
     if (typeof renderPeople === 'function') setTimeout(renderPeople);   // 期間の初期値が入ってから数える
+    if (typeof renderCharts === 'function') setTimeout(renderCharts);
     if (!$('sheetList')) return;
     if (openSheetId && !$('sheetOverlay').classList.contains('d-none')) renderSheetCalls();
     renderSkills();
@@ -5889,6 +5918,164 @@
   $('ioText').addEventListener('input', () => { if (!$('ioText').readOnly) ioPreview($('ioText').value); });
   $('ioApply').addEventListener('click', applyImport);
 
+  /* =========================================================
+     グラフ（管理画面）：上の「期間」の日報から作る。ライブラリは使わず SVG で描く
+     ・① 記録した行（日ごと・レーン別の積み上げ） ② 基準外の件数（日ごと） ③ 数字の列の推移（レーン別の平均）
+     ・色はレーンの並び順で決める（期間を変えても同じレーンは同じ色）。表でも見られる
+     ========================================================= */
+  const VZ_COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+  const VZ_OTHER = '#8a8f98';
+  const vzTable = { rows: false, devs: false, trend: false };
+  let vzCol = null;
+  function vzDates(from, to) {
+    const out = [], d = new Date(from + 'T00:00:00'), end = new Date(to + 'T00:00:00');
+    while (d <= end && out.length < 92) { out.push(ymd(d)); d.setDate(d.getDate() + 1); }
+    return out;
+  }
+  const vzMD = (s) => `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}`;
+  const vzFmt = (v) => v == null ? '—' : Math.abs(v) >= 100 ? String(Math.round(v)) : String(Math.round(v * 10) / 10);
+  function vzTicks(lo, hi, n, int) {
+    if (!(hi > lo)) { lo -= 1; hi += 1; }
+    const raw = (hi - lo) / n, mag = 10 ** Math.floor(Math.log10(raw)), f = raw / mag;
+    let step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * mag;
+    if (int) step = Math.max(1, Math.round(step));   // 件数・行数は整数の目盛り
+    const a = Math.floor(lo / step) * step, b = Math.ceil(hi / step) * step, t = [];
+    for (let v = a; v <= b + step / 2; v += step) t.push(Math.round(v / step) * step);
+    return t;
+  }
+  // レーン（系列）：設定のレーン順。9本目からは「その他」にまとめる
+  function vzSeries(lanesInData) {
+    const order = lanesOf().concat(lanesInData.filter(l => !lanesOf().includes(l)));
+    const used = order.filter(l => lanesInData.includes(l));
+    const main = used.slice(0, 7 + (used.length <= 8 ? 1 : 0));
+    const list = main.map(l => ({ name: l, lanes: [l], color: VZ_COLORS[order.indexOf(l) % 8] }));
+    if (used.length > main.length) list.push({ name: 'その他', lanes: used.slice(main.length), color: VZ_OTHER });
+    return list;
+  }
+  function vzFrame(W, H, yt, unit) {   // 目盛りと横線（目立たない色）
+    const L = 44, R = 12, T = 24, B = 26, pw = W - L - R, ph = H - T - B;
+    const y = (v) => T + ph - (v - yt[0]) / (yt[yt.length - 1] - yt[0]) * ph;
+    const grid = yt.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="vz-grid"/><text x="${L - 6}" y="${y(v) + 4}" class="vz-ax" text-anchor="end">${vzFmt(v)}</text>`).join('');
+    return { L, R, T, B, pw, ph, y, svg: grid + (unit ? `<text x="${L - 6}" y="10" class="vz-ax" text-anchor="end">（${esc(unit)}）</text>` : '') };
+  }
+  function vzXLabels(dates, x, H, B) {
+    const every = Math.max(1, Math.ceil(dates.length / 10));
+    return dates.map((d, i) => i % every === 0 || i === dates.length - 1 ? `<text x="${x(i)}" y="${H - B + 17}" class="vz-ax" text-anchor="middle">${vzMD(d)}</text>` : '').join('');
+  }
+  // 積み上げ棒（series.vals[i]）。上の端だけ角を丸め、つなぎ目に2pxのすき間
+  function vzBars(id, dates, series, unit, W, H) {
+    const tot = dates.map((_, i) => series.reduce((n, s) => n + (s.vals[i] || 0), 0));
+    const yt = vzTicks(0, Math.max(2, ...tot), 4, true);
+    const F = vzFrame(W, H, yt, unit), cw = F.pw / dates.length, bw = Math.max(4, Math.min(28, cw * 0.6));
+    const x = (i) => F.L + cw * (i + 0.5);
+    let marks = '';
+    dates.forEach((d, i) => {
+      let base = 0; const segs = series.map(s => ({ s, v: s.vals[i] || 0 })).filter(z => z.v > 0);
+      segs.forEach((z, k) => {
+        const y0 = F.y(base), y1 = F.y(base + z.v), top = k === segs.length - 1, h = Math.max(1, y0 - y1 - (k ? 2 : 0));
+        const x0 = x(i) - bw / 2, r = top ? Math.min(4, h / 2, bw / 2) : 0, yy = y0 - h - (k ? 2 : 0);
+        marks += r ? `<path d="M${x0} ${yy + h}V${yy + r}Q${x0} ${yy} ${x0 + r} ${yy}H${x0 + bw - r}Q${x0 + bw} ${yy} ${x0 + bw} ${yy + r}V${yy + h}Z" fill="${z.s.color}"/>`
+          : `<rect x="${x0}" y="${yy}" width="${bw}" height="${h}" fill="${z.s.color}"/>`;
+        base += z.v;
+      });
+      if (tot[i] > 0 && dates.length <= 14) marks += `<text x="${x(i)}" y="${F.y(tot[i]) - 5}" class="vz-val" text-anchor="middle">${tot[i]}</text>`;
+    });
+    const hits = dates.map((d, i) => `<rect class="vz-hit" x="${F.L + cw * i}" y="${F.T}" width="${cw}" height="${F.ph}" data-vz="${id}" data-i="${i}"/>`).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img">${F.svg}<line x1="${F.L}" x2="${W - F.R}" y1="${F.y(0)}" y2="${F.y(0)}" class="vz-base"/>${marks}${vzXLabels(dates, x, H, F.B)}<line class="vz-cross d-none" y1="${F.T}" y2="${F.T + F.ph}"/>${hits}</svg>`;
+  }
+  // 折れ線（日ごとの平均）。データのない日は線を切る。基準の線は点線
+  function vzLine(id, dates, series, unit, refs, W, H) {
+    const all = series.flatMap(s => s.vals.filter(v => v != null)).concat(refs.map(r => r.v));
+    if (!all.length) return '';
+    const lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo) * 0.1 || 1;
+    const yt = vzTicks(lo - pad, hi + pad, 4), F = vzFrame(W, H, yt, unit), cw = F.pw / dates.length;
+    const x = (i) => F.L + cw * (i + 0.5);
+    const refSvg = refs.map(r => `<line x1="${F.L}" x2="${W - F.R}" y1="${F.y(r.v)}" y2="${F.y(r.v)}" class="vz-ref"/><text x="${W - F.R}" y="${F.y(r.v) - 4}" class="vz-ax" text-anchor="end">${esc(r.label)}</text>`).join('');
+    const lines = series.map(s => {
+      let d = '', pen = false;
+      s.vals.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)} ${F.y(v).toFixed(1)}`; pen = true; });
+      const dots = s.vals.map((v, i) => v == null ? '' : `<circle cx="${x(i)}" cy="${F.y(v)}" r="4" fill="${s.color}" stroke="#fff" stroke-width="2"/>`).join('');
+      return `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${dots}`;
+    }).join('');
+    const hits = dates.map((d, i) => `<rect class="vz-hit" x="${F.L + cw * i}" y="${F.T}" width="${cw}" height="${F.ph}" data-vz="${id}" data-i="${i}"/>`).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img">${F.svg}${refSvg}${lines}${vzXLabels(dates, x, H, F.B)}<line class="vz-cross d-none" y1="${F.T}" y2="${F.T + F.ph}"/>${hits}</svg>`;
+  }
+  const vzLegend = (series) => series.length < 2 ? '' : `<div class="vz-legend">${series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>`;
+  function vzTableHtml(dates, series, fmt) {
+    return `<div class="table-responsive vz-table"><table class="table table-sm mb-0"><thead><tr><th>日付</th>${series.map(s => `<th>${esc(s.name)}</th>`).join('')}</tr></thead>
+      <tbody>${dates.map((d, i) => `<tr><td>${vzMD(d)}</td>${series.map(s => `<td>${fmt(s.vals[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }
+  let vzData = {};
+  function vzNumCols() { const D = prodDef(); return D ? D.cols.filter(c => c.type === 'num' || c.type === 'calc') : []; }
+  function renderCharts() {
+    if (!$('vzRoot')) return;
+    $('vzTip').classList.add('d-none');
+    const D = prodDef();
+    $('chartPanelCol').classList.toggle('d-none', !D);
+    if (!D) return;
+    const { from, to } = rangeOf(), dates = vzDates(from, to);
+    const list = sheets.filter(x => x.template === settings.template && x.date >= from && x.date <= to);
+    const series = vzSeries([...new Set(list.map(sh => sh.lane))]);
+    const W = Math.max(280, Math.round($('vzRoot').clientWidth || 700));
+    const half = W >= 640 ? Math.floor((W - 16) / 2) : W;
+    const pick = (fn) => series.map(s => ({ name: s.name, color: s.color, vals: dates.map(d => list.filter(sh => sh.date === d && s.lanes.includes(sh.lane)).reduce((n, sh) => n + fn(sh), 0)) }));
+    // ① 記録した行
+    const rows = pick(sh => activeRows(sh).length);
+    // ② 基準外（行と点検）。1本の棒
+    const devS = [{ name: '基準外', color: VZ_COLORS[0], vals: dates.map(d => list.filter(sh => sh.date === d).reduce((n, sh) => n + sheetDevs(sh).length, 0)) }];
+    // ③ 数字の列
+    const cols = vzNumCols();
+    if (!cols.some(c => c.key === vzCol)) vzCol = (cols.find(c => c.key === ({ meat: 'yield', school: 'bodyTemp' }[settings.template])) || cols[0] || {}).key || null;
+    const col = cols.find(c => c.key === vzCol);
+    const valOf = (r) => col.type === 'calc' ? rowYield(r) : (r[col.key] == null || r[col.key] === '' ? null : Number(r[col.key]));
+    const trend = col ? series.map(s => ({ name: s.name, color: s.color, vals: dates.map(d => {
+      const v = list.filter(sh => sh.date === d && s.lanes.includes(sh.lane)).flatMap(sh => activeRows(sh).map(valOf)).filter(v => v != null && isFinite(v));
+      return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+    }) })) : [];
+    const unit = col ? (col.type === 'calc' ? '%' : col.unit || '') : '';
+    const refs = col && col.type === 'num' ? [col.min != null ? { v: col.min, label: `下限 ${col.min}${unit}` } : null, col.max != null ? { v: col.max, label: `上限 ${col.max}${unit}` } : null].filter(Boolean) : [];
+    vzData = { dates, rows, devs: devS, trend, unit, col };
+    const sumRows = rows.reduce((n, s) => n + s.vals.reduce((a, b) => a + b, 0), 0), sumDev = devS[0].vals.reduce((a, b) => a + b, 0);
+    const card = (key, title, sub, body, tbl, extra) => `<div class="vz-card">
+      <div class="vz-head"><div><div class="vz-title">${title}</div><div class="vz-sub">${sub}</div></div>
+        <div class="d-flex gap-1 align-items-center">${extra || ''}<button type="button" class="btn btn-sm btn-light border" data-vz-table="${key}" aria-pressed="${vzTable[key]}">${vzTable[key] ? '<i class="bi bi-bar-chart"></i> グラフ' : '<i class="bi bi-table"></i> 表'}</button></div></div>
+      ${vzTable[key] ? tbl : body}</div>`;
+    const empty = '<div class="text-muted small py-4 text-center">この期間の記録はありません</div>';
+    const colSel = cols.length ? `<select class="form-select form-select-sm" id="vzColSel" aria-label="グラフにする列" style="width:auto">${cols.map(c => `<option value="${esc(c.key)}" ${c.key === vzCol ? 'selected' : ''}>${esc(c.ja)}</option>`).join('')}</select>` : '';
+    $('vzRoot').innerHTML = `<div class="vz-two">
+      ${card('rows', '記録した行', `日ごと・レーン別　合計 ${sumRows}行`, sumRows ? vzLegend(rows) + vzBars('rows', dates, rows, '行', half, 190) : empty, vzTableHtml(dates, rows, v => v || 0))}
+      ${card('devs', '基準外の件数', `日ごと（表の行と点検）　合計 ${sumDev}件`, list.length ? vzBars('devs', dates, devS, '件', half, 190 + (rows.length > 1 && sumRows ? 26 : 0)) : empty, vzTableHtml(dates, devS, v => v || 0))}
+      </div>
+      ${card('trend', col ? `${esc(col.ja)}の推移` : '数字の列の推移', col ? `日ごとの平均・レーン別${refs.length ? '　点線は基準' : col.type === 'calc' ? '　歩留まりの下限は品目ごと' : ''}` : '数字の列がありません',
+        trend.some(s => s.vals.some(v => v != null)) ? vzLegend(trend) + vzLine('trend', dates, trend, unit, refs, W, 220) : empty,
+        vzTableHtml(dates, trend, v => v == null ? '—' : vzFmt(v) + unit), colSel)}`;
+  }
+  function vzTip(e) {
+    const h = e.target.closest('.vz-hit'), tip = $('vzTip');
+    document.querySelectorAll('#vzRoot .vz-cross').forEach(l => l.classList.add('d-none'));
+    if (!h) { tip.classList.add('d-none'); return; }
+    const key = h.dataset.vz, i = Number(h.dataset.i), S = vzData[key], d = vzData.dates[i];
+    const fmt = key === 'trend' ? (v) => v == null ? '記録なし' : vzFmt(v) + vzData.unit : (v) => `${v || 0}${key === 'rows' ? '行' : '件'}`;
+    const lines = S.map(s => `<div><i style="background:${s.color}"></i>${S.length > 1 ? esc(s.name) + '：' : ''}<b>${fmt(s.vals[i])}</b></div>`).join('');
+    const tot = key === 'rows' && S.length > 1 ? `<div class="vz-tip-tot">合計 ${S.reduce((n, s) => n + (s.vals[i] || 0), 0)}行</div>` : '';
+    tip.innerHTML = `<div class="vz-tip-d">${vzMD(d)}</div>${lines}${tot}`;
+    const cross = h.parentNode.querySelector('.vz-cross'), cx = Number(h.getAttribute('x')) + Number(h.getAttribute('width')) / 2;
+    if (cross) { cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.classList.remove('d-none'); }
+    const root = $('vzRoot').getBoundingClientRect(), r = h.getBoundingClientRect();
+    tip.classList.remove('d-none');
+    let left = r.left - root.left + r.width / 2 + 12;
+    if (left + tip.offsetWidth > root.width) left = r.left - root.left + r.width / 2 - tip.offsetWidth - 12;
+    tip.style.left = Math.max(0, left) + 'px';
+    tip.style.top = (r.top - root.top + 8) + 'px';
+  }
+  $('vzRoot').addEventListener('pointerover', vzTip);
+  $('vzRoot').addEventListener('pointerdown', vzTip);
+  $('vzRoot').addEventListener('pointerleave', () => { $('vzTip').classList.add('d-none'); document.querySelectorAll('#vzRoot .vz-cross').forEach(l => l.classList.add('d-none')); });
+  $('vzRoot').addEventListener('click', (e) => { const b = e.target.closest('[data-vz-table]'); if (b) { vzTable[b.dataset.vzTable] = !vzTable[b.dataset.vzTable]; renderCharts(); } });
+  $('vzRoot').addEventListener('change', (e) => { if (e.target.id === 'vzColSel') { vzCol = e.target.value; renderCharts(); } });
+  let vzResizeT = null;
+  window.addEventListener('resize', () => { clearTimeout(vzResizeT); vzResizeT = setTimeout(() => { if (!$('adminView').classList.contains('d-none')) renderCharts(); }, 200); });
+
   /* ---- 作業員（生徒）ごとの記録：管理者画面。上の「期間」で数える ---- */
   function peopleStats() {
     const from = $('rangeFrom').value, to = $('rangeTo').value, m = new Map();
@@ -5923,7 +6110,7 @@
   }
   const schoolText2 = (t) => schoolText(t);
   $('peopleCsv').addEventListener('click', exportPeopleCsv);
-  ['rangeFrom', 'rangeTo'].forEach(id => $(id).addEventListener('change', renderPeople));
+  ['rangeFrom', 'rangeTo'].forEach(id => $(id).addEventListener('change', () => { renderPeople(); renderCharts(); }));
 
   /* =========================================================
      起動
