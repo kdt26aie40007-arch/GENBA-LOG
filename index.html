@@ -844,8 +844,10 @@
       </div>
     </div>
 
+    <!-- 左の列：日報・人ごとの記録など（右の列は現場の設定） -->
+    <div class="col-lg-8 order-lg-2"><div class="row g-3">
     <!-- 製造記録（日報） -->
-    <div class="col-lg-8 order-lg-2" id="sheetPanelCol">
+    <div class="col-12" id="sheetPanelCol">
       <div class="panel">
         <div class="panel-head">
           <span><i class="bi bi-table"></i> 製造記録（日報） <small class="fw-normal text-muted">1日・1レーンで1枚。仮確認 → 本確認</small></span>
@@ -872,7 +874,7 @@
     </div>
 
     <!-- 作業員（生徒）ごとの記録 -->
-    <div class="col-lg-8 order-lg-2" id="peoplePanelCol">
+    <div class="col-12" id="peoplePanelCol">
       <div class="panel">
         <div class="panel-head">
           <span><i class="bi bi-people-fill"></i> 作業員ごとの記録 <small class="fw-normal text-muted">上の「期間」で数えます</small></span>
@@ -889,7 +891,7 @@
     </div>
 
     <!-- カスタムフォーム（衛生・安全チェック） -->
-    <div class="col-lg-8 order-lg-2 form-only" id="formPanelCol">
+    <div class="col-12 form-only" id="formPanelCol">
       <div class="panel">
         <div class="panel-head">
           <span><i class="bi bi-ui-checks-grid"></i> 衛生・安全チェック <small class="fw-normal text-muted">項目は自分で編集 → プレビュー → 公開</small></span>
@@ -911,7 +913,7 @@
     </div>
 
     <!-- 力量表 -->
-    <div class="col-lg-8 order-lg-2 skill-only" id="skillPanelCol">
+    <div class="col-12 skill-only" id="skillPanelCol">
       <div class="panel">
         <div class="panel-head">
           <span><i class="bi bi-person-badge"></i> 力量表 <small class="fw-normal text-muted">実績（記録から自動で数える）＋上司の認定</small></span>
@@ -924,6 +926,7 @@
         </div>
       </div>
     </div>
+    </div></div>
 
     <!-- 報告の内訳（データとして集計） -->
     <div class="col-lg-8 order-lg-3 hyg-only">
