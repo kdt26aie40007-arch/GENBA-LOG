@@ -341,6 +341,27 @@
   .stat-num { font-size: 2rem; font-weight: 800; color: var(--brand); line-height: 1.1; }
   .stat-box.warn .stat-num { color: var(--ng); }
   .stat-label { font-size: .8rem; color: #64748b; }
+  button.stat-box { width: 100%; border: 2px solid transparent; font: inherit; cursor: pointer; position: relative; }
+  button.stat-box::after { content: "\F282"; font-family: bootstrap-icons; position: absolute; right: .6rem; top: .55rem; font-size: .8rem; color: #94a3b8; transition: transform .15s; }
+  button.stat-box:hover { border-color: #cbd5e1; }
+  button.stat-box:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  button.stat-box.on { border-color: var(--brand); background: #f0f7f9; }
+  button.stat-box.on::after { transform: rotate(180deg); color: var(--brand); }
+  .stat-sub { font-size: .78rem; color: #475569; min-height: 1em; }
+  .stat-sub .wait { color: var(--ng); font-weight: 700; }
+  .stat-sub .ack { color: #15803d; font-weight: 700; }
+  .stat-detail { background: #fff; border: 2px solid var(--brand); border-radius: 1rem; padding: .8rem 1rem; }
+  .stat-detail .sd-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; font-weight: 800; margin-bottom: .5rem; flex-wrap: wrap; }
+  .sd-item { display: flex; align-items: center; gap: .75rem; padding: .55rem 0; border-top: 1px solid #e2e8f0; flex-wrap: wrap; }
+  .sd-item .sd-main { flex: 1 1 14rem; min-width: 0; }
+  .sd-item .sd-main small { color: #64748b; }
+  .sd-item .btn { min-height: 40px; }
+  .sd-state { display: inline-block; font-size: .8rem; font-weight: 800; border-radius: 999px; padding: .15rem .6rem; }
+  .sd-state.wait { background: #fee2e2; color: #b91c1c; }
+  .sd-state.ack { background: #dcfce7; color: #15803d; }
+  .sd-empty { color: #64748b; padding: .5rem 0; border-top: 1px solid #e2e8f0; }
+  .flash-target { animation: flashT 1.6s ease-out; }
+  @keyframes flashT { 0%, 40% { box-shadow: 0 0 0 4px #f59e0b; } 100% { box-shadow: 0 0 0 0 transparent; } }
 
   .record-scroll { max-height: 560px; overflow-y: auto; }
   .record-table thead th { position: sticky; top: 0; z-index: 1; }
@@ -832,12 +853,13 @@
     <summary><i class="bi bi-signpost-split"></i> 設定マップ <small class="text-muted fw-normal">どこで何を変える？ 押すとその場所へ移動します</small></summary>
     <div class="smap-grid" id="smapGrid"></div>
   </details>
-  <div class="row g-2 mb-3">
-    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num" id="statTotal">0</div><div class="stat-label" id="statTotalL">本日の記録</div></div></div>
-    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num" id="statUnconfirmed">0</div><div class="stat-label" id="statUnconfirmedL">未確認</div></div></div>
-    <div class="col-6 col-md-3"><div class="stat-box warn"><div class="stat-num" id="statAlert">0</div><div class="stat-label" id="statAlertL">要対応（未確認）</div></div></div>
-    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num" id="statJp">-</div><div class="stat-label" id="statJpL">本確認待ちの製造記録</div></div></div>
+  <div class="row g-2 mb-2" id="statRow">
+    <div class="col-6 col-md-3"><button type="button" class="stat-box" data-stat="today" aria-expanded="false" aria-controls="statDetail"><div class="stat-num" id="statTotal">0</div><div class="stat-label" id="statTotalL">本日の記録</div><div class="stat-sub" id="statTotalS"></div></button></div>
+    <div class="col-6 col-md-3"><button type="button" class="stat-box" data-stat="dev" aria-expanded="false" aria-controls="statDetail"><div class="stat-num" id="statUnconfirmed">0</div><div class="stat-label" id="statUnconfirmedL">未確認</div><div class="stat-sub" id="statUnconfirmedS"></div></button></div>
+    <div class="col-6 col-md-3"><button type="button" class="stat-box warn" data-stat="call" aria-expanded="false" aria-controls="statDetail"><div class="stat-num" id="statAlert">0</div><div class="stat-label" id="statAlertL">要対応（未確認）</div><div class="stat-sub" id="statAlertS"></div></button></div>
+    <div class="col-6 col-md-3"><button type="button" class="stat-box" data-stat="self" aria-expanded="false" aria-controls="statDetail"><div class="stat-num" id="statJp">-</div><div class="stat-label" id="statJpL">本確認待ちの製造記録</div><div class="stat-sub" id="statJpS"></div></button></div>
   </div>
+  <div class="stat-detail d-none mb-3" id="statDetail" role="region" aria-live="polite"></div>
 
   <div class="row g-3">
     <!-- 記録一覧 -->
@@ -3977,9 +3999,13 @@
       const t = ymd(new Date()), mine = sheets.filter(x => x.template === settings.template);
       $('statTotalL').textContent = '今日の製造記録（行）'; $('statTotal').textContent = mine.filter(x => x.date === t).reduce((n, x) => n + activeRows(x).length, 0);
       $('statUnconfirmedL').textContent = '要対応（本確認前の基準外）'; $('statUnconfirmed').textContent = mine.filter(x => x.status !== 'final').reduce((n, x) => n + sheetDevs(x).length, 0);
-      $('statAlertL').textContent = '呼び出し中（返事待ち）'; $('statAlert').textContent = calls.filter(c => callStatus(c) === 'open').length;
+      const ac = activeCalls(), nWait = ac.filter(c => callStatus(c) === 'open').length, nAck = ac.length - nWait;
+      $('statAlertL').textContent = '呼び出し中'; $('statAlert').textContent = ac.length;
+      $('statAlertS').innerHTML = ac.length ? `<span class="wait">返事待ち ${nWait}</span>・<span class="ack">向かっている ${nAck}</span>` : '';
       $('statJpL').textContent = '本確認待ち（仮確認済み）';
-      [['statUnconfirmed'], ['statAlert']].forEach(([id]) => $(id).closest('.stat-box').classList.toggle('warn', Number($(id).textContent) > 0));   // 0件なら赤くしない
+      $('statUnconfirmed').closest('.stat-box').classList.toggle('warn', Number($('statUnconfirmed').textContent) > 0);   // 0件なら赤くしない
+      $('statAlert').closest('.stat-box').classList.toggle('warn', nWait > 0);   // 全員が「わかりました」を押したら赤くしない
+      renderStatDetail();
     }
     $('sheetList').innerHTML = list.map(sh => {
       const dev = sheetDevs(sh).length, kg = activeRows(sh).reduce((s, r) => s + (Number(r.outKg) || 0), 0), nDel = sh.rows.length - activeRows(sh).length;
@@ -3992,6 +4018,75 @@
         <td><button type="button" class="btn btn-sm ${sh.status === 'self' ? 'btn-success' : 'btn-outline-dark'}" data-sheet="${esc(sh.id)}" style="min-height:40px">${sh.status === 'self' ? '確認する' : '開く'}</button></td></tr>`;
     }).join('');
   }
+  /* ---------- 上の4つの数字：押すと中身の一覧が開き、そこから記録へ移動 ---------- */
+  let statOpen = null;   // 開いている数字：today / dev / call / self
+  const activeCalls = () => calls.filter(c => !c.canceledAt && (callStatus(c) === 'open' || callStatus(c) === 'ack'))
+    .sort((a, b) => (callStatus(a) === 'open' ? 0 : 1) - (callStatus(b) === 'open' ? 0 : 1) || b.at.localeCompare(a.at));
+  // 製造記録からの呼び出しは recordId が "sheet:<製造記録のID>:<社員ID>"
+  const sheetOfCall = (c) => { const k = String(c.recordId || ''); if (!k.startsWith('sheet:')) return null; const id = k.slice(6, k.lastIndexOf(':')); return sheets.find(x => x.id === id) || null; };
+  const shName = (sh) => `${esc(sh.date.slice(5).replace('-', '/'))} ${esc(sh.lane)}`;
+  function renderStatDetail() {
+    document.querySelectorAll('#statRow [data-stat]').forEach(b => { const on = b.dataset.stat === statOpen; b.classList.toggle('on', on); b.setAttribute('aria-expanded', on); });
+    const box = $('statDetail');
+    if (!statOpen || HYGIENE_ON) { box.classList.add('d-none'); box.innerHTML = ''; return; }
+    const t = ymd(new Date()), mine = sheets.filter(x => x.template === settings.template);
+    const openBtn = (sh, label) => `<button type="button" class="btn btn-sm ${sh.status === 'self' ? 'btn-success' : 'btn-outline-dark'}" data-sd-sheet="${esc(sh.id)}">${label || (sh.status === 'self' ? '確認する' : '開く')}</button>`;
+    const badge = (sh) => `<span class="sh-badge ${sh.status}">${SH_STATUS[sh.status]}</span>`;
+    let title = '', items = [], empty = '';
+    if (statOpen === 'today') {
+      title = '<i class="bi bi-calendar-check"></i> 今日の製造記録';
+      items = mine.filter(x => x.date === t).sort((a, b) => a.lane.localeCompare(b.lane)).map(sh =>
+        `<div class="sd-item"><div class="sd-main"><b>${esc(sh.lane)}</b> <small>${activeRows(sh).length}行</small> ${badge(sh)}</div>${openBtn(sh)}</div>`);
+      empty = '今日の製造記録はまだありません';
+    } else if (statOpen === 'dev') {
+      title = '<i class="bi bi-exclamation-triangle-fill text-danger"></i> 本確認前の基準外';
+      items = mine.filter(x => x.status !== 'final' && sheetDevs(x).length).sort((a, b) => b.date.localeCompare(a.date)).map(sh =>
+        `<div class="sd-item"><div class="sd-main"><b>${shName(sh)}</b> <span class="badge alert-badge">基準外 ${sheetDevs(sh).length}件</span> ${badge(sh)}</div>${openBtn(sh)}</div>`);
+      empty = '本確認前の基準外はありません';
+    } else if (statOpen === 'call') {
+      title = '<i class="bi bi-megaphone-fill text-danger"></i> 呼び出し中の人';
+      items = activeCalls().map(c => {
+        const st = callStatus(c), sh = sheetOfCall(c);
+        const state = st === 'open'
+          ? `<span class="sd-state wait"><i class="bi bi-hourglass-split"></i> まだ返事なし</span>`
+          : `<span class="sd-state ack"><i class="bi bi-check-lg"></i> 「わかりました」済み・向かっています ${fmtDT(c.ackAt).split(' ')[1]}</span>`;
+        return `<div class="sd-item"><div class="sd-main"><b>${esc(c.name)}</b> さん ${state}<br>
+          <small>${fmtDT(c.at).split(' ')[1]} に ${esc(c.by)} が呼び出し・${esc(CALL_URGENCY[c.urgency].ja)}・${esc(CALL_REASONS[c.reason].ja)}${sh ? '・' + shName(sh) + 'の製造記録' : ''}</small></div>
+          ${sh ? openBtn(sh, '記録を開く') : ''}<button type="button" class="btn btn-sm btn-outline-success" data-call-done="${c.id}">対応済み</button>${st === 'open' ? `<button type="button" class="btn btn-sm btn-outline-secondary" data-call-cancel="${c.id}">取り消す</button>` : ''}</div>`;
+      });
+      empty = '呼び出し中の人はいません。製造記録を開くと、書いた人を呼び出せます';
+    } else if (statOpen === 'self') {
+      title = '<i class="bi bi-patch-check"></i> 本確認待ち（仮確認済み）';
+      items = mine.filter(x => x.status === 'self').sort((a, b) => b.date.localeCompare(a.date)).map(sh =>
+        `<div class="sd-item"><div class="sd-main"><b>${shName(sh)}</b> <small>${activeRows(sh).length}行・仮確認 ${esc(sh.selfBy || '')}</small>${sheetDevs(sh).length ? ` <span class="badge alert-badge">基準外 ${sheetDevs(sh).length}件</span>` : ''}</div>${openBtn(sh)}</div>`);
+      empty = '本確認待ちの製造記録はありません';
+    }
+    box.innerHTML = `<div class="sd-head"><span>${title}</span><span class="d-flex gap-2">
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-sd-go="list"><i class="bi bi-arrow-down-circle"></i> 製造記録の一覧へ移動</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-sd-close aria-label="閉じる"><i class="bi bi-x-lg"></i></button></span></div>
+      ${items.length ? items.join('') : `<div class="sd-empty">${empty}</div>`}`;
+    box.classList.remove('d-none');
+  }
+  function goSheetList() {
+    const el = $('sheetPanelCol'); if (!el || el.classList.contains('d-none')) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const p = el.querySelector('.panel') || el; p.classList.remove('flash-target'); void p.offsetWidth; p.classList.add('flash-target');
+  }
+  $('statRow').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-stat]'); if (!b) return;
+    if (HYGIENE_ON) { document.querySelector('.record-scroll')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    statOpen = statOpen === b.dataset.stat ? null : b.dataset.stat;
+    renderStatDetail();
+    if (statOpen) $('statDetail').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  $('statDetail').addEventListener('click', (e) => {
+    const s = e.target.closest('[data-sd-sheet]'); if (s) { openSheet(s.dataset.sdSheet); return; }
+    if (e.target.closest('[data-sd-go]')) { goSheetList(); return; }
+    if (e.target.closest('[data-sd-close]')) { statOpen = null; renderStatDetail(); return; }
+    const d = e.target.closest('[data-call-done]'); if (d) { closeCall(d.dataset.callDone, 'done'); return; }
+    const x = e.target.closest('[data-call-cancel]'); if (x) closeCall(x.dataset.callCancel, 'cancel');
+  });
+
   let openSheetId = null, shActs = null;
   function openSheet(id) {
     const sh = sheets.find(x => x.id === id); if (!sh) return;
