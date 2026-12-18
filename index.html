@@ -962,7 +962,8 @@
       <div class="panel">
         <div class="panel-head">
           <span><i class="bi bi-table"></i> 製造記録（日報） <small class="fw-normal text-muted">1日・1レーンで1枚。仮確認 → 本確認</small></span>
-          <button type="button" class="btn btn-outline-secondary btn-sm" id="prodSampleBtn"><i class="bi bi-magic"></i> 1週間分のサンプル</button>
+          <span class="d-flex gap-2 flex-wrap"><button type="button" class="btn btn-outline-secondary btn-sm" id="prodResetBtn" title="デモ用：今日の製造記録を消して、最初からやり直します"><i class="bi bi-arrow-counterclockwise"></i> 今日の分を最初から（デモ用）</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="prodSampleBtn"><i class="bi bi-magic"></i> 1週間分のサンプル</button></span>
         </div>
         <div class="panel-body">
           <div class="export-box">
@@ -5071,7 +5072,7 @@
     const sh = sheets.find(x => x.id === openSheetId); if (!sh) return;
     const devs = sheetDevs(sh);
     if (sh.status !== 'self') {
-      $('shActions').innerHTML = `<div class="small text-muted mt-2">${sh.status === 'draft' ? '作業員がまだ書いています。仮確認されると、ここで本確認できます。' : '本確認が済んでいます。'}</div>`;
+      $('shActions').innerHTML = `<div class="small text-muted mt-2">${sh.status === 'draft' ? '作業員がまだ書いています。仮確認されると、ここで本確認できます。' : '本確認が済んでいます。'}</div>` + demoResetHtml();
       return;
     }
     $('shActions').innerHTML = (devs.length ? `<div class="form-label fw-bold mt-2 mb-1">改善措置（何をしましたか）</div>
@@ -5080,7 +5081,32 @@
       `<input id="shBackNote" class="form-control mb-2" maxlength="80" placeholder="差し戻す理由（差し戻すときだけ）例：2行目のロット番号を確かめて">
       <div class="invalid-msg d-none" id="shErr"></div>
       <div class="d-flex gap-2"><button type="button" class="btn btn-outline-danger flex-fill fw-bold" id="shBack" style="min-height:52px"><i class="bi bi-arrow-return-left"></i> 差し戻す</button>
-      <button type="button" class="btn btn-success flex-fill fw-bold" id="shFinal" style="min-height:52px"><i class="bi bi-patch-check-fill"></i> 本確認する</button></div>`;
+      <button type="button" class="btn btn-success flex-fill fw-bold" id="shFinal" style="min-height:52px"><i class="bi bi-patch-check-fill"></i> 本確認する</button></div>` + demoResetHtml();
+  }
+  // ---- デモ用：記録を消して最初からやり直す（提出したあともう一度見せたいとき） ----
+  // 本番の記録は消さないのが決まり（差し戻しで直す）。なので「デモ用」とはっきり書き、確認してから消す
+  const demoResetHtml = () => `<div class="demo-reset mt-3 pt-2 border-top"><button type="button" class="btn btn-outline-secondary w-100" id="shReset" style="min-height:44px"><i class="bi bi-arrow-counterclockwise"></i> デモ用：この記録を消して最初からやり直す</button>
+    <div class="small text-muted mt-1">発表・練習で、提出したあとにもう一度やりたいとき用です。消した記録は戻りません（本番の記録は「差し戻す」で直してください）。</div></div>`;
+  function demoReset(list, label) {
+    if (!list.length) { toast('消す記録がありません'); return false; }
+    const n = list.reduce((k, sh) => k + activeRows(sh).length, 0);
+    if (!confirm(`【デモ用】${label}（${list.length}枚・${n}行と始業・終業点検・ロット）を消して、最初からやり直します。消した記録は戻りません。よろしいですか？`)) return false;
+    const ids = new Set(list.map(sh => sh.id));
+    sheets = sheets.filter(sh => !ids.has(sh.id));
+    calls = calls.filter(c => !(typeof c.recordId === 'string' && [...ids].some(id => c.recordId.startsWith(`sheet:${id}:`))));   // その記録からの呼び出しも消す
+    saveSheets(); saveCalls();
+    prodSel = null; if (typeof VS !== 'undefined') VS = null;
+    renderSheetsAdmin(); renderSheet(); renderAdmin(); renderCallBanner();
+    toast(`${label}を消しました。最初からやり直せます`);
+    return true;
+  }
+  function demoResetToday() {
+    const today = ymd(new Date());
+    demoReset(sheets.filter(sh => sh.template === settings.template && sh.date === today), '今日の製造記録');
+  }
+  function demoResetOpen() {
+    const sh = sheets.find(x => x.id === openSheetId); if (!sh) return;
+    if (demoReset([sh], `${sh.date.replace(/-/g, '/')} ${sh.lane}の製造記録`)) $('sheetOverlay').classList.add('d-none');
   }
   function finalConfirm() {
     const sh = sheets.find(x => x.id === openSheetId), by = $('confirmer').value.trim();
@@ -5724,6 +5750,7 @@
     else if (e.key === 'Enter') { $('cpOk').click(); e.preventDefault(); }
   });
   $('prodSampleBtn').addEventListener('click', addProdSamples);
+  $('prodResetBtn').addEventListener('click', demoResetToday);
   $('skillTable').addEventListener('click', (e) => { const b = e.target.closest('[data-skw]'); if (b) openSkill(b.dataset.skw, b.dataset.skt); });
   $('skLv').addEventListener('click', (e) => { const b = e.target.closest('[data-lv]'); if (b) setSkill(+b.dataset.lv); });
   ['skX', 'skClose'].forEach(id => $(id).addEventListener('click', () => $('skillOverlay').classList.add('d-none')));
@@ -5739,6 +5766,7 @@
     if (a) { const k = a.dataset.shact; shActs.has(k) ? shActs.delete(k) : shActs.add(k); renderSheetActions(); return; }
     if (e.target.closest('#shFinal')) finalConfirm();
     if (e.target.closest('#shBack')) sendBack();
+    if (e.target.closest('#shReset')) demoResetOpen();
   });
   $('clearBtn').addEventListener('click', clearAll);
   $('tplOptions').addEventListener('click', (e) => { const b = e.target.closest('[data-tpl]'); if (b) { readStations(); editingTemplate = b.dataset.tpl; renderTplOptions(); } });
