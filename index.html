@@ -704,6 +704,41 @@
     .report-text { max-width: none; text-align: right; }
     .chk-wrap { text-align: right; }
   }
+  /* ---- 声の入力（日本語） ---- */
+  .vbar { border: 2px solid #7c3aed; border-radius: .9rem; padding: .6rem .7rem; margin-bottom: .8rem; background: #faf5ff; }
+  .vbar-top { display: flex; gap: .6rem; align-items: stretch; flex-wrap: wrap; }
+  .vmic { flex: 1 1 260px; min-height: 72px; border: 0; border-radius: .8rem; background: #7c3aed; color: #fff; font-size: 1.25rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: .6rem; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .vmic small { display: block; font-size: .78rem; font-weight: 400; opacity: .9; }
+  .vmic .bi { font-size: 2rem; }
+  .vmic.listening { background: #dc2626; animation: vpulse 1s infinite; }
+  .vmic:disabled { background: #a8a29e; }
+  @keyframes vpulse { 0%,100% { box-shadow: 0 0 0 0 rgba(220,38,38,.5); } 50% { box-shadow: 0 0 0 10px rgba(220,38,38,0); } }
+  .vmode { display: flex; flex-direction: column; gap: .3rem; flex: 0 0 auto; }
+  .vmode button { min-height: 34px; border: 2px solid #7c3aed; background: #fff; color: #5b21b6; border-radius: .5rem; font-weight: 700; font-size: .9rem; padding: 0 .7rem; }
+  .vmode button.on { background: #ede9fe; }
+  .vwhy { margin-top: .5rem; color: #92400e; background: #fef3c7; border-radius: .5rem; padding: .45rem .6rem; font-size: .92rem; }
+  .vnote { margin-top: .5rem; background: #fff; border: 2px dashed #7c3aed; border-radius: .6rem; padding: .6rem; }
+  .vq { margin-top: .6rem; font-size: 1.2rem; font-weight: 700; color: #4c1d95; }
+  .vheard { font-size: 1.7rem; font-weight: 800; line-height: 1.3; margin: .3rem 0; word-break: break-all; min-height: 1.4em; }
+  .vheard:empty::before { content: '（話した言葉がここに大きく出ます）'; font-size: .95rem; font-weight: 400; color: #78716c; }
+  .verr { color: var(--ng, #dc2626); font-weight: 700; margin-bottom: .3rem; }
+  .vcands { display: flex; flex-direction: column; gap: .3rem; margin: .3rem 0; }
+  .vcands button { min-height: 52px; text-align: left; border: 2px solid #7c3aed; background: #fff; border-radius: .6rem; font-size: 1.05rem; padding: .2rem .7rem; }
+  .vcands b { display: inline-block; min-width: 2.2em; color: #7c3aed; }
+  .vdraft { width: 100%; border-collapse: collapse; margin: .3rem 0; background: #fff; font-size: 1.02rem; }
+  .vdraft th, .vdraft td { border: 1px solid #ddd6fe; padding: .3rem .5rem; }
+  .vdraft th { width: 38%; font-weight: 600; color: #57534e; }
+  .vdraft tr.cur th, .vdraft tr.cur td { background: #ede9fe; }
+  .vdraft td.ng { color: var(--ng, #dc2626); font-weight: 700; }
+  .vdraft .vhow { font-size: .75rem; color: #7c3aed; margin-left: .3rem; }
+  .vbtns { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .4rem; }
+  .vbtns button { flex: 1 1 110px; min-height: 52px; border-radius: .6rem; border: 2px solid #57534e; background: #fff; font-weight: 700; }
+  .vbtns button.vok { background: #16a34a; border-color: #16a34a; color: #fff; }
+  .vtry { display: flex; gap: .4rem; margin-top: .5rem; align-items: center; }
+  .vtry input { flex: 1; min-height: 40px; }
+  .vtry label { font-size: .85rem; color: #57534e; white-space: nowrap; }
+  .vbox-words { display: grid; grid-template-columns: 1fr; gap: .3rem; }
+  .vbox-words label { font-size: .85rem; }
 </style>
 </head>
 <body>
@@ -776,6 +811,8 @@
         <div class="d-flex gap-2 align-items-stretch"><input id="prodWorker" class="form-control" placeholder="例：TT-0123" autocomplete="off" autocapitalize="characters">
           <button type="button" class="btn btn-dark scan-btn" id="scanBtn"><i class="bi bi-qr-code-scan"></i> 社員証スキャン（QR）<span class="sub d-block" data-sub="scanBtn"></span></button></div></div>
     </div>
+    <div class="vbar d-none" id="voiceBar"><div id="voiceMain"></div>
+      <div class="vtry"><label for="vTry"><i class="bi bi-keyboard"></i> 文字で試す</label><input id="vTry" class="form-control form-control-sm" placeholder="例：ロット07、品目30101、12キロ" autocomplete="off"><button type="button" class="btn btn-outline-dark btn-sm" id="vTryGo" style="min-height:40px">試す</button></div></div>
     <div id="eqStart"></div>
     <div id="lotBlock"></div>
     <div class="small text-muted mb-1"><i class="bi bi-hand-index"></i> マスをタップして入力 <span class="sub d-inline" data-sub="tapCell"></span></div>
@@ -1073,6 +1110,18 @@
             </div>
           </div>
           <button type="button" class="btn btn-dark w-100 mt-3" id="saveSettings" style="min-height:48px"><i class="bi bi-check2"></i> 設定を保存</button>
+          <div class="io-box mt-3" id="voiceBox">
+            <div class="form-label fw-bold mb-1"><i class="bi bi-mic-fill"></i> 声の入力（日本語）</div>
+            <div class="small mb-2">声で入力した割合：<span id="voiceShare"></span></div>
+            <label class="small d-flex gap-2 align-items-center mb-2"><input type="checkbox" id="vsTts" class="form-check-input mt-0"> 確認を声で読み上げる</label>
+            <label class="form-label small mb-1" for="vsMode">最初の入れ方</label>
+            <select id="vsMode" class="form-select form-select-sm mb-2"><option value="seq">順番に聞く（1つずつ聞く）</option><option value="batch">まとめて言う（1回で何項目も）</option></select>
+            <label class="form-label small mb-1" for="vsMask">ロットの形（A＝英字・9＝数字・ほかはそのまま。空欄＝決めない）</label>
+            <input id="vsMask" class="form-control form-control-sm mb-2" placeholder="例：A-9999-99" autocomplete="off" maxlength="30">
+            <div class="form-label small mb-1">言葉の辞書（この言葉のあとに言った値が、その欄に入ります）</div>
+            <div class="vbox-words mb-2" id="vsWords"></div>
+            <button type="button" class="btn btn-outline-dark btn-sm w-100" id="vsSave" style="min-height:44px"><i class="bi bi-check2"></i> 声の設定を保存</button>
+          </div>
           <div class="io-box mt-3" id="ioBox">
             <div class="form-label fw-bold mb-1"><i class="bi bi-arrow-left-right"></i> 設定の書き出し・読み込み</div>
             <div class="small text-muted mb-2">今の「使う場所」の品目・表の列・点検・班をファイルにして、別の端末や別の会社に渡せます。記録（データ）は入りません。</div>
@@ -1877,6 +1926,11 @@
       // 設備点検（1レーン・1日）。始業＝朝一、終業＝帰る前
       equip: {
         start: [
+          // 身じたくの確認（仮の項目・管理者が変えられる）。衛生の項目なので、リーダーが全員分をまとめて確認する。✕は要対応になる
+          { key: 'hygHand', type: 'check', leader: true, ja: '手指消毒', t: JSON.parse(JSON.stringify(CHECKS.hand.t)) },
+          { key: 'hygWear', type: 'check', leader: true, ja: '服装・帽子・マスク', t: JSON.parse(JSON.stringify(CHECKS.wear.t)) },
+          { key: 'hygTool', type: 'check', leader: true, ja: '器具の洗浄・消毒', t: { vi: 'Rửa và khử trùng dụng cụ', id: 'Cuci & disinfeksi alat', my: 'ကိရိယာ ဆေးကြော ပိုးသတ်', km: 'លាង និងសម្លាប់មេរោគឧបករណ៍', en: 'Tools washed & sterilized', ko: '기구 세척·소독', zh: '器具清洗消毒' } },
+          { key: 'hygHealth', type: 'check', leader: true, ja: '体調', t: JSON.parse(JSON.stringify(CHECKS.health.t)) },
           { key: 'blade', type: 'check', ja: 'スライサー・カッターの刃（欠け・ゆるみなし）', t: { vi: 'Lưỡi máy thái/cắt (không mẻ, không lỏng)', id: 'Pisau mesin iris/potong (tidak gompal, tidak longgar)', my: 'လှီးစက်・ဖြတ်စက် ဓား (ပဲ့ခြင်း၊ ချောင်ခြင်း မရှိ)', km: 'កាំបិតម៉ាស៊ីនចិត/កាត់ (មិនបាក់ មិនរលុង)', en: 'Slicer/cutter blade (no chips, not loose)', ko: '슬라이서・커터 날 (이 빠짐・헐거움 없음)', zh: '切片机・切割机刀片（无缺口、无松动）' } },
           { key: 'metal', type: 'check', ja: 'テストピースで金属検出機が反応する', t: { vi: 'Máy dò kim loại phản ứng với mẫu thử', id: 'Detektor logam bereaksi dengan test piece', my: 'စမ်းသပ်အပိုင်းဖြင့် သတ္တုရှာစက် တုံ့ပြန်သည်', km: 'ម៉ាស៊ីនរកលោហៈមានប្រតិកម្មនឹងបំណែកសាកល្បង', en: 'Metal detector reacts to the test piece', ko: '테스트 피스에 금속 검출기가 반응함', zh: '金属探测器对测试块有反应' } },
           { key: 'scale', type: 'check', ja: 'はかりのゼロ点が合っている', t: { vi: 'Cân về đúng số 0', id: 'Timbangan tepat di nol', my: 'ချိန်ခွင် သုည မှန်သည်', km: 'ជញ្ជីងត្រូវលេខសូន្យ', en: 'Scale reads zero', ko: '저울 영점이 맞음', zh: '秤的零点正确' } },
@@ -2335,11 +2389,23 @@
     if (!TEMPLATES[settings.template]) settings.template = 'meat';
     if (settings.mode === 'school' || settings.mode === 'custom') settings.template = settings.mode; else if (settings.mode === 'factory' && ['school', 'custom'].includes(settings.template)) settings.template = 'meat';
     ensureStations();
+    voiceMigrate();
     applyProdCustom();
     backfillSnaps();
     applyModeLangs();
     const l = store.get(KEYS.lang);
     if (LANGS[l]) lang = l;
+  }
+  // 声の入力の版：始業点検に身じたくの4項目を足す（表を自分で変えた工場にも、1回だけ）
+  function voiceMigrate() {
+    if (settings.voiceInit) return;
+    const c = ((settings.prodCustom || {}).meat || {}).equip;
+    if (c && Array.isArray(c.start)) {
+      const add = PROD.meat.equip.start.filter(x => /^hyg/.test(x.key) && !c.start.some(y => y.key === x.key || String(y.ja || '').replace(/[\s（(].*$/, '') === x.ja)).map(x => JSON.parse(JSON.stringify(x)));
+      c.start.unshift(...add);
+    }
+    settings.voiceInit = 1;
+    store.set(KEYS.settings, JSON.stringify(settings));
   }
   // データの形：会社 ＞ 現場 ＞ エリア（QRを貼る単位） ＞ 対象（機械など・省略可） ＞ チェック項目
   // 前の版のデータ（targets がない）もそのまま読めるように足りないところを補う
@@ -2906,6 +2972,7 @@
      管理者画面
      ========================================================= */
   function renderAdmin() {
+    renderVoiceBox();
     if (typeof renderPeople === 'function') renderPeople();   // 作業員（生徒）ごとの記録
     const today = records.filter(r => isToday(r.time));
     const withReport = today.filter(r => r.report);
@@ -3854,6 +3921,7 @@
     $('prodLeader').textContent = leadersOf(sh.lane).join('、') || '未設定';
     $('eqEnd').innerHTML = equipHtml(sh, 'end', editable, true);
     renderCellPanel();
+    renderVoiceBar();
     const st = sh.status, back = st === 'draft' && sh.back;
     $('prodStatus').innerHTML =
       (st === 'self' ? `<div class="sheet-status self"><i class="bi bi-hourglass-split"></i> 仮確認済み（${esc(sh.selfBy)} ${fmtDT(sh.selfAt)}）・上司の確認待ち。直せません。<span class="sub" lang="${lang}">${esc(tr('waitBoss'))}</span></div>` : '') +
@@ -3861,21 +3929,28 @@
       (back ? `<div class="sheet-status back"><i class="bi bi-arrow-return-left"></i> 差し戻されました（${esc(sh.back.by)}）${sh.back.note ? '：' + esc(sh.back.note) : ''}<span class="sub" lang="${lang}">${esc(tr('sentBack'))}</span></div>` : '') +
       (editable && (sh.rows.length || eqDone(sh, 'start')) ? `<button type="button" class="self-btn" id="selfBtn"><i class="bi bi-check2-square"></i> リーダーが確認した（仮確認）<span class="sub" lang="${lang}">${esc(tr('leaderOk'))}</span></button>` : '');
   }
-  function addRow(same) {
-    const id = normId($('prodWorker').value);
-    if (!id) { toast('先に「今の担当（社員ID）」を入れてください', 'var(--ng)', tr('needId')); $('prodWorker').focus(); return; }
-    store.set(KEYS.lastWorker, id);
-    const sh = todaySheet(true), d = new Date();
-    if (prodDef().equip && !eqDone(sh, 'start')) {   // 朝一の設備点検をしてから製造に入る
-      prodSel = { eq: 'start', idx: eqMissing(sh, 'start')[0] }; prodBuf = '';
-      renderSheet(); toast('先に始業点検（朝一）をしてください', 'var(--ng)', tr('eqFirst')); return;
-    }
+  // 新しい行の土台（開始時刻・担当）。前の行の終了時刻が空なら、いまの時刻を入れる
+  function makeRow(sh, id) {
+    const d = new Date();
     const row = { id: newId(), time: `${pad(d.getHours())}:${pad(d.getMinutes())}`, worker: id, by: id, at: d.toISOString(), lang };   // lang：呼び出しを母語で出すため
-    const prev = activeRows(sh).slice(-1)[0], D0 = prodDef();
+    const prev = activeRows(sh).slice(-1)[0], D0 = PROD[sh.template];
     // 次の行を始めた時刻＝前の行の終了時刻（入っていなければ自動で入れる）
     if (prev && D0.cols.some(c => c.key === 'endTime') && (prev.endTime == null || prev.endTime === '')) {
       prev.endTime = row.time; prev.src = Object.assign({}, prev.src, { endTime: 'auto' });
     }
+    return row;
+  }
+  function addRow(same) {
+    const id = normId($('prodWorker').value);
+    if (!id) { toast('先に「今の担当（社員ID）」を入れてください', 'var(--ng)', tr('needId')); $('prodWorker').focus(); return; }
+    store.set(KEYS.lastWorker, id);
+    const sh = todaySheet(true);
+    if (prodDef().equip && !eqDone(sh, 'start')) {   // 朝一の設備点検をしてから製造に入る
+      prodSel = { eq: 'start', idx: eqMissing(sh, 'start')[0] }; prodBuf = '';
+      renderSheet(); toast('先に始業点検（朝一）をしてください', 'var(--ng)', tr('eqFirst')); return;
+    }
+    const prev = activeRows(sh).slice(-1)[0];
+    const row = makeRow(sh, id);
     if (same && prev) {   // 同じ品目・同じロットで続けて作るとき
       row.product = prev.product; row.lot = prev.lot; row.src = { product: 'copy', lot: 'copy' };
       if (prev.productSnap) row.productSnap = JSON.parse(JSON.stringify(prev.productSnap));
@@ -4107,6 +4182,660 @@
       ? `<b>${esc(limMsg(c))}</b><span class="sub" lang="${lang}">${esc(tr('limErr', { lo: c.lim[0], hi: c.lim[1], unit: c.unit || '' }))}</span>` : yMsg;
   }
   // 母語で話して入れる（数字のマス・備考）。音声認識が使えないときはキーで入れる
+  /* =========================================================
+     声の入力（日本語）：話した言葉を、決まった言葉の辞書で欄に振り分ける（AIは使わない）
+     ・ロット／品目／重さ／数量／○× を読み取る。最後は必ず確認してから記録する
+     ========================================================= */
+  /* =========================================================
+     声入力：言葉の振り分けと読み取り（画面に関係しない関数だけ。文字を入れて結果を返す）
+     ・辞書（項目を指す言葉）を見つけて、そのすぐ後ろの値をその項目に入れる
+     ・AIは使わない（ルールだけ）。日本語だけ
+     ========================================================= */
+  const VoiceCore = (() => {
+    // ひらがな→カタカナ、全角→半角、英字は大文字
+    const kata = (s) => String(s ?? '').normalize('NFKC').replace(/[\u3041-\u3096]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 0x60)).toUpperCase();
+    // 辞書や品目名と比べるときの形（空白・かっこ・中点などを消す）
+    const flat = (s) => kata(s).replace(/[\s　・、。,，.()（）「」『』\[\]【】:：\-ー－_/]/g, '');
+
+    /* ---- 数字の読み方 ---- */
+    const NUM_WORDS = [   // 長いものから
+      ['キュウ', '九'], ['キュー', '九'], ['ジュウ', '十'], ['ジュー', '十'], ['ヒャク', '百'], ['ビャク', '百'], ['ピャク', '百'], ['セン', '千'], ['ゼン', '千'],
+      ['ナナ', '七'], ['シチ', '七'], ['ハチ', '八'], ['ハッ', '八'], ['ロク', '六'], ['ロッ', '六'], ['イチ', '一'], ['イッ', '一'], ['ヨン', '四'], ['サン', '三'],
+      ['ゼロ', '〇'], ['レイ', '〇'], ['マル', '〇'], ['ニイ', '二'], ['ニー', '二'], ['ゴオ', '五'], ['ゴー', '五'], ['ニ', '二'], ['シ', '四'], ['ゴ', '五'], ['ク', '九']
+    ];
+    const KD = { '〇': '0', '零': '0', '一': '1', '二': '2', '三': '3', '四': '4', '五': '5', '六': '6', '七': '7', '八': '8', '九': '9' };
+    const NUM_CHARS = 'キュウージヒャクビピセンゼナシチハッロイヨサゼレマルニオゴ';
+    // 数字の読み（「じゅうにてんご」「十二点五」「12.5」「にいよんいちに」）を数字の文字列にする。読めなければ null
+    function parseJaNum(text) {
+      let s = kata(text).replace(/\s+/g, '');
+      let neg = false;
+      s = s.replace(/^(マイナス|-|−)/, () => { neg = true; return ''; });
+      s = s.replace(/(テン|点|\.)/g, '.');
+      NUM_WORDS.forEach(([w, k]) => { s = s.split(w).join(k); });
+      if (!s || !/^[0-9〇零一二三四五六七八九十百千.]+$/.test(s) || (s.match(/\./g) || []).length > 1 || s === '.') return null;
+      const [ip, fp] = s.split('.');
+      let int;
+      if (/[十百千]/.test(ip)) {   // 位取り（二千四百十二）
+        let total = 0, cur = '';
+        for (const ch of ip) {
+          const unit = { '十': 10, '百': 100, '千': 1000 }[ch];
+          if (unit) { total += (cur === '' ? 1 : Number(cur)) * unit; cur = ''; }
+          else cur += KD[ch] ?? ch;
+        }
+        int = String(total + (cur === '' ? 0 : Number(cur)));
+      } else int = [...ip].map(ch => KD[ch] ?? ch).join('');
+      if (int === '' && fp != null) int = '0';
+      if (fp != null && /[十百千]/.test(fp)) return null;
+      const frac = fp != null ? [...fp].map(ch => KD[ch] ?? ch).join('') : null;
+      if (frac === '') return null;
+      return (neg ? '-' : '') + int + (frac != null ? '.' + frac : '');
+    }
+
+    /* ---- ロット番号（英字・数字・記号） ---- */
+    const LETTERS = [   // 長いものから
+      ['ダブリュー', 'W'], ['ダブリュ', 'W'], ['エックス', 'X'], ['エイチ', 'H'], ['エッチ', 'H'], ['ジェイ', 'J'], ['ジェー', 'J'], ['ディー', 'D'], ['デー', 'D'], ['ティー', 'T'], ['テー', 'T'],
+      ['キュー', 'Q'], ['アール', 'R'], ['ゼット', 'Z'], ['ゼッド', 'Z'], ['ブイ', 'V'], ['ヴイ', 'V'], ['エー', 'A'], ['エイ', 'A'], ['ビー', 'B'], ['シー', 'C'], ['イー', 'E'], ['エフ', 'F'],
+      ['ジー', 'G'], ['アイ', 'I'], ['ケー', 'K'], ['ケイ', 'K'], ['エル', 'L'], ['エム', 'M'], ['エヌ', 'N'], ['ピー', 'P'], ['エス', 'S'], ['ユー', 'U'], ['ワイ', 'Y'], ['オー', '?']   // オー：数字の0か英字のOか、あとで決める
+    ];
+    const SYMBOLS = [['ハイフン', '-'], ['ダッシュ', '-'], ['マイナス', '-'], ['バー', '-'], ['スラッシュ', '/'], ['ドット', '.'], ['テン', '.'], ['点', '.']];
+    const NUM_TOKEN = NUM_WORDS.map(([w]) => w).concat(['〇', '零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '百', '千']);
+    // 発話を「英字・数字のかたまり・記号・あいまい（オー）」の並びにする
+    function lotTokens(text) {
+      let s = kata(text).replace(/(デス|デシタ|バン|ゴウ|ナンバー|NO)$/g, '').replace(/^(ハ|ノ|ガ|ヲ)(?!イフン|チ|ッ)/, '');
+      const out = []; let run = '';
+      const flush = () => { if (run) { const n = parseJaNum(run); if (n != null && /^\d+$/.test(n)) out.push({ t: 'D', v: n }); else if (n != null) out.push({ t: 'D', v: n.replace(/\D/g, '') }); run = ''; } };
+      while (s.length) {
+        if (/^[\s　、。,]/.test(s)) { flush(); s = s.slice(1); continue; }   // 区切り：数字のかたまりを分ける
+        let hit = null;
+        for (const [w, v] of SYMBOLS) if (s.startsWith(w)) { hit = { t: 'S', v, n: w.length }; break; }
+        if (!hit && /^[-‐−－ー/.]/.test(s)) hit = { t: 'S', v: s[0] === '/' ? '/' : s[0] === '.' ? '.' : '-', n: 1 };
+        if (!hit) for (const [w, v] of LETTERS) if (s.startsWith(w)) { hit = v === '?' ? { t: '?', n: w.length } : { t: 'L', v, n: w.length }; break; }
+        if (!hit && /^[A-Z]/.test(s)) hit = { t: 'L', v: s[0], n: 1 };
+        if (!hit && /^[0-9]/.test(s)) { run += s[0]; s = s.slice(1); continue; }
+        if (!hit) { const w = NUM_TOKEN.find(x => s.startsWith(x)); if (w) { run += w; s = s.slice(w.length); continue; } }
+        if (hit) { flush(); out.push(hit); s = s.slice(hit.n); continue; }
+        s = s.slice(1);   // 知らない文字は飛ばす
+      }
+      flush();
+      return out;
+    }
+    // マスク：A＝英字、9＝数字、それ以外＝その記号。例：A-9999-99
+    function parseLot(text, mask) {
+      const toks = lotTokens(text), chars = [];
+      toks.forEach(k => { if (k.t === 'D') chars.push(...[...k.v].map(v => ({ t: 'D', v }))); else chars.push(k.t === '?' ? { t: '?' } : { t: k.t, v: k.v }); });
+      if (!chars.length) return { value: '', ok: false, error: 'ロット番号が聞き取れませんでした' };
+      if (!mask) {
+        const v = chars.map((c, i) => c.t !== '?' ? c.v : ((chars[i - 1] || {}).t === 'D' || (chars[i + 1] || {}).t === 'D' ? '0' : 'O')).join('').replace(/^-+|-+$/g, '');
+        return { value: v, ok: !!v, error: v ? '' : 'ロット番号が聞き取れませんでした' };
+      }
+      let i = 0, v = '';
+      for (const m of mask) {
+        if (m === 'A' || m === '9') {
+          while (i < chars.length && chars[i].t === 'S') i++;   // 言った記号は、文字の位置では読み飛ばす
+          const c = chars[i];
+          if (!c) return { value: v, ok: false, error: `ロット番号が短いです（形：${mask}）` };
+          if (m === 'A') { if (c.t === 'L') v += c.v; else if (c.t === '?') v += 'O'; else return { value: v, ok: false, error: `${v.length + 1}文字目は英字です（形：${mask}）` }; }
+          else { if (c.t === 'D') v += c.v; else if (c.t === '?' || (c.t === 'L' && c.v === 'O')) v += '0'; else return { value: v, ok: false, error: `${v.length + 1}文字目は数字です（形：${mask}）` }; }
+          i++;
+        } else {
+          if (chars[i] && chars[i].t === 'S') i++;   // 言った記号を使う（言わなければマスクから補う）
+          v += m;
+        }
+      }
+      while (i < chars.length && chars[i].t === 'S') i++;
+      if (i < chars.length) return { value: v, ok: false, error: `ロット番号が長すぎます（形：${mask}）` };
+      return { value: v, ok: true, error: '' };
+    }
+    // 1文字ずつ区切って読み上げる形（「エル・ハイフン・2・4・1・2」）
+    const LETTER_READ = { A: 'エー', B: 'ビー', C: 'シー', D: 'ディー', E: 'イー', F: 'エフ', G: 'ジー', H: 'エイチ', I: 'アイ', J: 'ジェイ', K: 'ケー', L: 'エル', M: 'エム', N: 'エヌ', O: 'オー', P: 'ピー', Q: 'キュー', R: 'アール', S: 'エス', T: 'ティー', U: 'ユー', V: 'ブイ', W: 'ダブリュー', X: 'エックス', Y: 'ワイ', Z: 'ゼット' };
+    const spellOut = (v) => [...String(v)].map(ch => LETTER_READ[ch] || { '-': 'ハイフン', '/': 'スラッシュ', '.': 'ドット' }[ch] || ch).join('・');
+
+    /* ---- 重さ・数量（単位つき） ---- */
+    const UNIT_WORDS = [['キログラム', 'kg'], ['キロ', 'kg'], ['KG', 'kg'], ['グラム', 'g'], ['G', 'g'], ['ド', '℃'], ['度', '℃'], ['℃', '℃'], ['個', '個'], ['パック', 'パック'], ['箱', '箱'], ['ケース', 'ケース'], ['本', '本'], ['枚', '枚']];
+    const NUMEXPR = `(?:マイナス|-)?[0-9〇零一二三四五六七八九十百千.${NUM_CHARS}テン点]+`;
+    const UNIT_RE = new RegExp(`(${NUMEXPR})\\s*(${UNIT_WORDS.map(([w]) => w).join('|')})`, 'g');
+    // 数字の読みの、いちばん長く読める後ろの部分（「ヒンモク30101」の中の数字など）
+    function numAtEnd(s) { for (let i = 0; i < s.length; i++) { const n = parseJaNum(s.slice(i)); if (n != null) return { n, at: i }; } return null; }
+    function unitOf(w) { const u = UNIT_WORDS.find(([x]) => x === w); return u ? u[1] : null; }
+    // 単位を欄の単位にそろえる（グラム→kg など）。そろえられなければ null
+    function convert(num, from, to) {
+      const n = Number(num); if (!isFinite(n)) return null;
+      if (!from || !to || from === to) return n;
+      if (from === 'g' && to === 'kg') return Math.round(n / 1000 * 1000) / 1000;
+      if (from === 'kg' && to === 'g') return n * 1000;
+      return null;
+    }
+    // 値の部分から数字（と単位）を読む
+    function parseQty(text, colUnit) {
+      const s = kata(text).replace(/\s+/g, '').replace(/^(ハ|ガ|ヲ)(?!チ|ッ)/, '').replace(/(デス|デシタ)$/, '');
+      const UW = UNIT_WORDS.map(([w]) => w).join('|');
+      let m = new RegExp(`(${NUMEXPR})(${UW})`).exec(s), hit = null, u = null;
+      if (m) { hit = numAtEnd(m[1]); u = unitOf(m[2]); }
+      if (!hit) { const all = s.match(new RegExp(NUMEXPR, 'g')) || []; for (const x of all) { hit = numAtEnd(x); if (hit) break; } u = null; }
+      if (!hit) return null;
+      const v = convert(hit.n, u, colUnit);
+      return v == null ? { error: `単位（${u}）をこの欄の単位（${colUnit || 'なし'}）にそろえられません` } : { value: v, unit: u || colUnit || '' };
+    }
+
+    /* ---- はい／いいえ・命令 ---- */
+    const has = (s, words) => words.some(w => s.includes(flat(w)));
+    function parseYesNo(text) {
+      const s = flat(text);
+      if (has(s, ['もう一回', 'もういっかい', 'もう1回', 'わからない', 'わかりません', '分からない'])) return 'repeat';
+      if (has(s, ['異常あり', '問題あり', 'やってない', 'やっていない', 'してない', 'していない', '不合格'])) return false;
+      if (has(s, ['はい', 'OK', 'オッケー', 'オーケー', '大丈夫', '問題なし', '問題ない', '異常なし', '異常ない', 'やりました', 'しました', '合格', 'マル'])) return true;
+      if (has(s, ['いいえ', 'だめ', 'ダメ', '駄目', 'NG', 'エヌジー', 'まだ', 'バツ', 'ペケ'])) return false;
+      return null;
+    }
+    function parseCommand(text) {
+      const s = flat(text);
+      if (!s) return null;
+      if (has(s, ['キャンセル', 'やめる', 'やめます', '中止'])) return 'cancel';
+      if (has(s, ['違う', 'ちがう', 'やり直し', 'やりなおし'])) return 'redo';
+      if (/^(戻る|もどる|戻って|もどって)/.test(kata(text).replace(/\s/g, '')) || ['モドル', '戻ル'].includes(s)) return 'back';
+      if (/^(ハイ|確定|カクテイ|OK|オッケー|オーケー|ヨロシイ|ソレデ|ソウデス)/.test(s)) return 'ok';
+      return null;
+    }
+
+    /* ---- 振り分け ----
+       fields：[{ key, kind: 'lot'|'product'|'num'|'check'|'text', ja, unit, words: [言葉], weight: true（重さの欄） }]
+       opts：{ current（今聞いている項目のキー）, mask, products: [{ key, code, ja, retired }], weightWords: ['重さ','重量'] }
+       返り値：{ assign: { key: { value, text, ok, error, candidates } }, order: [key...], rest: '辞書に当たらなかった言葉' } */
+    function findKeywords(s, fields, extra) {
+      const list = [];
+      fields.forEach(f => (f.words || []).forEach(w => { const k = kata(w).replace(/\s/g, ''); if (k) list.push({ k, key: f.key }); }));
+      (extra || []).forEach(x => list.push(x));
+      list.sort((a, b) => b.k.length - a.k.length);
+      const hits = [], used = new Array(s.length).fill(false);
+      list.forEach(({ k, key }) => {
+        let from = 0, at;
+        while ((at = s.indexOf(k, from)) >= 0) {
+          if (!used.slice(at, at + k.length).some(Boolean)) { hits.push({ at, end: at + k.length, key }); for (let i = at; i < at + k.length; i++) used[i] = true; }
+          from = at + 1;
+        }
+      });
+      return hits.sort((a, b) => a.at - b.at);
+    }
+    const trimVal = (v) => v.replace(/^[\s　、。,:：=]+/, '').replace(/^(ハ|ノ|ガ|ヲ|デ)(?!イフン|チ|ッ|ン|イ$)/, '').replace(/[\s　、。,]+$/, '').replace(/(デス|デシタ|ニシテ|ニシテクダサイ)$/, '').trim();
+    function resolveProduct(text, products) {
+      const live = (products || []).filter(p => !p.retired);
+      const s = kata(text).replace(/\s+/g, '');
+      const digits = (() => { const m = s.match(/^[0-9A-Z-]+$/) ? s : null; if (m) return m; const n = parseJaNum(s); return n != null && /^\d+$/.test(n) ? n : null; })();
+      // 「2番」「にばん」：候補の番号で答えたとき
+      const pickNo = (() => { const m = s.match(/^(.+?)(バン|番)(メ|目)?$/); if (!m) return null; const n = parseJaNum(m[1]); return n != null && /^\d+$/.test(n) ? Number(n) : null; })();
+      if (pickNo != null) return { pickNo };
+      if (digits) {
+        const exact = live.find(p => p.code === digits);
+        if (exact) return { value: exact.key, text: `${exact.code} ${exact.ja}`, ok: true };
+        const hit = live.filter(p => p.code && p.code.startsWith(digits)).sort((a, b) => a.code < b.code ? -1 : 1);
+        if (hit.length === 1) return { value: hit[0].key, text: `${hit[0].code} ${hit[0].ja}`, ok: true };
+        if (hit.length > 1) return { ok: false, candidates: hit.slice(0, 9).map(p => ({ key: p.key, code: p.code, ja: p.ja })), more: hit.length, error: `「${digits}」で始まる品目が${hit.length}件あります。何番ですか？` };
+        return { ok: false, error: `コード「${digits}」の品目はありません` };
+      }
+      const f = flat(s); if (!f) return { ok: false, error: '品目が聞き取れませんでした' };
+      const byName = live.filter(p => { const n = flat(p.ja); return n && (n === f || f.includes(n) || n.includes(f)); });
+      const exact = byName.find(p => flat(p.ja) === f);
+      if (exact || byName.length === 1) { const p = exact || byName[0]; return { value: p.key, text: `${p.code ? p.code + ' ' : ''}${p.ja}`, ok: true }; }
+      if (byName.length > 1) return { ok: false, candidates: byName.slice(0, 9).map(p => ({ key: p.key, code: p.code, ja: p.ja })), more: byName.length, error: `「${text.trim()}」に合う品目が${byName.length}件あります。何番ですか？` };
+      return { ok: false, error: `「${text.trim()}」という品目はありません` };
+    }
+    function valueFor(f, text, opts) {
+      const v = trimVal(text);
+      if (!v) return null;
+      if (f.kind === 'lot') return Object.assign({ spoken: v }, parseLot(v, opts.mask));
+      if (f.kind === 'product') return resolveProduct(v, opts.products);
+      if (f.kind === 'check') { const yn = parseYesNo(v) ?? parseYesNo(text); return yn === true || yn === false ? { value: yn, text: yn ? '○' : '✕', ok: true } : yn === 'repeat' ? { repeat: true } : { ok: false, error: '「はい」か「いいえ」で答えてください' }; }
+      if (f.kind === 'num') { const q = parseQty(v, f.unit); return !q ? { ok: false, error: '数字が聞き取れませんでした' } : q.error ? { ok: false, error: q.error } : { value: q.value, text: `${q.value}${f.unit || ''}`, ok: true }; }
+      if (f.kind === 'text') return { value: text.trim(), text: text.trim(), ok: true };
+      return null;
+    }
+    function route(text, fields, opts) {
+      opts = opts || {};
+      const raw = String(text ?? ''), s = kata(raw);
+      const out = { assign: {}, order: [], rest: '' };
+      const put = (key, r) => { if (!r) return; out.assign[key] = r; if (!out.order.includes(key)) out.order.push(key); };
+      const wf = fields.filter(f => f.weight), filled = new Set(opts.filled || []);
+      const nextWeight = () => wf.find(f => !filled.has(f.key) && !out.assign[f.key]) || wf.find(f => !out.assign[f.key]) || wf[0];
+      // 「重さ」「重量」だけのときは、空いている重さの欄へ
+      const extra = (opts.weightWords || []).map(w => ({ k: kata(w).replace(/\s/g, ''), key: '__weight' }));
+      const hits = findKeywords(s, fields, extra);
+      const segs = [];
+      if (!hits.length || hits[0].at > 0) segs.push({ key: null, text: s.slice(0, hits.length ? hits[0].at : s.length) });
+      hits.forEach((h, i) => segs.push({ key: h.key, text: s.slice(h.end, i + 1 < hits.length ? hits[i + 1].at : s.length), kw: true }));
+      segs.forEach(seg => {
+        let t = seg.text;
+        // 単位つきの数字（「12キロ」「1200グラム」）は、言葉がなくても重さ・数量の欄へ
+        const own = seg.key === '__weight' ? '__weight' : (seg.key || opts.current);
+        if (own !== '__weight' && !(own && fields.find(f => f.key === own && f.kind === 'num'))) {
+          t = t.replace(UNIT_RE, (m, numTxt, uw) => {
+            const u = unitOf(uw), hit = numAtEnd(numTxt); if (!hit) return m;
+            const pre = numTxt.slice(0, hit.at);   // 数字の前にくっついた言葉は残す
+            let f = null;
+            if (u === 'kg' || u === 'g') f = nextWeight();
+            else if (u === '℃') f = fields.find(x => x.kind === 'num' && x.unit === '℃' && !out.assign[x.key]);
+            else f = fields.find(x => x.kind === 'num' && x.qty && !out.assign[x.key]);
+            if (!f) return m;
+            const v = convert(hit.n, u, f.unit);
+            put(f.key, v == null ? { ok: false, error: `単位（${u}）をこの欄の単位（${f.unit}）にそろえられません` } : { value: v, text: `${v}${f.unit || ''}`, ok: true });
+            filled.add(f.key);
+            return pre + ' ';
+          });
+        }
+        const key = seg.key === '__weight' ? (nextWeight() || {}).key : seg.key || opts.current;
+        const f = fields.find(x => x.key === key);
+        if (!f) { if (trimVal(t)) out.rest += (out.rest ? ' ' : '') + trimVal(t); return; }
+        if (out.assign[f.key] && !trimVal(t)) return;
+        const r = valueFor(f, t, opts);
+        if (r) { put(f.key, r); filled.add(f.key); }
+        else if (seg.kw && !out.assign[f.key]) out.order.includes(f.key) || out.order.push(f.key);   // 言葉だけで値がない：その項目を聞く
+      });
+      return out;
+    }
+    return { kata, flat, parseJaNum, lotTokens, parseLot, spellOut, parseQty, parseYesNo, parseCommand, resolveProduct, route };
+  })();
+  /* ---- 声の入力：アプリの画面とつなぐところ ---- */
+  const VOICE_NOTICE_KEY = 'genbaLog.voiceNotice.v1';
+  // 最初の辞書。管理者が言葉を足せる（例：ロットに「便」）
+  const VOICE_DEF_WORDS = {
+    product: ['品目', '品番', '商品コード', 'コード', 'アイテム'],
+    lot: ['ロット', 'ろっと', 'ロット番号', 'ロットナンバー', 'ロットNo', 'ロットナンバ', 'lot', '個体識別番号', '原料ロット'],
+    inKg: ['原料', '原料の重さ', '投入'],
+    outKg: ['製品', '製品の重さ', '出来上がり', '出来高'],
+    temp: ['品温', '温度'],
+    metal: ['金属検出機', '金属'],
+    note: ['備考', 'メモ'],
+    __weight: ['重さ', '重量']
+  };
+  const VOICE_QTY_UNITS = ['個', 'パック', '箱', 'ケース', '本', '枚'];
+  const VOICE_T = { vi: 'Nhập bằng giọng nói (nói tiếng Nhật)', id: 'Input suara (bicara bahasa Jepang)', my: 'အသံဖြင့် ထည့်ရန် (ဂျပန်လို ပြောပါ)', km: 'បញ្ចូលដោយសំឡេង (និយាយភាសាជប៉ុន)', en: 'Voice input (speak Japanese)', ko: '음성 입력 (일본어로 말하기)', zh: '语音输入（请说日语）' };
+  function voiceCfg(tpl) {
+    const v = ((settings.voice || {})[tpl || settings.template]) || {};
+    return { tts: v.tts !== false, mode: v.mode === 'batch' ? 'batch' : 'seq', mask: typeof v.mask === 'string' ? v.mask : '',
+      words: v.words && typeof v.words === 'object' ? v.words : {} };
+  }
+  function setVoiceCfg(patch) {
+    settings.voice = Object.assign({}, settings.voice, { [settings.template]: Object.assign(voiceCfg(), patch) });
+    saveSettingsData();
+  }
+  const voiceWordsOf = (key, ja) => [...new Set([ja].concat(VOICE_DEF_WORDS[key] || [], voiceCfg().words[key] || []).filter(Boolean))];
+  // 表の列 → 声で入れる項目
+  function voiceRowFields(D) {
+    const out = [];
+    (D ? D.cols : []).forEach(c => {
+      const kind = { select: 'product', lot: 'lot', num: 'num', check: 'check', text: 'text' }[c.type];
+      if (!kind) return;
+      const qty = kind === 'num' && VOICE_QTY_UNITS.includes(c.unit);
+      const words = voiceWordsOf(c.key, c.ja).concat(qty ? ['数量', '個数'] : []);
+      out.push({ key: c.key, kind, ja: c.ja, unit: c.unit || '', words, weight: kind === 'num' && ['kg', 'g'].includes(c.unit), qty, ask: kind !== 'text', c });
+    });
+    return out;
+  }
+  // 始業点検のまだの項目 → 声で入れる項目
+  function voiceEqFields(sh, by) {
+    const D = PROD[sh.template];
+    return eqMissing(sh, 'start').map(i => D.equip.start[i]).filter(it => it && ['check', 'num'].includes(it.type) && (!it.leader || isLeader(by, sh.lane)))
+      .map(it => ({ key: it.key, kind: it.type === 'check' ? 'check' : 'num', ja: it.ja, unit: it.unit || '', words: [it.ja], ask: true, c: it }));
+  }
+  const voiceProducts = (D) => Object.entries((D || {}).products || {}).map(([key, p]) => ({ key, code: p.code || '', ja: p.ja, retired: !!p.off }));
+  const voiceOpts = (D) => ({ mask: voiceCfg().mask, products: voiceProducts(D), weightWords: voiceWordsOf('__weight', '') });
+
+  let VS = null;          // 声の入力の途中の状態
+  let vRec = null, vDownAt = 0, vInterim = '', vNotice = false, vFatal = '';
+  const vSaid = [];       // 読み上げた文（試験用に最後の数件を残す）
+  function voiceAvail() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return { ok: false, why: 'このブラウザは声の入力に対応していません（Chrome・Edge・Safari で使えます）。ボタンで入力してください' };
+    if (navigator.onLine === false) return { ok: false, why: 'ネットがないため声の入力は使えません。ボタンで入力してください' };
+    return { ok: true };
+  }
+  function voiceSay(text) {
+    vSaid.push(text); if (vSaid.length > 20) vSaid.shift();
+    if (VS) VS.said = text;
+    if (voiceCfg().tts && 'speechSynthesis' in window) speakJa(text);
+  }
+  const voiceField = (k) => VS && VS.fields.find(f => f.key === k);
+  const vValText = (f, a) => {
+    if (!a) return '';
+    if (f.kind === 'check') return a.value ? '○' : '✕（要対応）';
+    if (f.kind === 'product') { const p = prodInfo(settings.template, { product: a.value }); return p ? prodLabel(p) : a.text || a.value; }
+    if (f.kind === 'num') return `${a.value}${f.unit}`;
+    return String(a.value);
+  };
+  const vSpeakVal = (f, a) => f.kind === 'lot' ? VoiceCore.spellOut(a.value) : f.kind === 'check' ? (a.value ? 'まる' : 'ばつ') : vValText(f, a).replace(/℃/g, '度').replace(/kg$/, 'キロ').replace(/\s+/g, ' ');
+  function voiceQuestion(f) {
+    if (!f) return '';
+    if (f.kind === 'check') return VS.kind === 'equip' ? `${f.ja}。「はい」か「いいえ」で答えてください` : `${f.ja}は、異常なしですか？`;
+    if (f.kind === 'product') return `${f.ja}は？（コードか名前）`;
+    if (f.kind === 'lot') return `${f.ja}は？`;
+    return `${f.ja}は？${f.unit ? `（${f.unit}）` : ''}`;
+  }
+
+  // 声の入力を始める（今の担当が入っていること）。始業点検がまだなら点検から
+  function voiceBegin() {
+    const by = normId($('prodWorker').value);
+    if (!by) { toast('先に「今の担当（社員ID）」を入れてください', 'var(--ng)', tr('needId')); $('prodWorker').focus(); return false; }
+    const D = prodDef(); if (!D) return false;
+    const sh = todaySheet(true);
+    if (sh.status !== 'draft') { toast('この日の記録は確認済みなので入れられません'); return false; }
+    const cfg = voiceCfg();
+    if (D.equip && !eqDone(sh, 'start')) {
+      const fields = voiceEqFields(sh, by);
+      if (!fields.length) { toast(`始業点検の残りはリーダー（${leadersOf(sh.lane).join('、') || '未設定'}）が確認します`, 'var(--ng)', tr('eqLeader')); return false; }
+      VS = { kind: 'equip', mode: 'seq', fields, vals: {}, cur: fields[0].key, stage: 'ask', by };
+      renderVoiceBar(); voiceSay(`始業点検をします。${voiceQuestion(fields[0])}`); return true;
+    }
+    const fields = voiceRowFields(D);
+    VS = { kind: 'row', mode: cfg.mode, fields, vals: {}, cur: (fields.find(f => f.ask) || {}).key, stage: 'ask', by };
+    renderVoiceBar();
+    voiceSay(cfg.mode === 'batch' ? 'まとめて言ってください。たとえば「品目30101、ロット07、原料12キロ」' : voiceQuestion(voiceField(VS.cur)));
+    return true;
+  }
+  function voiceEnd(msg, color) {
+    VS = null; if (vRec) { try { vRec.abort(); } catch (e) { /* 無視 */ } vRec = null; }
+    renderVoiceBar(); if (msg) { toast(msg, color); voiceSay(msg); }
+  }
+  // 次に聞く項目へ。全部そろったら確認
+  function voiceNext(prefix) {
+    const f = VS.fields.find(x => x.ask && !VS.vals[x.key]);
+    if (!f) {
+      VS.stage = 'confirm'; VS.cur = null; VS.cands = null;
+      const sum = VS.fields.filter(x => VS.vals[x.key]).map(x => `${x.ja}、${vSpeakVal(x, VS.vals[x.key])}`).join('。');
+      renderVoiceBar(); voiceSay(`${prefix || ''}${sum}。これでよろしいですか？「はい」で記録します`); return;
+    }
+    VS.stage = 'ask'; VS.cur = f.key;
+    renderVoiceBar(); voiceSay(`${prefix || ''}${voiceQuestion(f)}`);
+  }
+  // 1つの答えを入れる。だめなら VS.err・VS.cands に入れる
+  function voiceApply(f, a, how) {
+    const sh = todaySheet(false);
+    if (a.repeat) { VS.repeat = true; return; }
+    if (a.candidates) { VS.cands = { key: f.key, list: a.candidates, more: a.more }; VS.cur = f.key; return; }
+    if (a.pickNo != null) { VS.err = '先に品目を言ってください'; VS.cur = f.key; return; }
+    if (f.kind === 'lot') {
+      let code = voiceMatchLot(a.value, sh);
+      if (!code && !a.ok && a.spoken) code = voiceMatchLot(VoiceCore.parseLot(a.spoken, '').value, sh);   // 形に合わない短い言い方（「ロット07」）でも、登録済みの1つに決まれば使う
+      if (!code) {
+        const shown = a.value || a.spoken || '';
+        VS.err = !a.ok && a.error && !shown ? a.error : `ロット「${shown}」は今日のロットに登録されていません${!a.ok && a.error ? `（${a.error}）` : ''}`;
+        if (a.ok && isLeader(VS.by, sh.lane)) VS.lotNew = a.value;
+        VS.cur = f.key; delete VS.vals[f.key]; return;
+      }
+      VS.vals[f.key] = { value: code, how }; return;
+    }
+    if (!a.ok) { VS.err = a.error || '聞き取れませんでした'; VS.cur = f.key; delete VS.vals[f.key]; return; }
+    if (f.kind === 'num' && outLim(f.c, a.value)) { VS.err = limMsg(f.c); VS.cur = f.key; delete VS.vals[f.key]; return; }
+    VS.vals[f.key] = { value: a.value, how };
+  }
+  function voiceMatchLot(val, sh) {
+    const lots = (sh && sh.lots) || [], strip = (s) => String(s || '').toUpperCase().replace(/[^0-9A-Z]/g, ''), v = strip(val);
+    if (!v) return null;
+    const hit = lots.find(l => l.code === val) || lots.find(l => strip(l.code) === v);
+    if (hit) return hit.code;
+    const suf = lots.filter(l => strip(l.code).endsWith(v));   // 「ロット07」→「L-2412-07」（1つに決まるときだけ）
+    return suf.length === 1 ? suf[0].code : null;
+  }
+  // 話した言葉（または「文字で試す」）を受け取る
+  function voiceHandle(text, how) {
+    text = String(text || '').trim();
+    if (!text) return;
+    if (!VS && !voiceBegin()) return;
+    VS.heard = text; VS.err = ''; VS.lotNew = null; VS.repeat = false;
+    const cmd = VoiceCore.parseCommand(text), curF = voiceField(VS.cur);
+    const filledAsk = () => VS.fields.filter(x => x.ask && VS.vals[x.key]);
+    if (cmd === 'cancel') { voiceEnd('キャンセルしました。記録していません'); return; }
+    if (cmd === 'back') {
+      const done = filledAsk(), last = VS.stage === 'confirm' ? done[done.length - 1] : (() => { const i = VS.fields.indexOf(curF); return VS.fields.slice(0, Math.max(0, i)).filter(x => x.ask).pop(); })();
+      VS.cands = null;
+      if (last) { delete VS.vals[last.key]; VS.stage = 'ask'; VS.cur = last.key; renderVoiceBar(); voiceSay(`戻ります。${voiceQuestion(last)}`); }
+      else { renderVoiceBar(); voiceSay(`これより前はありません。${voiceQuestion(curF)}`); }
+      return;
+    }
+    if (cmd === 'redo') {
+      VS.cands = null;
+      if (VS.stage === 'confirm') { VS.vals = {}; voiceNext('はじめからやり直します。'); }
+      else {   // 直前に言った分を消して聞き直す
+        const ks = (VS.lastKeys || []).filter(k => VS.vals[k]), f0 = ks.length ? voiceField(ks[0]) : curF;
+        ks.forEach(k => delete VS.vals[k]); if (curF && !ks.length) delete VS.vals[curF.key];
+        VS.cur = f0 ? f0.key : VS.cur; VS.lastKeys = [];
+        renderVoiceBar(); voiceSay(`もう一度どうぞ。${voiceQuestion(f0)}`);
+      }
+      return;
+    }
+    if (cmd === 'ok' && VS.stage === 'confirm') { voiceSave(); return; }
+    if (cmd === 'ok' && !(curF && curF.kind === 'check')) { voiceNext(); return; }
+    // 品目の候補から「2番」などで選ぶ
+    if (VS.cands) {
+      const C = VS.cands, f = voiceField(C.key), r = VoiceCore.resolveProduct(text, C.list.map(x => ({ key: x.key, code: x.code, ja: x.ja })));
+      const pick = r.pickNo != null ? C.list[r.pickNo - 1] : r.ok ? C.list.find(x => x.key === r.value) : null;
+      if (r.pickNo != null && !pick) { VS.err = `${r.pickNo}番はありません。1〜${C.list.length}番で答えてください`; renderVoiceBar(); voiceSay(VS.err); return; }
+      if (pick) { VS.cands = null; VS.vals[f.key] = { value: pick.key, how }; VS.lastKeys = [f.key]; voiceNext(`${pick.code} ${pick.ja}。`); return; }
+      VS.cands = null;
+    }
+    const D = prodDef();
+    const r = VoiceCore.route(text, VS.fields, Object.assign(voiceOpts(D), { current: VS.stage === 'confirm' ? null : VS.cur, filled: Object.keys(VS.vals) }));
+    let askKey = null;
+    const before = new Set(Object.keys(VS.vals).filter(k => VS.vals[k]));
+    r.order.forEach(k => {
+      const f = voiceField(k); if (!f) return;
+      const a = r.assign[k];
+      if (!a) { if (!VS.vals[k] && !askKey) askKey = k; return; }   // 言葉だけで値がない → その項目を聞く
+      voiceApply(f, a, how);
+    });
+    VS.lastKeys = r.order.filter(k => VS.vals[k] && (!before.has(k) || r.assign[k]));
+    if (!r.order.length && !VS.err) VS.err = `「${text}」をどの欄にも振り分けられませんでした`;
+    if (VS.repeat) { renderVoiceBar(); voiceSay(voiceQuestion(curF)); return; }
+    if (VS.cands) {
+      const C = VS.cands;
+      renderVoiceBar(); voiceSay(`候補が${C.more || C.list.length}件あります。${C.list.slice(0, 5).map((x, i) => `${i + 1}番、${x.code} ${x.ja}`).join('。')}。何番ですか？`); return;
+    }
+    if (VS.err) { VS.stage = 'ask'; renderVoiceBar(); voiceSay(`${VS.err}。${voiceQuestion(voiceField(VS.cur))}`); return; }
+    if (askKey) { VS.stage = 'ask'; VS.cur = askKey; renderVoiceBar(); voiceSay(voiceQuestion(voiceField(askKey))); return; }
+    voiceNext();
+  }
+  // リーダーが、聞き取ったロットをその場で登録して使う
+  function voiceLotRegister() {
+    if (!VS || !VS.lotNew) return;
+    const sh = todaySheet(true), code = VS.lotNew;
+    if (!isLeader(VS.by, sh.lane)) { toast('ロットはレーンのリーダーが登録します', 'var(--ng)', tr('lotLeader')); return; }
+    if (code.length > LOT_MAX) { toast(`ロット番号は${LOT_MAX}文字までです`, 'var(--ng)'); return; }
+    sh.lots = sh.lots || [];
+    if (!sh.lots.some(l => l.code === code)) sh.lots.push({ id: newId(), code, by: VS.by, at: new Date().toISOString(), how: 'voice' });
+    saveSheets();
+    VS.vals.lot = { value: code, how: 'voice' }; VS.lotNew = null; VS.err = '';
+    renderSheet(); voiceNext(`ロット ${VoiceCore.spellOut(code)} を登録しました。`);
+  }
+  // 確認のあとに記録する
+  function voiceSave() {
+    const sh = todaySheet(true), D = PROD[sh.template], by = normId($('prodWorker').value) || VS.by, at = new Date().toISOString();
+    if (sh.status !== 'draft') { voiceEnd('この日の記録は確認済みなので入れられません'); return; }
+    if (VS.kind === 'equip') {
+      sh.equip = sh.equip || {}; sh.equip.start = sh.equip.start || {};
+      const ng = [];
+      VS.fields.forEach(f => {
+        const a = VS.vals[f.key]; if (!a) return;
+        const prevE = sh.equip.start[f.key], hist = (prevE && prevE.hist || []).slice();
+        if (prevE && prevE.v != null && prevE.v !== a.value) hist.push({ from: prevE.v, to: a.value, by, at, how: a.how });
+        sh.equip.start[f.key] = Object.assign({ v: a.value, by, at, how: a.how }, hist.length ? { hist } : {});
+        if (colDev(f.c, a.value)) ng.push(f.ja);
+      });
+      saveSheets(); prodSel = null; VS = null; renderSheet();
+      const left = eqMissing(sh, 'start').length;
+      const msg = `始業点検を記録しました${ng.length ? `。${ng.join('、')}が基準外です。要対応になりました` : ''}${left ? `（残り${left}項目）` : '。続けて製造の記録を入れられます'}`;
+      toast(msg, ng.length ? 'var(--ng)' : undefined); voiceSay(msg); return;
+    }
+    if (D.equip && !eqDone(sh, 'start')) { voiceEnd('先に始業点検（朝一）をしてください', 'var(--ng)'); return; }
+    store.set(KEYS.lastWorker, by);
+    const row = makeRow(sh, by);
+    row.src = {};
+    VS.fields.forEach(f => {
+      const a = VS.vals[f.key]; if (!a) return;
+      row[f.key] = a.value; row.src[f.key] = a.how;
+      if (f.kind === 'product' && hasMaster(sh.template)) { const sn = makeSnap(sh.template, a.value); if (sn) row.productSnap = sn; }
+    });
+    sh.rows.push(row);
+    const n = sh.rows.length, devs = D.cols.filter(c => colDev(c, row[c.key])).map(c => c.ja), yd = yieldDev(sh.template, row);
+    saveSheets(); prodSel = null; VS = null; renderSheet();
+    let msg = `${n}行目を記録しました`;
+    if (devs.length) { msg += `。${devs.join('、')}が基準を外れています`; toast(msg, 'var(--ng)', tr('outRange')); }
+    else if (yd) { msg += yd.kind === 'over' ? `。製品が原料より重くなっています（歩留まり ${yd.y}%）。重さを量り直してください` : `。歩留まりが低いです（${yd.y}%・下限 ${yd.min}%）。リーダーに伝えてください`; toast(msg, yd.kind === 'over' ? 'var(--ng)' : '#c2410c', tr(yd.kind === 'over' ? 'yOver' : 'yLow')); }
+    else toast(msg);
+    voiceSay(msg);
+  }
+
+  // ---- マイク（押して話す・タップ・スペースキー） ----
+  function voiceStart() {
+    const av = voiceAvail();
+    if (!av.ok) { vFatal = ''; renderVoiceBar(); toast(av.why, 'var(--ng)'); return; }
+    if (!store.get(VOICE_NOTICE_KEY)) { vNotice = true; renderVoiceBar(); return; }   // はじめの1回だけ、声の行き先を知らせる
+    if (!VS && !voiceBegin()) return;
+    if ('speechSynthesis' in window) speechSynthesis.cancel();   // 読み上げの声を拾わないように止める
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let rec; try { rec = new SR(); } catch (e) { toast('声の入力を始められませんでした', 'var(--ng)'); return; }
+    rec.lang = 'ja-JP'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
+    vRec = rec; vInterim = ''; vFatal = '';
+    let got = false;
+    rec.onresult = (e) => {
+      let fin = '', mid = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) fin += t; else mid += t; }
+      if (fin) { got = true; vInterim = ''; voiceHandle(fin, 'voice'); }
+      else { vInterim = mid; const h = $('vHeard'); if (h) h.textContent = mid; }
+    };
+    rec.onerror = (e) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') vFatal = 'マイクが使えません。アドレス欄の左の鍵（🔒）のマークから「マイク」を「許可」にして、もう一度押してください。ボタンでも入力できます';
+      else if (e.error === 'network') vFatal = 'ネットがないため声の入力は使えません。ボタンで入力してください';
+      else if (e.error === 'no-speech') { if (VS) VS.err = '声が聞こえませんでした。もう一度押して話してください'; }
+      else if (e.error === 'audio-capture') vFatal = 'マイクが見つかりません。マイクをつないでください。ボタンでも入力できます';
+    };
+    rec.onend = () => { if (vRec === rec) vRec = null; if (!got && vInterim && VS) { const t = vInterim; vInterim = ''; voiceHandle(t, 'voice'); return; } renderVoiceBar(); };
+    try { rec.start(); } catch (e) { vRec = null; }
+    renderVoiceBar();
+  }
+  function voicePress() {
+    if (vRec) { try { vRec.stop(); } catch (e) { /* 無視 */ } return; }
+    vDownAt = Date.now(); voiceStart();
+  }
+  function voiceRelease() {   // 長く押したときは、離したら聞き終わる（タップなら話し終わりで自動で止まる）
+    if (vRec && Date.now() - vDownAt > 600) { try { vRec.stop(); } catch (e) { /* 無視 */ } }
+  }
+
+  function renderVoiceBar() {
+    const box = $('voiceMain'); if (!box) return;
+    const D = prodDef(), sh = D ? todaySheet(false) : null, wrap = $('voiceBar');
+    const show = !!D && sh.status === 'draft';
+    wrap.classList.toggle('d-none', !show);
+    if (!show) { if (VS) VS = null; return; }
+    const av = voiceAvail(), cfg = voiceCfg(), L = lang, listening = !!vRec;
+    const mode = VS ? VS.mode : cfg.mode;
+    let h = `<div class="vbar-top">
+      <button type="button" class="vmic${listening ? ' listening' : ''}" id="vMic" ${av.ok ? '' : 'disabled aria-disabled="true"'} aria-pressed="${listening}">
+        <i class="bi ${listening ? 'bi-soundwave' : 'bi-mic-fill'}"></i><span>${listening ? '聞いています…（離す・もう一度押すと終わり）' : '声で入れる（日本語）'}
+        <small>押して話す・タップでも・スペースキーでも</small><small lang="${L}">${esc(VOICE_T[L] || '')}</small></span></button>
+      <div class="vmode" role="group" aria-label="声の入れ方">
+        <button type="button" data-vmode="seq" class="${mode === 'seq' ? 'on' : ''}" aria-pressed="${mode === 'seq'}">順番に聞く</button>
+        <button type="button" data-vmode="batch" class="${mode === 'batch' ? 'on' : ''}" aria-pressed="${mode === 'batch'}">まとめて言う</button>
+      </div></div>`;
+    if (!av.ok) h += `<div class="vwhy" id="vWhy"><i class="bi bi-info-circle"></i> ${esc(av.why)}</div>`;
+    if (vFatal) h += `<div class="vwhy" id="vWhy"><i class="bi bi-mic-mute"></i> ${esc(vFatal)}</div>`;
+    if (vNotice) h += `<div class="vnote" id="vNotice"><b><i class="bi bi-info-circle"></i> はじめに</b><div class="my-1">声は文字に変えるため、ブラウザの音声認識サービス（インターネットの向こう側）に送られます。</div>
+      <button type="button" class="btn btn-primary btn-sm" id="vNoticeOk" style="min-height:44px">わかった・使う</button> <button type="button" class="btn btn-outline-secondary btn-sm" id="vNoticeNo" style="min-height:44px">使わない</button></div>`;
+    if (VS) {
+      const curF = voiceField(VS.cur);
+      h += `<div class="vq" id="vQ">${VS.stage === 'confirm' ? '<i class="bi bi-check2-circle"></i> この内容でよいですか？「はい」で記録' : VS.cands ? '<i class="bi bi-list-ol"></i> 候補から選んでください。何番ですか？（押しても選べます）' : `<i class="bi bi-chat-dots"></i> ${esc(VS.kind === 'equip' ? '始業点検：' : '')}${esc(voiceQuestion(curF))}`}</div>
+        <div class="vheard" id="vHeard" aria-live="polite">${esc(VS.heard || '')}</div>
+        ${VS.err ? `<div class="verr" id="vErr" role="alert">${esc(VS.err)}</div>` : ''}
+        ${VS.lotNew ? `<button type="button" class="btn btn-warning w-100 mb-2 fw-bold" id="vLotNew" style="min-height:48px"><i class="bi bi-plus-lg"></i> ロット「${esc(VS.lotNew)}」を登録して使う（リーダー）</button>` : ''}
+        ${VS.cands ? `<div class="vcands" id="vCands">${VS.cands.list.map((x, i) => `<button type="button" data-vcand="${i}"><b>${i + 1}番</b> ${esc(x.code)} ${esc(x.ja)}</button>`).join('')}${VS.cands.more > VS.cands.list.length ? `<div class="small text-muted">ほか${VS.cands.more - VS.cands.list.length}件。もっと長く言ってください</div>` : ''}</div>` : ''}
+        <table class="vdraft" id="vDraft">${VS.fields.filter(f => f.ask || VS.vals[f.key]).map(f => { const a = VS.vals[f.key], ng = a && colDev(f.c, a.value);
+          return `<tr class="${f.key === VS.cur ? 'cur' : ''}" data-vkey="${esc(f.key)}"><th>${esc(f.ja)}</th><td class="${ng ? 'ng' : ''}">${a ? esc(vValText(f, a)) + `<span class="vhow">${a.how === 'voice' ? '声' : '手'}</span>` : '<span class="text-muted">—</span>'}</td></tr>`; }).join('')}</table>
+        <div class="vbtns">
+          ${VS.stage === 'confirm' ? '<button type="button" class="vok" id="vOk"><i class="bi bi-check-lg"></i> 確定（はい）</button>' : ''}
+          <button type="button" id="vRedo"><i class="bi bi-arrow-repeat"></i> やり直し</button>
+          <button type="button" id="vBack"><i class="bi bi-arrow-left"></i> 戻る</button>
+          <button type="button" id="vCancel"><i class="bi bi-x-lg"></i> キャンセル</button>
+        </div>`;
+    }
+    box.innerHTML = h;
+  }
+  $('voiceBar').addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('#vMic'); if (!b || b.disabled) return;
+    e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (err) { /* 無視 */ }
+    voicePress();
+  });
+  $('voiceBar').addEventListener('pointerup', (e) => { if (e.target.closest('#vMic')) voiceRelease(); });
+  $('voiceBar').addEventListener('keydown', (e) => { if (e.target.id === 'vMic' && (e.key === 'Enter')) { e.preventDefault(); voicePress(); } });
+  $('voiceBar').addEventListener('click', (e) => {
+    const t = e.target;
+    const m = t.closest('[data-vmode]');
+    if (m) { setVoiceCfg({ mode: m.dataset.vmode }); if (VS && VS.kind === 'row') VS.mode = m.dataset.vmode; renderVoiceBar(); return; }
+    if (t.closest('#vNoticeOk')) { store.set(VOICE_NOTICE_KEY, '1'); vNotice = false; renderVoiceBar(); voiceStart(); return; }
+    if (t.closest('#vNoticeNo')) { vNotice = false; renderVoiceBar(); return; }
+    if (t.closest('#vOk')) { voiceHandle('確定', 'tap'); return; }
+    if (t.closest('#vRedo')) { voiceHandle('やり直し', 'tap'); return; }
+    if (t.closest('#vBack')) { voiceHandle('戻る', 'tap'); return; }
+    if (t.closest('#vCancel')) { voiceHandle('キャンセル', 'tap'); return; }
+    if (t.closest('#vLotNew')) { voiceLotRegister(); return; }
+    const c = t.closest('[data-vcand]');
+    if (c && VS && VS.cands) { voiceHandle(`${Number(c.dataset.vcand) + 1}番`, 'tap'); return; }
+    if (t.closest('#vTryGo')) { const i = $('vTry'); voiceHandle(i.value, 'key'); i.value = ''; i.focus(); }
+  });
+  $('vTry').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); voiceHandle(e.target.value, 'key'); e.target.value = ''; } });
+  // フットスイッチ用：スペースキーを押している間だけ聞く（文字を入れる欄にいるときは使わない）
+  const vTyping = (el) => el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
+  const vOnSheet = () => { const v = $('prodView'); return v && !v.classList.contains('d-none') && v.offsetParent !== null && !$('voiceBar').classList.contains('d-none'); };
+  document.addEventListener('keydown', (e) => {
+    if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.altKey || e.metaKey || vTyping(e.target) || !vOnSheet()) return;
+    if (!document.querySelector('.modal.show, .overlay:not(.d-none)') && voiceAvail().ok) { e.preventDefault(); voicePress(); }
+  });
+  document.addEventListener('keyup', (e) => { if (e.code === 'Space' && !vTyping(e.target) && vOnSheet()) { e.preventDefault(); voiceRelease(); } });
+  window.addEventListener('online', () => renderVoiceBar());
+  window.addEventListener('offline', () => { if (vRec) { try { vRec.abort(); } catch (e) { /* 無視 */ } } renderVoiceBar(); });
+
+  // ---- 管理者：声の入力の設定・声で入れた割合 ----
+  function voiceShare(list) {
+    let voice = 0, all = 0;
+    const add = (how) => { if (!how || how === 'auto' || how === 'copy') return; all++; if (how === 'voice') voice++; };
+    list.forEach(sh => {
+      activeRows(sh).forEach(r => Object.values(r.src || {}).forEach(add));
+      ['start', 'end'].forEach(w => Object.values((sh.equip || {})[w] || {}).forEach(e => add(e && e.how)));
+    });
+    return { voice, all, pct: all ? Math.round(voice / all * 100) : null };
+  }
+  function renderVoiceBox() {
+    const box = $('voiceBox'); if (!box) return;
+    const D = prodDef();
+    box.classList.toggle('d-none', !D);
+    if (!D) return;
+    const cfg = voiceCfg(), since = ymd(new Date(Date.now() - 29 * 864e5));
+    const s = voiceShare(sheets.filter(x => x.template === settings.template && x.date >= since));
+    const keys = voiceRowFields(D).map(f => [f.key, f.ja]).concat([['__weight', '重さ（空いている方へ）']]);
+    $('voiceShare').innerHTML = s.pct == null ? 'まだ記録がありません' : `<b style="font-size:1.4rem">${s.pct}%</b>（声 ${s.voice}欄 ／ 全部 ${s.all}欄・この30日）`;
+    $('vsTts').checked = cfg.tts;
+    $('vsMode').value = cfg.mode;
+    if (document.activeElement !== $('vsMask')) $('vsMask').value = cfg.mask;
+    $('vsWords').innerHTML = keys.map(([k, ja]) => `<label>${esc(ja)}：<span class="text-muted">${esc(voiceWordsOf(k, k === '__weight' ? '' : ja).filter(w => !(cfg.words[k] || []).includes(w)).join('・'))}</span>
+      <input class="form-control form-control-sm" data-vword="${esc(k)}" value="${esc((cfg.words[k] || []).join('、'))}" placeholder="足す言葉（「、」区切り）${k === 'lot' ? ' 例：便' : ''}"></label>`).join('');
+  }
+  function saveVoiceBox() {
+    const mask = $('vsMask').value.trim().slice(0, 30), words = {};
+    document.querySelectorAll('#vsWords [data-vword]').forEach(i => {
+      const L = [...new Set(i.value.split(/[、,，\s]+/).map(w => w.trim().slice(0, 20)).filter(Boolean))].slice(0, 30);
+      if (L.length) words[i.dataset.vword] = L;
+    });
+    setVoiceCfg({ tts: $('vsTts').checked, mode: $('vsMode').value === 'batch' ? 'batch' : 'seq', mask, words });
+    renderVoiceBox(); toast('声の入力の設定を保存しました');
+  }
+  $('vsSave').addEventListener('click', saveVoiceBox);
+
+  // 試験・確認用：画面を通さずに振り分けを確かめる
+  window.GenbaVoice = {
+    core: VoiceCore,
+    fields: () => voiceRowFields(prodDef()),
+    route: (text, o) => VoiceCore.route(text, voiceRowFields(prodDef()), Object.assign(voiceOpts(prodDef()), o || {})),
+    say: (text) => voiceHandle(text, 'voice'),
+    state: () => VS ? JSON.parse(JSON.stringify({ kind: VS.kind, mode: VS.mode, stage: VS.stage, cur: VS.cur, vals: VS.vals, err: VS.err, cands: VS.cands, said: VS.said, heard: VS.heard, lotNew: VS.lotNew })) : null,
+    said: () => vSaid.slice(),
+    share: () => voiceShare(sheets.filter(x => x.template === settings.template))
+  };
   function listenCell(btn, onText) {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { $('cpHeard').textContent = 'この環境では音声入力が使えません。キーで入れてください。'; return; }
@@ -6257,6 +6986,7 @@
       ['company', 'bi-building', '会社名・作業場の名前', 'ヘッダーに出る名前'],
       ['lanes', 'bi-people', 'レーンとリーダー', 'タブレット1台ずつのグループと、まとめ役のID'],
       ['pc', 'bi-list-check', hasMaster(settings.template) ? '品目マスタ・表の列・点検項目' : '品目・表の列・点検項目', settings.template === 'meat' ? '品目コード・単位・歩留まりの下限、表の列、始業・終業点検' : hasMaster(settings.template) ? '品目コード・単位、表の列、始業・終業点検' : '品目、表の列、始業・終業点検'],
+      ['voice', 'bi-mic-fill', '声の入力', 'ロットの形・言葉の辞書・読み上げ・声で入れた割合'],
       ['pin', 'bi-key-fill', '管理者のPIN', '最初は1234。今のPINを入れて変える'],
       ['io', 'bi-arrow-left-right', '設定の書き出し・読み込み', '品目・列・点検・班をファイルで別の端末・会社へ'],
       ['csv', 'bi-download', 'CSVで出す', '期間を選んで、表計算ソフト用に出す'],
@@ -6269,7 +6999,7 @@
     if (k === 'wizard') { openCw('terms'); return; }
     if (k === 'pc') { if (isCustom()) openCw('products'); else openPc(); return; }
     if (k === 'help') { showView('worker'); setTimeout(openSetup, 200); return; }
-    const el = $({ mode: 'setMode', company: 'setCompany', lanes: 'setLanes', pin: 'pinBox', io: 'ioBox', csv: 'rangeCsv', sample: 'prodSampleBtn' }[k]);
+    const el = $({ mode: 'setMode', company: 'setCompany', lanes: 'setLanes', pin: 'pinBox', voice: 'voiceBox', io: 'ioBox', csv: 'rangeCsv', sample: 'prodSampleBtn' }[k]);
     if (!el) return;
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     el.classList.add('smap-flash'); setTimeout(() => el.classList.remove('smap-flash'), 1800);
@@ -6290,6 +7020,7 @@
     const data = { prodCustom: pick(settings.prodCustom) || null, yieldMin: hasMaster(tpl) ? null : pick(settings.yieldMin) || null, lanes: lanesOf().slice() };
     if (hasMaster(tpl)) data.itemMaster = { digits: ItemMaster.digits(tpl), items: ItemMaster.list(tpl) };   // 品目マスタ（コード・品目名・単位・下限・状態）
     if (isCustom()) data.terms = termsOf();
+    if ((settings.voice || {})[tpl]) data.voice = voiceCfg(tpl);   // 声の入力（ロットの形・辞書・読み上げ）
     if (withPrivate) { data.company = settings.company; data.line = settings.line; data.leaders = Object.fromEntries(lanesOf().map(l => [l, leadersOf(l).slice()])); }
     return { app: IO_APP, kind: IO_KIND, version: IO_VER, exportedAt: new Date().toISOString(), template: tpl, name: tpl === 'custom' ? (termsOf().record || '') : TEMPLATES[tpl].name, data };
   }
@@ -6388,6 +7119,13 @@
     }
     if (Array.isArray(d.lanes)) out.lanes = [...new Set(d.lanes.map(l => ioStr(l, 30)).filter(Boolean))].slice(0, 12);
     if (d.terms && typeof d.terms === 'object') { out.terms = {}; Object.keys(TERM_BASE).forEach(k => { out.terms[k] = ioStr(d.terms[k], 12) || TERM_BASE[k]; }); }
+    if (d.voice && typeof d.voice === 'object') {
+      const v = d.voice, words = {};
+      if (v.words && typeof v.words === 'object') Object.keys(v.words).slice(0, 60).forEach(k => {
+        if ((k === '__weight' || ioKey(k)) && Array.isArray(v.words[k])) { const L = [...new Set(v.words[k].map(w => ioStr(w, 20)).filter(Boolean))].slice(0, 30); if (L.length) words[k] = L; }
+      });
+      out.voice = { tts: v.tts !== false, mode: v.mode === 'batch' ? 'batch' : 'seq', mask: ioStr(v.mask, 30), words };
+    }
     if (typeof d.company === 'string') out.company = ioStr(d.company, 30);
     if (typeof d.line === 'string') out.line = ioStr(d.line, 30);
     if (d.leaders && typeof d.leaders === 'object' && out.lanes) {
@@ -6411,6 +7149,7 @@
       ${pc ? `${pc.products ? `<dt>品目（${act(pc.products).length}）</dt><dd>${li(act(pc.products))}</dd>` : ''}
       <dt>表の列（${act(pc.cols).length}）</dt><dd>${li(act(pc.cols))}</dd>
       <dt>始業点検／終業点検</dt><dd>${li(act(pc.equip.start))}／${li(act(pc.equip.end))}</dd>` : '<dt>品目・列・点検</dt><dd>最初の内容のまま</dd>'}
+      ${s.voice ? `<dt>声の入力</dt><dd>ロットの形：${esc(s.voice.mask || 'なし')}／足した言葉：${esc(Object.values(s.voice.words).flat().join('、') || 'なし')}</dd>` : ''}
       ${s.lanes ? `<dt>班・レーン</dt><dd>${li(s.lanes)}</dd>` : ''}
       ${s.company != null ? `<dt>名前</dt><dd>${esc(s.company)}／${esc(s.line || '')}</dd>` : ''}
       ${s.leaders ? `<dt>リーダー</dt><dd>${s.lanes.map(l => `${esc(l)}（${esc((s.leaders[l] || []).join('、') || 'なし')}）`).join('、')}</dd>` : ''}
@@ -6431,6 +7170,7 @@
     if (s.yieldMin) put('yieldMin', s.yieldMin);
     if (s.lanes && s.lanes.length) { put('lanes', s.lanes); if (!s.lanes.includes(store.get(KEYS.lane))) store.set(KEYS.lane, s.lanes[0]); }
     if (s.leaders) put('leaders', s.leaders);
+    if (s.voice) put('voice', s.voice);
     if (s.terms) settings.terms = s.terms;
     if (s.company != null) settings.company = s.company;
     if (s.line != null) settings.line = s.line;
