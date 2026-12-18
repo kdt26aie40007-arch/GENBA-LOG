@@ -242,6 +242,30 @@
   .keypad .k-mic { background: var(--brand); border-color: var(--brand); color: #fff; font-size: 1rem; }
   .keypad .k-mic.listening { background: var(--ng); border-color: var(--ng); }
   .keypad .k-mic .sub, .keypad .k-ok .sub { font-size: .7rem; font-weight: 600; }
+  /* 品目マスタ：記録画面のコード検索 */
+  .ip-search { position: relative; }
+  .ip-search .bi-search { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); color: #64748b; font-size: 1.2rem; }
+  .ip-search input { padding-left: 2.6rem; min-height: 58px; font-size: 1.5rem; font-weight: 800; letter-spacing: .06em; }
+  .ip-list { max-height: min(46vh, 430px); overflow-y: auto; border: 2px solid #cbd5e1; border-radius: .6rem; background: #fff; overscroll-behavior: contain; }
+  .ip-item { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 60px; padding: .4rem .85rem; border: 0; border-bottom: 1px solid #e2e8f0; background: #fff; color: #0f172a; text-align: left; }
+  .ip-item:last-child { border-bottom: 0; }
+  .ip-item.act { background: #eff6ff; box-shadow: inset 5px 0 0 #2563eb; }
+  .ip-item.on { background: #dbeafe; }
+  .ip-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 900; font-size: 1.25rem; min-width: 5.6em; }
+  .ip-name { flex: 1; font-weight: 800; line-height: 1.25; }
+  .ip-name .sub { display: block; font-size: .76rem; font-weight: 600; }
+  .ip-unit { font-size: .82rem; color: #475569; white-space: nowrap; }
+  .ip-tmp, .im-tmp { font-size: .72rem; font-weight: 800; color: #92400e; background: #fef3c7; border: 1px solid #f59e0b; border-radius: .3rem; padding: 0 .35rem; white-space: nowrap; }
+  .ip-none { padding: 1rem; color: #64748b; font-weight: 700; }
+  .p-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .82em; color: #475569; }
+  /* 品目マスタ：管理画面 */
+  .im-bar { border: 1px solid #e2e8f0; border-radius: .7rem; padding: .55rem .7rem; margin-bottom: .6rem; background: #fff; }
+  .im-bar label { font-size: .8rem; color: #475569; }
+  .im-note { font-size: .82rem; color: #92400e; background: #fffbeb; border-radius: .4rem; padding: .3rem .5rem; margin-bottom: .45rem; }
+  .im-code { width: 7.6rem !important; flex: none; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 800; }
+  .fe-row.retired { background: #f1f5f9; opacity: .8; }
+  .fe-row.retired input[data-pc="ja"] { text-decoration: line-through; }
+  .im-warn { font-size: .78rem; color: #b91c1c; font-weight: 700; align-self: end; }
   .cp-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .4rem; }
   .cp-opts button { min-height: 58px; border: 2px solid #cbd5e1; background: #fff; color: #0f172a; border-radius: .6rem; font-weight: 800; padding: .3rem .5rem; line-height: 1.2; }
   .cp-opts button.on { border-color: #2563eb; background: #dbeafe; }
@@ -1204,7 +1228,9 @@
     <div id="cwPane" class="d-none" data-noterm></div>
     <div id="pcList"></div>
     <div class="d-flex gap-2 mt-2" id="pcAddRow">
+      <input id="pcNewCode" class="form-control im-code d-none" maxlength="20" aria-label="追加するコード" placeholder="コード" autocomplete="off" spellcheck="false">
       <input id="pcNew" class="form-control" list="pcCand" maxlength="40" aria-label="追加する名前" autocomplete="off">
+      <datalist id="imUnits"></datalist>
       <datalist id="pcCand"></datalist>
       <button type="button" class="btn btn-outline-dark text-nowrap" id="pcAdd"><i class="bi bi-plus-lg"></i> 追加</button>
     </div>
@@ -1943,10 +1969,144 @@
   HDR_RGB.custom = '38,70,83';
   // 管理者が品目・点検項目を変えたときの元（最初の内容）。PROD は設定を重ねたもの（applyProdCustom）
   const PROD_BASE = JSON.parse(JSON.stringify(PROD));
+
+  /* =========================================================
+     品目マスタ（商品コード）
+     ・工場（食肉加工）と一から作るで使う。学校（牛）は今までどおり
+     ・読み書きは ItemMaster だけで行う。データベース（Supabase）に移すときは、この中の read / persist を差し替える
+     ・品目：{ id, key, code, ja, t, unit, yMin, status: 'active'|'retired', temp, order, createdAt, updatedAt }
+       id＝内部の固定ID（コードとは別）／key＝記録の行（r.product）に入れる値（昔からの品目は昔の key のまま）
+       code＝商品コード（文字列。先頭の0も残す）／temp＝仮のコード（デモ用・自動でつけたもの）
+     ・記録の行には、選んだときのコード・品目名・単位・下限を写して残す（r.productSnap）。マスタを変えても昔の記録は変わらない
+     ========================================================= */
+  const MASTER_TPLS = ['meat', 'custom'];
+  const hasMaster = (tpl) => MASTER_TPLS.includes(tpl);
+  // デモ用の仮の品目（コードの頭3桁が分類：101＝牛、201＝鶏、301＝豚）。本物の会社のコードではない
+  const ITEM_SEED = {
+    meat: [
+      ['10101', '牛肩ロース（ブロック）', 'kg', 80, 'beef_chuck'], ['10102', '牛肩ロース（スライス）', 'kg', 85], ['10103', '牛バラ（焼肉用）', 'kg', 85],
+      ['10104', '牛もも（ブロック）', 'kg', 82], ['10105', '牛こま切れ', 'kg', 92], ['10106', '牛すじ', 'kg', 90],
+      ['20101', '鶏もも（カット）', 'kg', 75, 'chicken'], ['20102', '鶏むね（カット）', 'kg', 78], ['20103', '鶏ささみ', 'kg', 80],
+      ['20104', '鶏手羽元', '個', 85], ['20105', '鶏ひき肉', 'パック', 95], ['20106', '鶏もも（唐揚げ用）', 'kg', 76],
+      ['30101', '豚ロース（ブロック）', 'kg', 82], ['30102', '豚ロース（スライス）', 'kg', 85, 'pork_loin'], ['30103', '豚バラ（ブロック）', 'kg', 85],
+      ['30104', '豚バラ（スライス）', 'kg', 88, 'pork_belly'], ['30105', '豚こま切れ', 'kg', 92, 'pork_koma'], ['30106', '豚肩ロース（スライス）', 'kg', 86],
+      ['30107', '豚ひき肉', 'パック', 95], ['30108', '豚もも（ブロック）', 'kg', 82]
+    ].map(([code, ja, unit, yMin, key]) => ({ code, ja, unit, yMin, key: key || null })),
+    custom: []
+  };
+  const ITEM_UNIT0 = { meat: 'kg', custom: '' };
+  const ITEM_UNITS = ['kg', 'g', '個', 'パック', '本', '枚', '箱', '食'];
+  const CODE_MAX = 20;
+  // コードを決まった形に：全角→半角、前後の空白を消す、英字は大文字、長音・全角ハイフンはハイフンに
+  const normCode = (v) => String(v ?? '').normalize('NFKC').replace(/[‐‑‒–—―ー−－]/g, '-').trim().toUpperCase();
+  const cmpCode = (a, b) => a.code < b.code ? -1 : a.code > b.code ? 1 : 0;
+  function newUuid() {
+    try { if (crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) { /* 古いブラウザ */ }
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => { const r = Math.random() * 16 | 0; return (ch === 'x' ? r : (r & 3 | 8)).toString(16); });
+  }
+  // コードのチェック。問題がなければ ''。items には廃止した品目も入れる（廃止した品目のコードも使い回せない）
+  function codeError(code, items, selfId, digits) {
+    if (!code) return 'コードを入れてください';
+    if (!/^[A-Z0-9-]+$/.test(code)) return '使える文字は、半角の英数字とハイフン（-）だけです';
+    if (code.length > CODE_MAX) return `コードは${CODE_MAX}文字までです`;
+    if (digits && code.length !== digits) return `コードは${digits}桁です（今 ${code.length}桁）`;
+    const dup = (items || []).find(x => x.id !== selfId && x.code === code);
+    if (dup) return dup.status === 'retired' || dup.off ? `コード ${code} は廃止した品目「${dup.ja}」で使っています。廃止した品目のコードは使い回せません` : `コード ${code} は「${dup.ja}」で使っています`;
+    return '';
+  }
+  // 仮のコード：9から始まる番号（桁数の設定があればその桁数）
+  function nextTempCode(items, digits) {
+    const len = digits && digits >= 2 ? digits : 5;
+    for (let n = 1; n < 100000; n++) {
+      const code = '9' + String(n).padStart(len - 1, '0');
+      if (code.length === len && !items.some(x => x.code === code)) return code;
+    }
+    return '9' + Date.now().toString().slice(-8);
+  }
+  const ItemMaster = (() => {
+    const KEY = 'genbaLog.items.v1';
+    let data = null;
+    const read = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); return o && typeof o === 'object' && o.tpls && typeof o.tpls === 'object' ? o : null; } catch (e) { return null; } };
+    const load = () => data || (data = read() || { v: 1, tpls: {} });
+    const persist = () => saveData(KEY, load());   // 保存できないときは赤い帯で知らせる
+    const copy = (o) => JSON.parse(JSON.stringify(o));
+    const list = (tpl) => copy(((load().tpls[tpl] || {}).items || []).slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0)));
+    return {
+      KEY,
+      has: (tpl) => !!load().tpls[tpl],
+      list,
+      digits: (tpl) => (load().tpls[tpl] || {}).digits || null,
+      replace(tpl, digits, items) { load().tpls[tpl] = { digits: digits || null, items: copy(items).map((x, i) => Object.assign(x, { order: i })) }; return persist(); },
+      remove(tpl) { delete load().tpls[tpl]; return persist(); },
+      reload() { data = null; },
+      // 記録画面の候補：コードの頭が合う有効な品目（数字以外を含むときは品目名の一部でも探す）。コード順
+      search(tpl, q) {
+        const qn = normCode(q), raw = String(q ?? '').normalize('NFKC').trim().toLowerCase();
+        let L = list(tpl).filter(x => x.status !== 'retired');
+        if (qn) {
+          const byName = /[^0-9]/.test(raw);
+          L = L.filter(x => x.code.startsWith(qn) || (byName && (x.ja.toLowerCase().includes(raw) || Object.values(x.t || {}).some(v => String(v).toLowerCase().includes(raw)))));
+        }
+        return L.sort(cmpCode);
+      }
+    };
+  })();
+  // 品目マスタがまだない業種：今の品目（設定で変えたもの・最初の品目）とデモ用の仮の品目から作る
+  function itemMasterEnsure(tpl) {
+    if (!hasMaster(tpl) || ItemMaster.has(tpl) || typeof settings === 'undefined') return;
+    const pc = settings.prodCustom || {}, c = pc[tpl] || {}, ym = (settings.yieldMin || {})[tpl] || {}, B = PROD_BASE[tpl].products, now = new Date().toISOString();
+    const seeds = ITEM_SEED[tpl] || [], items = [];
+    const src = Array.isArray(c.products) ? c.products : Object.entries(B).map(([key, p]) => ({ key, ja: p.ja, t: p.t }));
+    src.forEach(p => {
+      if (!p || !p.key || items.some(x => x.key === p.key)) return;
+      const sd = seeds.find(x => x.key === p.key), y = p.key in ym ? ym[p.key] : ((B[p.key] || {}).yMin ?? (sd ? sd.yMin : null));
+      items.push({ id: newUuid(), key: p.key, code: sd ? sd.code : '', ja: p.ja, t: p.t || {}, unit: sd ? sd.unit : ITEM_UNIT0[tpl], yMin: y ?? null,
+        status: p.off ? 'retired' : 'active', temp: true, createdAt: now, updatedAt: now });
+    });
+    seeds.forEach(sd => {
+      if (items.some(x => (sd.key && x.key === sd.key) || normItem(x.ja) === normItem(sd.ja))) return;
+      items.push({ id: newUuid(), key: sd.key || 'i_' + newId(), code: sd.code, ja: sd.ja, t: {}, unit: sd.unit, yMin: sd.yMin ?? null, status: 'active', temp: true, createdAt: now, updatedAt: now });
+    });
+    items.forEach(x => { if (!x.code) x.code = nextTempCode(items, null); });
+    items.sort(cmpCode);
+    ItemMaster.replace(tpl, null, items);
+    // 品目と下限は品目マスタに移したので、設定からは外す
+    let changed = false;
+    if (Array.isArray(c.products)) { delete c.products; changed = true; if (!Object.keys(c).length) delete pc[tpl]; }
+    if (settings.yieldMin && tpl in settings.yieldMin) { delete settings.yieldMin[tpl]; changed = true; }
+    if (changed) saveData(KEYS.settings, settings);
+  }
+  // 記録の行に写しておく品目の情報
+  function makeSnap(tpl, key) {
+    const P = ((PROD[tpl] || {}).products || {})[key];
+    return P ? { id: P.id || null, code: P.code || '', ja: P.ja, t: Object.assign({}, P.t || {}), unit: P.unit || '', yMin: P.yMin ?? null, temp: !!P.temp } : null;
+  }
+  // 行の品目を表示するとき：写しがあれば写し（記録したときのまま）、なければ今の品目
+  function prodInfo(tpl, r) {
+    if (!r || r.product == null || r.product === '') return null;
+    if (r.productSnap) return r.productSnap;
+    const P = ((PROD[tpl] || {}).products || {})[r.product];
+    return P ? { ja: P.ja, t: P.t || {}, code: P.code || '', unit: P.unit || '', yMin: P.yMin ?? null, temp: !!P.temp } : { ja: String(r.product), t: {}, code: '', unit: '' };
+  }
+  const prodLabel = (p) => p ? (p.code ? p.code + ' ' : '') + p.ja : '（空）';
+  // 写しのない昔の記録に、今の品目の写しをつける（品目マスタに移したときに1回だけ）
+  function backfillSnaps() {
+    let fixed = false;
+    sheets.forEach(sh => {
+      if (!hasMaster(sh.template)) return;
+      (sh.rows || []).forEach(r => { if (r.product && !r.productSnap) { const sn = makeSnap(sh.template, r.product); if (sn) { r.productSnap = sn; fixed = true; } } });
+    });
+    if (fixed) saveData(KEYS.sheets, sheets);
+  }
+
   function applyProdCustom() {
     Object.keys(PROD_BASE).forEach(tpl => {
       const B = PROD_BASE[tpl], D = PROD[tpl], c = ((typeof settings !== 'undefined' && settings.prodCustom) || {})[tpl];
-      if (c && c.products) {
+      if (hasMaster(tpl) && typeof settings !== 'undefined') {
+        itemMasterEnsure(tpl);
+        D.products = {};
+        ItemMaster.list(tpl).forEach(it => { D.products[it.key] = { ja: it.ja, t: it.t || {}, yMin: it.yMin ?? null, off: it.status === 'retired', code: it.code, unit: it.unit || '', id: it.id, temp: !!it.temp }; });
+      } else if (c && c.products) {
         D.products = {};
         c.products.forEach(p => { D.products[p.key] = Object.assign({ yMin: (B.products[p.key] || {}).yMin ?? null }, JSON.parse(JSON.stringify(p)), { t: p.t || {} }); });
       } else D.products = JSON.parse(JSON.stringify(B.products));
@@ -2078,6 +2238,8 @@
     lotAdd:    { vi: 'Đăng ký lô', id: 'Daftarkan lot', my: 'လော့ မှတ်ပုံတင်', km: 'ចុះឈ្មោះឡូត៍', en: 'Register lot', ko: '로트 등록', zh: '登记批号' },
     lotLeader: { vi: 'Trưởng dây chuyền sẽ đăng ký lô', id: 'Lot didaftarkan oleh ketua jalur', my: 'လော့ကို လိုင်းခေါင်းဆောင်က မှတ်ပုံတင်ပါမည်', km: 'ប្រធានខ្សែនឹងចុះឈ្មោះឡូត៍', en: 'The line leader registers lots', ko: '로트는 라인 리더가 등록합니다', zh: '批号由组长登记' },
     noLots:    { vi: 'Trưởng dây chuyền chưa đăng ký lô nguyên liệu', id: 'Ketua jalur belum mendaftarkan lot bahan', my: 'လိုင်းခေါင်းဆောင်က ကုန်ကြမ်း လော့ကို မမှတ်ပုံတင်ရသေးပါ', km: 'ប្រធានខ្សែមិនទាន់ចុះឈ្មោះឡូត៍វត្ថុធាតុដើមទេ', en: 'The line leader has not registered any material lots yet', ko: '라인 리더가 아직 원료 로트를 등록하지 않았습니다', zh: '组长还没有登记原料批号' },
+    ipHint:    { vi: 'Nhập phần đầu của mã để thu hẹp danh sách. Cũng có thể tìm theo tên.', id: 'Ketik awal kode untuk mempersempit daftar. Bisa juga cari dengan nama.', my: 'ကုဒ်၏ အစကို ရိုက်ထည့်ပြီး စာရင်းကို ကျဉ်းနိုင်သည်။ အမည်ဖြင့်လည်း ရှာနိုင်သည်။', km: 'វាយផ្នែកខាងដើមនៃលេខកូដ ដើម្បីបង្រួមបញ្ជី។ អាចស្វែងរកតាមឈ្មោះបានដែរ។', en: 'Type the start of the code to narrow the list. You can also search by name.', ko: '코드 앞부분을 입력하면 후보가 좁혀집니다. 이름으로도 찾을 수 있습니다.', zh: '输入代码的开头可以缩小候选范围，也可以按名称搜索。' },
+    ipNone:    { vi: 'Không có sản phẩm phù hợp', id: 'Tidak ada produk yang cocok', my: 'ကိုက်ညီသော ထုတ်ကုန် မရှိပါ', km: 'មិនមានផលិតផលដែលត្រូវគ្នាទេ', en: 'No matching product', ko: '해당하는 품목이 없습니다', zh: '没有符合的品目' },
     pickLot:   { vi: 'Chọn lô', id: 'Pilih lot', my: 'လော့ ရွေးပါ', km: 'ជ្រើសរើសឡូត៍', en: 'Choose a lot', ko: '로트 선택', zh: '选择批号' },
     leaderOk:  { vi: 'Trưởng dây chuyền đã kiểm tra (xác nhận tạm)', id: 'Ketua jalur sudah mengecek (konfirmasi sementara)', my: 'လိုင်းခေါင်းဆောင် စစ်ဆေးပြီး (ယာယီ အတည်ပြု)', km: 'ប្រធានខ្សែបានពិនិត្យ (បញ្ជាក់បណ្តោះអាសន្ន)', en: 'Line leader checked it (provisional)', ko: '라인 리더 확인 완료 (가확인)', zh: '组长已确认（临时确认）' },
     selfLeader:{ vi: 'Trưởng dây chuyền sẽ xác nhận tạm', id: 'Konfirmasi sementara dilakukan ketua jalur', my: 'ယာယီ အတည်ပြုချက်ကို လိုင်းခေါင်းဆောင်က လုပ်ပါမည်', km: 'ប្រធានខ្សែនឹងធ្វើការបញ្ជាក់បណ្តោះអាសន្ន', en: 'The line leader does the provisional check', ko: '가확인은 라인 리더가 합니다', zh: '临时确认由组长进行' },
@@ -2174,6 +2336,7 @@
     if (settings.mode === 'school' || settings.mode === 'custom') settings.template = settings.mode; else if (settings.mode === 'factory' && ['school', 'custom'].includes(settings.template)) settings.template = 'meat';
     ensureStations();
     applyProdCustom();
+    backfillSnaps();
     applyModeLangs();
     const l = store.get(KEYS.lang);
     if (LANGS[l]) lang = l;
@@ -3117,7 +3280,7 @@
     $('setMyLane').innerHTML = lanesOf().map(l => `<option ${l === myLane() ? 'selected' : ''}>${esc(l)}</option>`).join('');
     $('setLeaders').innerHTML = (isCustom() ? `<button type="button" class="btn btn-primary w-100 mb-3 fw-bold" id="cwOpen" style="min-height:48px"><i class="bi bi-magic"></i> 設定ウィザード<small class="d-block fw-normal">呼び方・品目・表の列・点検・班をまとめて決める</small></button>` : '') + `<div class="form-label fw-bold mb-1">レーンのリーダー（社員ID） <small class="text-muted fw-normal">${isSchool() ? '点検と仮確認をする人。' : 'ロットの登録と仮確認をする人。'}「、」区切りで複数OK</small></div>` +
       lanesOf().map(l => `<div class="input-group input-group-sm mb-1"><span class="input-group-text">${esc(l)}</span><input class="form-control" data-leader-lane="${esc(l)}" value="${esc(leadersOf(l).join('、'))}" placeholder="例：TT-0123"></div>`).join('') +
-      `<button type="button" class="btn btn-outline-dark w-100 mt-3 fw-bold" id="pcOpen" style="min-height:48px"><i class="bi bi-list-check"></i> 品目・表の列・点検項目を編集<small class="d-block fw-normal">品目と歩留まりの下限、製造記録の表の列、始業・終業点検の項目</small></button>`;
+      `<button type="button" class="btn btn-outline-dark w-100 mt-3 fw-bold" id="pcOpen" style="min-height:48px"><i class="bi bi-list-check"></i> ${hasMaster(settings.template) ? '品目マスタ' : '品目'}・表の列・点検項目を編集<small class="d-block fw-normal">${hasMaster(settings.template) ? '品目コード・単位・歩留まりの下限' : '品目と歩留まりの下限'}、製造記録の表の列、始業・終業点検の項目</small></button>`;
   }
   function saveSettings() {
     const modeBefore = modeOf(), modeAfter = $('setMode').value;
@@ -3484,13 +3647,15 @@
     if (c.type === 'check') return v ? '○' : '✕';
     return `${v}${c.unit || ''}`;
   }
+  // 品目の訂正は、訂正したときの品目名（コードつき）を残しているのでそれを出す
+  const histVal = (c, h, w, D) => h[w + 'Ja'] != null ? h[w + 'Ja'] : fmtVal(c, h[w], D);
   // 表の訂正・削除の履歴を1行ずつの文にする
   function histLines(sh) {
     const D = PROD[sh.template], out = [];
     sh.rows.forEach((r, i) => (r.hist || []).forEach(h => {
       if (h.key === '_row') { out.push(`${i + 1}行目を${h.action}${h.reason ? '（' + h.reason + '）' : ''}：${h.by} ${fmtDT(h.at)}`); return; }
       const c = D.cols.concat(D.colsOld || []).find(x => x.key === h.key); if (!c) return;
-      out.push(`${i + 1}行目 ${c.ja}：${fmtVal(c, h.from, D)} → ${fmtVal(c, h.to, D)}（${h.by} ${fmtDT(h.at)}）`);
+      out.push(`${i + 1}行目 ${c.ja}：${histVal(c, h, 'from', D)} → ${histVal(c, h, 'to', D)}（${h.by} ${fmtDT(h.at)}）`);
     }));
     ['start', 'end'].forEach(w => (D.equip ? D.equip[w] : []).forEach(it => {
       const e = ((sh.equip || {})[w] || {})[it.key];
@@ -3501,18 +3666,20 @@
   const rowHistText = (r, D) => (r.hist || []).map(h => {
     if (h.key === '_row') return `行を${h.action}${h.reason ? '(' + h.reason + ')' : ''}:${h.by} ${new Date(h.at).toLocaleString('ja-JP')}`;
     const c = D.cols.concat(D.colsOld || []).find(x => x.key === h.key);
-    return c ? `${c.ja}:${fmtVal(c, h.from, D)}→${fmtVal(c, h.to, D)}(${h.by} ${new Date(h.at).toLocaleString('ja-JP')})` : '';
+    return c ? `${c.ja}:${histVal(c, h, 'from', D)}→${histVal(c, h, 'to', D)}(${h.by} ${new Date(h.at).toLocaleString('ja-JP')})` : '';
   }).filter(Boolean).join(' / ');
   const rowYield = (r) => r.inKg > 0 && r.outKg != null && r.outKg !== '' ? Math.round(r.outKg / r.inKg * 1000) / 10 : null;
   // 歩留まりの下限（設定で変えたもの → なければ製品のサンプル値）
-  const yieldMin = (tpl, prod) => { const T = (settings.yieldMin || {})[tpl] || {}; if (prod in T) return T[prod];   // 空欄で保存＝下限なし
+  const yieldMin = (tpl, prod) => { const T = hasMaster(tpl) ? {} : (settings.yieldMin || {})[tpl] || {}; if (prod in T) return T[prod];   // 空欄で保存＝下限なし（品目マスタの業種はマスタの下限）
     const P = ((PROD[tpl] || {}).products || {})[prod]; return P && P.yMin != null ? P.yMin : null; };
+  // 行の下限：記録したときに写した下限 → なければ今の品目の下限
+  function rowYMin(tpl, r) { const sn = r && r.productSnap; return sn && 'yMin' in sn ? sn.yMin : yieldMin(tpl, r.product); }
   // 歩留まりの異常：over＝100％超え（入れ間違い・はかり間違いの疑い） / low＝下限より低い（取りこぼしなど）
   function yieldDev(tpl, r) {
     if (!((PROD[tpl] || {}).cols || []).some(c => c.type === 'calc')) return null;   // 歩留まりの列を消した
     const y = rowYield(r); if (y == null) return null;
     if (y > 100) return { kind: 'over', y };
-    const min = yieldMin(tpl, r.product);
+    const min = rowYMin(tpl, r);
     return min != null && y < min ? { kind: 'low', y, min } : null;
   }
   const yieldDevText = (d) => d.kind === 'over' ? `${d.y}%（100％超え：重さの入れ間違い・はかり間違いの疑い）` : `${d.y}%（下限 ${d.min}％より低い：取りこぼし・切り方を確認）`;
@@ -3639,7 +3806,8 @@
     const cellText = (c, r) => {
       const v = c.type === 'calc' ? rowYield(r) : r[c.key];
       if (v == null || v === '') return c.type === 'calc' ? '-' : '';
-      if (c.type === 'select') { const p = D.products[v]; return p ? `${esc(p.ja)}${subs ? `<span class="sub" lang="${L}">${esc((p.t || {})[L])}</span>` : ''}` : esc(v); }
+      if (c.type === 'select') { const p = hasMaster(sh.template) ? prodInfo(sh.template, r) : D.products[v];
+        return p ? `${p.code ? `<span class="p-code">${esc(p.code)}</span> ` : ''}${esc(p.ja)}${subs ? `<span class="sub" lang="${L}">${esc((p.t || {})[L])}</span>` : ''}` : esc(v); }
       if (c.type === 'check') return v ? '○' : '✕';
       if (c.type === 'calc') { const yd = yieldDev(sh.template, r);
         return `${v}%${yd ? ` <i class="bi bi-exclamation-triangle-fill"></i><span class="sub">${yd.kind === 'over' ? '100%超え' : '下限' + yd.min + '%'}</span>` : ''}`; }
@@ -3710,6 +3878,7 @@
     }
     if (same && prev) {   // 同じ品目・同じロットで続けて作るとき
       row.product = prev.product; row.lot = prev.lot; row.src = { product: 'copy', lot: 'copy' };
+      if (prev.productSnap) row.productSnap = JSON.parse(JSON.stringify(prev.productSnap));
     }
     sh.rows.push(row);
     const D = prodDef();
@@ -3758,11 +3927,14 @@
     }
     const r = sh.rows[prodSel.row];
     if (r.deleted) return;
-    const old = r[c.key];
+    const old = r[c.key], snapOf = c.type === 'select' && hasMaster(sh.template);
+    const newSnap = snapOf ? makeSnap(sh.template, v) : null;
     if (old != null && old !== '' && old !== v) {   // 直したら前の値を残す（紙の記録の二重線と同じ考え）
-      r.hist = (r.hist || []).concat({ key: c.key, from: old, to: v, by: normId($('prodWorker').value) || r.by, at: new Date().toISOString(), how });
+      r.hist = (r.hist || []).concat(Object.assign({ key: c.key, from: old, to: v, by: normId($('prodWorker').value) || r.by, at: new Date().toISOString(), how },
+        snapOf ? { fromJa: prodLabel(prodInfo(sh.template, r)), toJa: prodLabel(newSnap) } : {}));
     }
     r[c.key] = v;
+    if (snapOf) { if (newSnap) r.productSnap = newSnap; else delete r.productSnap; }   // 選んだときのコード・品目名・単位・下限を写す
     r.src = Object.assign({}, r.src, { [c.key]: how });   // どの入口から入れたか（音声・タップ・キー）
     r.editedAt = new Date().toISOString();
     if (colDev(c, r[c.key])) toast(`${c.ja}が基準を外れています（${c.rule || '✕'}）`, 'var(--ng)', tr('outRange'));
@@ -3823,6 +3995,39 @@
         <button type="button" id="delCancel" style="background:#f1f5f9">やめる<span class="sub d-block" lang="${L}">${esc(tr('cancelBtn'))}</span></button></div>`;
     $('cellPanel').classList.remove('d-none');
   }
+  // ---- 品目マスタ：コードの前方一致で探す（タップ・矢印キー＋Enterで選ぶ） ----
+  let ipQ = '', ipIdx = 0, ipFor = '', ipItems = [];
+  function ipMount(sh, t, hadFocus) {
+    const here = `${sh.id}:${prodSel.row}:${prodSel.col}`, first = here !== ipFor;
+    if (first) { ipFor = here; ipQ = ''; }
+    const inp = $('ipQ'); inp.value = ipQ;
+    renderIpList(first);
+    // PC（マウス）のときは入力欄にカーソルを置く。タブレットではキーボードが一覧を隠すので、押したときだけ出す
+    if (hadFocus || (first && window.matchMedia && matchMedia('(pointer: fine)').matches)) { inp.focus(); try { inp.setSelectionRange(ipQ.length, ipQ.length); } catch (e) { /* 無視 */ } }
+  }
+  function renderIpList(first) {
+    const box = $('ipList'); if (!box) return;
+    const sh = todaySheet(false), t = selTarget(sh); if (!t) return;
+    const L = lang, cur = t.val;
+    ipItems = ItemMaster.search(sh.template, ipQ);
+    if (first) ipIdx = Math.max(0, ipItems.findIndex(x => x.key === cur));
+    ipIdx = Math.min(Math.max(0, ipIdx), Math.max(0, ipItems.length - 1));
+    box.innerHTML = ipItems.length ? ipItems.map((x, i) => `<button type="button" role="option" id="ipOpt${i}" data-opt="${esc(x.key)}" aria-selected="${i === ipIdx}" class="ip-item${cur === x.key ? ' on' : ''}${i === ipIdx ? ' act' : ''}">
+        <span class="ip-code">${esc(x.code)}</span><span class="ip-name">${esc(x.ja)}${(x.t || {})[L] ? `<span class="sub" lang="${L}">${esc(x.t[L])}</span>` : ''}</span>
+        ${x.unit ? `<span class="ip-unit">${esc(x.unit)}</span>` : ''}${x.temp ? '<span class="ip-tmp" title="デモ用の仮のコード">仮</span>' : ''}</button>`).join('')
+      : `<div class="ip-none" role="status">該当する品目がありません<span class="sub d-block" lang="${L}">${esc(tr('ipNone'))}</span></div>`;
+    const inp = $('ipQ'); if (inp) { if (ipItems.length) inp.setAttribute('aria-activedescendant', 'ipOpt' + ipIdx); else inp.removeAttribute('aria-activedescendant'); }
+    const act = $('ipOpt' + ipIdx); if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest' });
+  }
+  function ipKey(e) {
+    if (e.target.id !== 'ipQ') return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); ipIdx += e.key === 'ArrowDown' ? 1 : -1; renderIpList(); }
+    else if (e.key === 'Enter') { e.preventDefault(); const x = ipItems[ipIdx]; if (x) commitCell(x.key, 'key'); }
+    else if (e.key === 'Escape' && ipQ) { e.preventDefault(); ipQ = ''; e.target.value = ''; ipIdx = 0; renderIpList(); }
+  }
+  $('cellPanel').addEventListener('input', (e) => { if (e.target.id !== 'ipQ') return; ipQ = e.target.value; ipIdx = 0; renderIpList(); });
+  $('cellPanel').addEventListener('keydown', ipKey);
+
   function renderCellPanel() {
     const sh = todaySheet(false);
     if (prodSel && prodSel.delRow != null && sh.status === 'draft') { renderDeletePanel(sh); return; }
@@ -3853,6 +4058,12 @@
         ? `<div class="small fw-bold mt-1">選ぶ <span lang="${L}">${esc(tr('pickLot'))}</span></div><div class="cp-opts mt-1">${lots.map(l =>
             `<button type="button" data-lot="${esc(l.code)}" class="${t.val === l.code ? 'on' : ''}" style="font-size:1.2rem">${esc(l.code)}<span class="sub d-block">${esc(l.by)} ${fmtTime(l.at)}</span></button>`).join('')}</div>`
         : `<div class="sheet-status back mt-2">リーダーがまだ原料ロットを登録していません<span class="sub" lang="${L}">${esc(tr('noLots'))}</span></div>`;
+    } else if (c.type === 'select' && hasMaster(sh.template)) {   // 品目マスタ：コードの頭で探して選ぶ
+      body = `<div class="ip-search mt-2"><i class="bi bi-search" aria-hidden="true"></i>
+          <input id="ipQ" class="form-control" inputmode="numeric" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" maxlength="40"
+            role="combobox" aria-expanded="true" aria-controls="ipList" aria-autocomplete="list" aria-label="品目コードで探す" placeholder="コードの頭を入力（例：301）"></div>
+        <div class="small text-muted mt-1">コードの頭を入れると候補がしぼれます。名前でも探せます <span lang="${L}">${esc(tr('ipHint'))}</span></div>
+        <div class="ip-list mt-2" id="ipList" role="listbox" aria-label="品目の候補"></div>`;
     } else if (c.type === 'select') {
       const cur = t.val;
       body = `<div class="cp-opts mt-2">${Object.entries(D.products).filter(([, p]) => !p.off).map(([k, p]) =>
@@ -3873,10 +4084,12 @@
     let hist = [];
     if (prodSel.eq) { const e = ((sh.equip || {})[prodSel.eq] || {})[c.key]; hist = (e && e.hist) || []; }
     else if (prodSel.row != null && sh.rows[prodSel.row]) hist = (sh.rows[prodSel.row].hist || []).filter(h => h.key === c.key);
-    const histHtml = hist.length ? `<div class="cp-hist"><b>訂正の履歴</b> <span lang="${L}">${esc(tr('fixHist'))}</span><br>${hist.map(h => `${esc(fmtVal(c, h.from, D))} → ${esc(fmtVal(c, h.to, D))}（${esc(h.by)} ${fmtTime(h.at)}）`).join('<br>')}</div>` : '';
+    const histHtml = hist.length ? `<div class="cp-hist"><b>訂正の履歴</b> <span lang="${L}">${esc(tr('fixHist'))}</span><br>${hist.map(h => `${esc(histVal(c, h, 'from', D))} → ${esc(histVal(c, h, 'to', D))}（${esc(h.by)} ${fmtTime(h.at)}）`).join('<br>')}</div>` : '';
+    const hadFocus = document.activeElement && document.activeElement.id === 'ipQ';
     $('cellPanel').innerHTML = title + histHtml + body;
     $('cellPanel').classList.remove('d-none');
     if ($('cpVal')) updateCpVal();
+    if ($('ipQ')) ipMount(sh, t, hadFocus);
   }
   function updateCpVal() {
     const c = selTarget(todaySheet(false)).c;
@@ -4180,18 +4393,21 @@
     const list = sheets.filter(x => x.template === settings.template && x.date >= range.from && x.date <= range.to)
       .sort((a, b) => a.date.localeCompare(b.date) || a.lane.localeCompare(b.lane));
     const cols = D.cols.concat((D.colsOld || []).filter(c => list.some(sh => sh.rows.some(r => r[c.key] != null && r[c.key] !== ''))));
-    const head = ['日付', 'レーン', '行', ...cols.map(c => c.ja + (c.unit ? `(${c.unit})` : c.type === 'calc' ? '(%)' : '')), '歩留まりの下限(%)', '基準外', '入れ方（音声で入れた列）', '訂正の履歴',
+    const master = hasMaster(settings.template);
+    const colHead = cols.flatMap(c => c.type === 'select' && master ? [c.ja, '品目コード', '単位'] : [c.ja + (c.unit ? `(${c.unit})` : c.type === 'calc' ? '(%)' : '')]);
+    const head = ['日付', 'レーン', '行', ...colHead, '歩留まりの下限(%)', '基準外', '入れ方（音声で入れた列）', '訂正の履歴',
       'ロットを登録したリーダー', '状態', '仮確認者', '仮確認日時', '本確認者', '本確認日時', '改善措置', '改善措置（くわしく）'];
-    const school = settings.template !== 'meat', MEAT_ONLY = [cols.length + 3, cols.length + 7];   // 食肉以外：歩留まりの下限・ロットの列は出さない
+    const school = settings.template !== 'meat', MEAT_ONLY = [colHead.length + 3, colHead.length + 7];   // 食肉以外：歩留まりの下限・ロットの列は出さない
     head.forEach((h, k) => { head[k] = schoolText(h); });   // 学校・一から作るの呼び方にする
     const out = [school ? head.filter((_, k) => !MEAT_ONLY.includes(k)) : head];
     const t = (iso) => iso ? new Date(iso).toLocaleString('ja-JP') : '';
     const push = (row) => out.push(school ? row.filter((_, k) => !MEAT_ONLY.includes(k)) : row);
     list.forEach(sh => sh.rows.forEach((r, i) => !r.deleted && push([
       sh.date, sh.lane, i + 1,
-      ...cols.map(c => c.type === 'calc' ? (rowYield(r) ?? '') : c.type === 'select' ? (D.products[r[c.key]] || { ja: r[c.key] || '' }).ja
-        : c.type === 'check' ? (r[c.key] == null ? '' : r[c.key] ? '○' : '✕') : (r[c.key] ?? '')),
-      yieldMin(sh.template, r.product) ?? '',
+      ...cols.flatMap(c => { if (c.type !== 'select') return [c.type === 'calc' ? (rowYield(r) ?? '') : c.type === 'check' ? (r[c.key] == null ? '' : r[c.key] ? '○' : '✕') : (r[c.key] ?? '')];
+        if (!master) return [(D.products[r[c.key]] || { ja: r[c.key] || '' }).ja];
+        const p = prodInfo(sh.template, r) || { ja: '', code: '', unit: '' }; return [p.ja, p.code || '', p.unit || '']; }),
+      rowYMin(sh.template, r) ?? '',
       D.cols.filter(c => colDev(c, r[c.key])).map(c => c.ja).concat((() => { const yd = yieldDev(sh.template, r); return yd ? ['歩留まり' + (yd.kind === 'over' ? '（100%超え）' : '（下限' + yd.min + '%未満）')] : []; })()).join(' / '),
       Object.entries(r.src || {}).filter(([, v]) => v === 'voice').map(([k]) => (cols.find(c => c.key === k) || {}).ja).filter(Boolean).join(' / '),
       rowHistText(r, D),
@@ -4254,6 +4470,7 @@
           if (rows[i + 1]) r.endTime = rows[i + 1].time;
           else if (day > 0) { const [h, m] = r.time.split(':').map(Number), e = h * 60 + m + 70; r.endTime = `${pad(Math.floor(e / 60))}:${pad(e % 60)}`; }
           (D.colsOld || []).forEach(c => { delete r[c.key]; if (r.src) delete r.src[c.key]; });   // 消した列は入れない
+          if (hasMaster(settings.template) && r.product) { const sn = makeSnap(settings.template, r.product); if (sn) r.productSnap = sn; }
           D.cols.filter(c => c.key.startsWith('c_')).forEach(c => {   // 管理者が足した列
             r[c.key] = c.type === 'check' ? true : c.type === 'num' ? (c.min != null ? (c.max != null ? (c.min + c.max) / 2 : c.min + 1) : c.max != null ? c.max - 1 : 1) : '';
           });
@@ -4859,6 +5076,10 @@
       try { practiceLog = JSON.parse(e.newValue) || []; } catch (err) { practiceLog = []; }
       renderAdmin();
       renderReviewCount();
+    } else if (e.key === ItemMaster.KEY) {   // 別のタブで品目マスタを変えた
+      ItemMaster.reload(); applyProdCustom();
+      if (typeof renderSheet === 'function' && !$('prodView').classList.contains('d-none')) renderSheet();
+      renderAdmin();
     } else if (e.key === KEYS.settings) {
       try { settings = Object.assign(settings, JSON.parse(e.newValue) || {}); } catch (err) { /* 無視 */ }
       if (!TEMPLATES[settings.template]) settings.template = 'meat';
@@ -5311,12 +5532,24 @@
      ・歩留まりの下限は今までどおり settings.yieldMin に入れる
      ========================================================= */
   let pcDraft = null, pcTab = 'products';
+  let imQ = '', imShowOff = false;   // 品目マスタの一覧：絞り込みの文字・廃止も表示
+  const isMasterTab = () => pcTab === 'products' && hasMaster(settings.template);
   function pcBuild() {
     const tpl = settings.template, D = prodDef(), c = (settings.prodCustom || {})[tpl] || {};
-    const prods = c.products ? clone(c.products) : Object.entries(PROD_BASE[tpl].products).map(([key, p]) => ({ key, ja: p.ja, t: clone(p.t || {}) }));
-    prods.forEach(p => { p.yMin = yieldMin(tpl, p.key); if (p.idNo == null) p.idNo = (PROD_BASE[tpl].products[p.key] || {}).idNo || ''; });
+    let prods;
+    if (hasMaster(tpl)) {   // 品目マスタ：下書きでは廃止を off として扱う（保存のときに status に戻す）
+      prods = ItemMaster.list(tpl).map(it => Object.assign(it, { off: it.status === 'retired' }));
+    } else {
+      prods = c.products ? clone(c.products) : Object.entries(PROD_BASE[tpl].products).map(([key, p]) => ({ key, ja: p.ja, t: clone(p.t || {}) }));
+      prods.forEach(p => { p.yMin = yieldMin(tpl, p.key); if (p.idNo == null) p.idNo = (PROD_BASE[tpl].products[p.key] || {}).idNo || ''; });
+    }
     const eq = (w) => c.equip && c.equip[w] ? clone(c.equip[w]) : clone((PROD_BASE[tpl].equip || {})[w] || []);
-    pcDraft = { products: prods, cols: c.cols ? clone(c.cols) : clone(PROD_BASE[tpl].cols), start: eq('start'), end: eq('end') };
+    // 記録で使った回数（品目ごと）。使った品目は削除できない・コードを変えるときは確かめる
+    const used = new Map();
+    if (hasMaster(tpl)) sheets.filter(sh => sh.template === tpl).forEach(sh => (sh.rows || []).forEach(r => { if (r.product) used.set(r.product, (used.get(r.product) || 0) + 1); }));
+    pcDraft = { products: prods, cols: c.cols ? clone(c.cols) : clone(PROD_BASE[tpl].cols), start: eq('start'), end: eq('end'),
+      digits: hasMaster(tpl) ? ItemMaster.digits(tpl) : null, used, orig: new Map(prods.map(p => [p.id || p.key, JSON.stringify(p)])) };
+    imQ = ''; imShowOff = false;
   }
   const pcList = () => pcTab === 'products' ? pcDraft.products : pcDraft[pcTab];
   // 点検項目の候補に出す衛生の項目（食肉加工に合うものだけ。KY・ヘルメット・フォークリフトなど他業種のものは出さない）
@@ -5342,6 +5575,12 @@
       if (hit) return Object.assign(clone(hit), { key });
       return { key, type: 'check', ja, t: {}, req: true };
     }
+    if (pcTab === 'products' && hasMaster(tpl)) {
+      const hit = Object.entries(PROD_BASE[tpl].products).find(([, p]) => normItem(p.ja) === normItem(ja));
+      const k = hit && !pcDraft.products.some(p => p.key === hit[0]) ? hit[0] : 'i_' + newId(), now = new Date().toISOString();
+      return { id: newUuid(), key: k, code: '', ja: hit ? hit[1].ja : ja, t: hit ? clone(hit[1].t) : {}, unit: ITEM_UNIT0[tpl], yMin: hit ? hit[1].yMin ?? null : null,
+        status: 'active', temp: false, createdAt: now, updatedAt: now };
+    }
     if (pcTab === 'products') {
       const hit = Object.entries(PROD_BASE[tpl].products).find(([, p]) => normItem(p.ja) === normItem(ja));
       return hit ? { key: pcDraft.products.some(p => p.key === hit[0]) ? key : hit[0], ja: hit[1].ja, t: clone(hit[1].t), yMin: hit[1].yMin ?? null } : { key, ja, t: {}, yMin: null };
@@ -5357,9 +5596,66 @@
     return { key, type: 'check', ja, t: {} };
   }
   function pcRuleOf(it) { return ruleOf(it); }
+  // ---- 品目マスタの一覧（管理画面） ----
+  function imRowHtml(x, i, n, filtering) {
+    const used = pcDraft.used.get(x.key) || 0, yieldOn = pcDraft.cols.some(c => c.type === 'calc' && !c.off);
+    const err = codeError(x.code, pcDraft.products, x.id, null), dErr = !err && pcDraft.digits && x.code.length !== pcDraft.digits;
+    const tr7 = x.t && Object.keys(x.t).length ? '<span class="badge text-bg-info">7言語</span>' : '';
+    return `<div class="fe-row${x.off ? ' retired' : ''}" data-pc-key="${esc(x.key)}">
+      <div class="fe-top"><span class="fe-n">${x.off ? '-' : i + 1}</span>
+        <input class="form-control form-control-sm im-code" data-pc="code" value="${esc(x.code)}" maxlength="${CODE_MAX}" aria-label="「${esc(x.ja)}」のコード" autocomplete="off" spellcheck="false">
+        ${x.temp ? '<span class="im-tmp" title="仮のコードです。会社のコードに直してください">仮</span>' : ''}
+        <input class="form-control form-control-sm" data-pc="ja" value="${esc(x.ja)}" maxlength="40" aria-label="品目名">${tr7}
+        ${x.off || filtering ? '' : `<button type="button" class="btn btn-sm btn-light border" data-pc-move="-1" ${i === 0 ? 'disabled' : ''} aria-label="上へ"><i class="bi bi-arrow-up"></i></button>
+        <button type="button" class="btn btn-sm btn-light border" data-pc-move="1" ${i === n - 1 ? 'disabled' : ''} aria-label="下へ"><i class="bi bi-arrow-down"></i></button>`}
+        ${x.off ? '<button type="button" class="btn btn-sm btn-outline-success text-nowrap" data-pc-on>有効に戻す</button>'
+          : '<button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" data-pc-off title="記録の候補に出なくなります。昔の記録には残ります">廃止</button>'}
+        <button type="button" class="btn btn-sm btn-outline-danger" data-pc-del aria-label="削除" title="${used ? '記録で使ったので削除できません（廃止にしてください）' : 'まだ記録で使っていないので削除できます'}"${used ? ' aria-disabled="true" style="opacity:.45"' : ''}><i class="bi bi-trash"></i></button></div>
+      <div class="fe-opts">
+        <label>単位<input class="form-control form-control-sm" style="width:6rem" data-pc="unit" list="imUnits" value="${esc(x.unit || '')}" maxlength="8" placeholder="kg"></label>
+        ${yieldOn ? `<label>歩留まりの下限（％）<input class="form-control form-control-sm" style="width:6rem" type="number" step="0.1" min="0" max="100" data-pc="yMin" value="${x.yMin ?? ''}" placeholder="なし"></label>` : ''}
+        <span class="small text-muted align-self-end">${x.off ? '<span class="badge text-bg-secondary">廃止</span> ' : ''}${used ? `記録で使用：${used}行` : 'まだ記録で使っていません'}</span>
+        ${err ? `<span class="im-warn"><i class="bi bi-exclamation-triangle-fill"></i> ${esc(err)}</span>` : dErr ? `<span class="im-warn">コードの桁数（${pcDraft.digits}桁）と合っていません</span>` : ''}
+      </div></div>`;
+  }
+  function renderImRows() {
+    const box = $('imRows'); if (!box) return;
+    const q = imQ.normalize('NFKC').trim().toLowerCase(), qc = normCode(imQ);
+    const hit = (x) => !q || x.code.startsWith(qc) || x.code.toLowerCase().includes(q) || x.ja.toLowerCase().includes(q);
+    const L = pcDraft.products, act = L.filter(x => !x.off), off = L.filter(x => x.off);
+    const a = act.filter(hit), o = imShowOff ? off.filter(hit) : [];
+    box.innerHTML = (a.map(x => imRowHtml(x, act.indexOf(x), act.length, !!q)).join('') || `<div class="text-muted small mb-2">${q ? '絞り込みに合う品目がありません' : '品目がありません。'}</div>`) +
+      (o.length ? `<div class="small fw-bold text-muted mt-3 mb-1">廃止した品目（記録の候補には出ません。昔の記録には残っています。コードは使い回せません）</div>` + o.map(x => imRowHtml(x, 0, 0, true)).join('') : '');
+    $('imCount').textContent = `有効 ${act.length}件${off.length ? `・廃止 ${off.length}件` : ''}${q ? `（表示 ${a.length + o.length}件）` : ''}`;
+  }
+  function renderPcMaster() {
+    const L = pcDraft.products, nOff = L.filter(x => x.off).length, anyTemp = L.some(x => x.temp);
+    $('pcList').innerHTML = `<div class="im-bar">
+        ${anyTemp ? '<div class="im-note"><i class="bi bi-info-circle"></i> 「仮」のマークがついたコードは、デモ用の<b>仮のコード</b>です（本物の会社のコードではありません）。本番では会社のコードに直してください。</div>' : ''}
+        <div class="d-flex gap-2 flex-wrap align-items-end">
+          <label class="flex-fill">コード・品目名で絞り込み<input id="imQ" class="form-control form-control-sm" value="${esc(imQ)}" autocomplete="off" placeholder="例：301、ロース"></label>
+          <label class="fe-chk mb-1"><input type="checkbox" id="imShowOff" ${imShowOff ? 'checked' : ''}> 廃止も表示（${nOff}件）</label>
+          <label>コードの桁数<input id="imDigits" class="form-control form-control-sm" style="width:6.5rem" type="number" min="2" max="${CODE_MAX}" value="${pcDraft.digits ?? ''}" placeholder="自由"></label>
+        </div>
+        <div class="small text-muted mt-1" id="imCount"></div>
+      </div><div id="imRows"></div>`;
+    $('imUnits').innerHTML = ITEM_UNITS.map(u => `<option value="${esc(u)}">`).join('');
+    renderImRows();
+  }
   function renderPc() {
     $('pcErr').classList.add('d-none');   // 直したらエラーは消す（保存のときにもう一度確かめる）
     $('pcTabs').querySelectorAll('[data-pctab]').forEach(b => b.classList.toggle('on', b.dataset.pctab === pcTab));
+    const pt = $('pcTabs').querySelector('[data-pctab="products"]');
+    if (pt) pt.innerHTML = `<i class="bi bi-basket"></i> ${hasMaster(settings.template) ? '品目マスタ' : '品目'}`;
+    $('pcNewCode').classList.toggle('d-none', !isMasterTab());
+    if (isMasterTab()) {
+      renderPcMaster();
+      $('pcCand').innerHTML = pcCandidates().map(j => `<option value="${esc(j)}">`).join('');
+      $('pcNew').placeholder = isCustom() ? '品目名（例：A定食、トマト）' : '品目名（例：鶏もも（唐揚げ用））';
+      $('pcNewCode').placeholder = pcDraft.digits ? `コード（${pcDraft.digits}桁）` : 'コード';
+      $('pcHint').textContent = 'コードと品目名を入れて「追加」。コードを空けると仮のコード（9から始まる番号）がつきます。使えるのは半角の英数字とハイフン。同じコードは使えません（廃止した品目のコードも）。記録で使った品目は削除できないので「廃止」にします。';
+      return;
+    }
     const list = pcList(), act = list.filter(x => !x.off), off = list.filter(x => x.off);
     const row = (x, i, n) => {
       const tr7 = (isSchool() || isCustom()) && pcTab === 'products' ? '' : x.t && Object.keys(x.t).length ? '<span class="badge text-bg-info">7言語</span>' : '<span class="badge text-bg-light border">日本語のみ</span>';
@@ -5413,16 +5709,26 @@
     const el = e.target.closest('[data-pc]'), row = e.target.closest('[data-pc-key]'); if (!el || !row) return;
     const x = pcFind(row.dataset.pcKey); if (!x) return;
     const k = el.dataset.pc;
-    if (k === 'ja') { const v = el.value.trim(); if (v && v !== x.ja) { x.ja = v; x.t = {}; } }   // 名前を変えたら訳は使えない
+    if (k === 'code') {   // 品目マスタのコード
+      const v = normCode(el.value);
+      if (v === x.code) { el.value = v; return; }
+      const err = codeError(v, pcDraft.products, x.id, pcDraft.digits);
+      if (err) { toast(err, 'var(--ng)'); el.value = x.code; el.focus(); return; }
+      const n = pcDraft.used.get(x.key) || 0;
+      if (n && !confirm(`「${x.ja}」は記録で${n}行使っています。\nコードを ${x.code} → ${v} に変えますか？\n\n昔の記録は、記録したときのコード（${x.code}）のまま残ります。`)) { el.value = x.code; return; }
+      x.code = v; x.temp = false;
+      if (isMasterTab()) { renderImRows(); return; }
+    }
+    else if (k === 'ja') { const v = el.value.trim(); if (v && v !== x.ja) { x.ja = v; x.t = {}; } }   // 名前を変えたら訳は使えない
     else if (k === 'yMin') { const n = numOrNull(el.value); x.yMin = n != null && n >= 0 && n <= 100 ? Math.round(n * 10) / 10 : null; }
     else if (k === 'type') { x.type = el.value; if (x.type !== 'num') { delete x.unit; delete x.min; delete x.max; delete x.lim; delete x.rule; } }
     else if (k === 'leader') x.leader = el.checked;
     else if (k === 'req') x.req = el.checked;
     else if (k === 'idNo') x.idNo = el.value.replace(/\D/g, '').slice(0, 10);
-    else if (k === 'unit') x.unit = el.value.trim();
+    else if (k === 'unit') x.unit = el.value.trim().slice(0, 8);
     else if (k === 'min' || k === 'max') x[k] = numOrNull(el.value);
     else if (k === 'lim0' || k === 'lim1') { const lo = numOrNull(row.querySelector('[data-pc="lim0"]').value), hi = numOrNull(row.querySelector('[data-pc="lim1"]').value); x.lim = lo == null && hi == null ? null : [lo, hi]; }
-    renderPc();
+    if (isMasterTab()) renderImRows(); else renderPc();
   }
   function onPcClick(e) {
     const tab = e.target.closest('[data-pctab]'); if (tab) { pcTab = tab.dataset.pctab; renderPc(); return; }
@@ -5430,12 +5736,18 @@
     const x = pcFind(row.dataset.pcKey); if (!x) return;
     const mv = e.target.closest('[data-pc-move]');
     if (mv) pcMove(x.key, Number(mv.dataset.pcMove));
-    else if (e.target.closest('[data-pc-off]')) x.off = true;
-    else if (e.target.closest('[data-pc-on]')) delete x.off;
+    else if (e.target.closest('[data-pc-off]')) { x.off = true; if (isMasterTab()) toast(`「${x.ja}」を廃止にしました（「保存する」で確定）。記録の候補には出なくなります`); }
+    else if (e.target.closest('[data-pc-on]')) { delete x.off; if (isMasterTab()) toast(`「${x.ja}」を有効に戻しました（「保存する」で確定）`); }
+    else if (e.target.closest('[data-pc-del]')) {
+      const n = pcDraft.used.get(x.key) || 0;
+      if (n) { toast(`「${x.ja}」は記録で${n}行使っているので削除できません。「廃止」にしてください`, 'var(--ng)'); return; }
+      pcDraft.products.splice(pcDraft.products.indexOf(x), 1); toast(`「${x.ja}」を削除しました（「保存する」で確定）`);
+    }
     else return;
-    renderPc();
+    if (isMasterTab()) renderPcMaster(); else renderPc();
   }
   function pcAdd() {
+    if (isMasterTab()) return imAdd();
     const inp = $('pcNew'), ja = inp.value.trim(); if (!ja) { inp.focus(); return; }
     const L = pcList(), same = L.find(x => normItem(x.ja) === normItem(ja));
     if (same && !same.off) { toast(`「${ja}」はもうあります`, 'var(--ng)'); return; }
@@ -5443,9 +5755,24 @@
     const x = pcNewItem(ja); L.push(x); inp.value = ''; renderPc();
     toast(`「${x.ja}」を追加しました${x.t && Object.keys(x.t).length ? '（7言語の訳あり）' : '（日本語のみ）'}`);
   }
+  // 品目マスタに追加：コード（空なら仮のコード）＋品目名
+  function imAdd() {
+    const inp = $('pcNew'), ci = $('pcNewCode'), ja = inp.value.trim(), code = normCode(ci.value), L = pcDraft.products;
+    if (!ja) { toast('品目名を入れてください', 'var(--ng)'); inp.focus(); return; }
+    const same = L.find(x => normItem(x.ja) === normItem(ja));
+    if (same && !same.off) { toast(`「${ja}」はもうあります（コード ${same.code}）`, 'var(--ng)'); return; }
+    if (same && same.off && !code) { delete same.off; inp.value = ''; renderPcMaster(); toast(`廃止していた「${same.ja}」（コード ${same.code}）を有効に戻しました`); return; }
+    if (code) { const err = codeError(code, L, null, pcDraft.digits); if (err) { toast(err, 'var(--ng)'); ci.focus(); return; } }
+    const x = pcNewItem(ja);
+    x.code = code || nextTempCode(L, pcDraft.digits); x.temp = !code;
+    L.push(x); inp.value = ''; ci.value = ''; imQ = '';
+    renderPcMaster(); ci.focus();
+    toast(`${x.code} ${x.ja} を追加しました${code ? '' : '（仮のコード）'}${x.t && Object.keys(x.t).length ? '・7言語の訳あり' : ''}`);
+  }
   function pcErrors() {
     const out = [], names = { products: '品目', cols: '表の列', start: '始業点検', end: '終業点検' };
     if (!pcDraft.products.some(p => !p.off)) out.push('品目が1つもありません');
+    if (hasMaster(settings.template)) pcDraft.products.forEach(p => { const e = codeError(p.code, pcDraft.products, p.id, null); if (e) out.push(`品目「${p.ja}」：${e}`); });
     if (!pcDraft.cols.some(c => !c.off)) out.push('表の列が1つもありません');
     ['products', 'cols', 'start', 'end'].forEach(g => pcDraft[g].filter(x => !x.off).forEach((x, i) => {
       const n = `${names[g]} ${i + 1}番目「${x.ja}」`;
@@ -5463,11 +5790,24 @@
     if (errs.length) { $('pcErr').innerHTML = errs.map(x => `<div><i class="bi bi-exclamation-triangle-fill"></i> ${esc(x)}</div>`).join(''); $('pcErr').classList.remove('d-none'); return false; }
     const tpl = settings.template;
     const fixEq = (L) => L.map(x => { const y = clone(x); if (y.type === 'num') y.rule = ruleOf(y); return y; });
-    settings.prodCustom = Object.assign({}, settings.prodCustom, { [tpl]: {
-      products: pcDraft.products.map(p => Object.assign({ key: p.key, ja: p.ja, t: p.t || {} }, p.idNo ? { idNo: p.idNo } : {}, p.off ? { off: true } : {})),
-      cols: fixEq(pcDraft.cols), equip: { start: fixEq(pcDraft.start), end: fixEq(pcDraft.end) } } });
-    const ym = {}; pcDraft.products.forEach(p => { ym[p.key] = p.yMin ?? null; });
-    settings.yieldMin = Object.assign({}, settings.yieldMin, { [tpl]: ym });
+    if (hasMaster(tpl)) {   // 品目は品目マスタへ（列・点検は今までどおり設定へ）
+      const now = new Date().toISOString();
+      const items = pcDraft.products.map(p => {
+        const y = { id: p.id || newUuid(), key: p.key, code: p.code, ja: p.ja, t: p.t || {}, unit: p.unit || '', yMin: p.yMin ?? null,
+          status: p.off ? 'retired' : 'active', temp: !!p.temp, createdAt: p.createdAt || now, updatedAt: p.updatedAt || now };
+        const o = pcDraft.orig.get(p.id || p.key), cmp = JSON.stringify(Object.assign({}, p, { off: undefined }));
+        if (!o || JSON.stringify(Object.assign(JSON.parse(o), { off: undefined })) !== cmp) y.updatedAt = now;
+        return y;
+      });
+      ItemMaster.replace(tpl, pcDraft.digits, items);
+      settings.prodCustom = Object.assign({}, settings.prodCustom, { [tpl]: { cols: fixEq(pcDraft.cols), equip: { start: fixEq(pcDraft.start), end: fixEq(pcDraft.end) } } });
+    } else {
+      settings.prodCustom = Object.assign({}, settings.prodCustom, { [tpl]: {
+        products: pcDraft.products.map(p => Object.assign({ key: p.key, ja: p.ja, t: p.t || {} }, p.idNo ? { idNo: p.idNo } : {}, p.off ? { off: true } : {})),
+        cols: fixEq(pcDraft.cols), equip: { start: fixEq(pcDraft.start), end: fixEq(pcDraft.end) } } });
+      const ym = {}; pcDraft.products.forEach(p => { ym[p.key] = p.yMin ?? null; });
+      settings.yieldMin = Object.assign({}, settings.yieldMin, { [tpl]: ym });
+    }
     saveSettingsData();
     applyProdCustom();
     prodSel = null; prodBuf = '';   // 列が動いたので、選んでいたマスは外す
@@ -5479,16 +5819,27 @@
   function resetPc() {   // 最初の内容（サンプル）に戻す。保存を押すまでは確定しない
     const tpl = settings.template;
     const old = pcDraft;
-    pcDraft = { products: Object.entries(PROD_BASE[tpl].products).map(([key, p]) => ({ key, ja: p.ja, t: clone(p.t || {}), yMin: p.yMin ?? null })),
-      cols: clone(PROD_BASE[tpl].cols), start: clone((PROD_BASE[tpl].equip || {}).start || []), end: clone((PROD_BASE[tpl].equip || {}).end || []) };
+    const master = hasMaster(tpl);   // 品目マスタは戻さない（会社のコードを消さないように）
+    pcDraft = Object.assign({}, old, { products: master ? old.products : Object.entries(PROD_BASE[tpl].products).map(([key, p]) => ({ key, ja: p.ja, t: clone(p.t || {}), yMin: p.yMin ?? null })),
+      cols: clone(PROD_BASE[tpl].cols), start: clone((PROD_BASE[tpl].equip || {}).start || []), end: clone((PROD_BASE[tpl].equip || {}).end || []) });
     // 自分で足したものは「消したもの」に残す（昔の記録のため）
-    ['products', 'cols', 'start', 'end'].forEach(g => old[g].forEach(x => { if (!pcDraft[g].some(y => y.key === x.key)) pcDraft[g].push(Object.assign(x, { off: true })); }));
+    (master ? ['cols', 'start', 'end'] : ['products', 'cols', 'start', 'end']).forEach(g => old[g].forEach(x => { if (!pcDraft[g].some(y => y.key === x.key)) pcDraft[g].push(Object.assign(x, { off: true })); }));
     renderPc();
-    toast('最初の内容に戻しました（「保存する」で確定）');
+    toast(master ? '表の列・点検項目を最初の内容に戻しました（品目マスタはそのまま。「保存する」で確定）' : '最初の内容に戻しました（「保存する」で確定）');
   }
   $('pcTabs').addEventListener('click', onPcClick);
   $('pcList').addEventListener('click', onPcClick);
-  $('pcList').addEventListener('change', onPcChange);
+  $('pcList').addEventListener('change', (e) => {
+    if (e.target.id === 'imShowOff') { imShowOff = e.target.checked; renderImRows(); return; }
+    if (e.target.id === 'imDigits') {
+      const n = numOrNull(e.target.value), d = n != null && Number.isInteger(n) && n >= 2 && n <= CODE_MAX ? n : null;
+      if (e.target.value.trim() !== '' && d == null) toast(`桁数は2〜${CODE_MAX}の数字で入れてください（空欄なら自由）`, 'var(--ng)');
+      pcDraft.digits = d; renderPc(); return;
+    }
+    onPcChange(e);
+  });
+  $('pcList').addEventListener('input', (e) => { if (e.target.id === 'imQ') { imQ = e.target.value; renderImRows(); } });
+  $('pcNewCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('pcNew').focus(); } });
   $('pcAdd').addEventListener('click', pcAdd);
   $('pcNew').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); pcAdd(); } });
   $('pcSave').addEventListener('click', savePc);
@@ -5905,7 +6256,7 @@
       isCustom() ? ['wizard', 'bi-magic', '設定ウィザード', '呼び方・品目・表の列・点検・班をまとめて'] : null,
       ['company', 'bi-building', '会社名・作業場の名前', 'ヘッダーに出る名前'],
       ['lanes', 'bi-people', 'レーンとリーダー', 'タブレット1台ずつのグループと、まとめ役のID'],
-      ['pc', 'bi-list-check', '品目・表の列・点検項目', settings.template === 'meat' ? '品目と歩留まりの下限、表の列、始業・終業点検' : '品目、表の列、始業・終業点検'],
+      ['pc', 'bi-list-check', hasMaster(settings.template) ? '品目マスタ・表の列・点検項目' : '品目・表の列・点検項目', settings.template === 'meat' ? '品目コード・単位・歩留まりの下限、表の列、始業・終業点検' : hasMaster(settings.template) ? '品目コード・単位、表の列、始業・終業点検' : '品目、表の列、始業・終業点検'],
       ['pin', 'bi-key-fill', '管理者のPIN', '最初は1234。今のPINを入れて変える'],
       ['io', 'bi-arrow-left-right', '設定の書き出し・読み込み', '品目・列・点検・班をファイルで別の端末・会社へ'],
       ['csv', 'bi-download', 'CSVで出す', '期間を選んで、表計算ソフト用に出す'],
@@ -5936,7 +6287,8 @@
   let ioPending = null;
   function exportSettingsObj(withPrivate) {
     const tpl = settings.template, pick = (o) => (o || {})[tpl];
-    const data = { prodCustom: pick(settings.prodCustom) || null, yieldMin: pick(settings.yieldMin) || null, lanes: lanesOf().slice() };
+    const data = { prodCustom: pick(settings.prodCustom) || null, yieldMin: hasMaster(tpl) ? null : pick(settings.yieldMin) || null, lanes: lanesOf().slice() };
+    if (hasMaster(tpl)) data.itemMaster = { digits: ItemMaster.digits(tpl), items: ItemMaster.list(tpl) };   // 品目マスタ（コード・品目名・単位・下限・状態）
     if (isCustom()) data.terms = termsOf();
     if (withPrivate) { data.company = settings.company; data.line = settings.line; data.leaders = Object.fromEntries(lanesOf().map(l => [l, leadersOf(l).slice()])); }
     return { app: IO_APP, kind: IO_KIND, version: IO_VER, exportedAt: new Date().toISOString(), template: tpl, name: tpl === 'custom' ? (termsOf().record || '') : TEMPLATES[tpl].name, data };
@@ -5987,6 +6339,26 @@
     return y;
   }
   const ioList = (L, isCol, max) => Array.isArray(L) ? L.slice(0, max).map(x => ioItem(x, isCol)).filter(Boolean) : [];
+  const ioIso = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(v) ? v : new Date().toISOString();
+  // 品目マスタ：コードは同じルールで確かめる。おかしいところがあれば読み込まない
+  function ioItemMaster(im) {
+    const digits = Number.isInteger(im.digits) && im.digits >= 2 && im.digits <= CODE_MAX ? im.digits : null;
+    const items = [], ids = new Set(), keys = new Set();
+    (Array.isArray(im.items) ? im.items.slice(0, 1000) : []).forEach(x => {
+      if (!x || typeof x !== 'object') return;
+      const key = ioKey(x.key), ja = ioStr(x.ja, 40), code = normCode(typeof x.code === 'string' ? x.code : '');
+      if (!key || !ja || keys.has(key)) return;
+      const err = codeError(code, items, null, null);
+      if (err) throw new Error(`品目マスタ「${ja}」：${err}`);
+      const id = typeof x.id === 'string' && /^[A-Za-z0-9-]{1,40}$/.test(x.id) && !ids.has(x.id) ? x.id : newUuid();
+      const y = ioNum(x.yMin);
+      keys.add(key); ids.add(id);
+      items.push({ id, key, code, ja, t: ioT(x.t), unit: ioStr(x.unit, 8), yMin: y != null && y >= 0 && y <= 100 ? y : null,
+        status: x.status === 'retired' ? 'retired' : 'active', temp: x.temp === true, createdAt: ioIso(x.createdAt), updatedAt: ioIso(x.updatedAt) });
+    });
+    if (!items.some(x => x.status === 'active')) throw new Error('品目マスタに有効な品目が1つもありません');
+    return { digits, items };
+  }
   function parseSettingsFile(text) {
     let o;
     try { o = JSON.parse(text); } catch (e) { throw new Error('ファイルの形が正しくありません（JSONとして読めません）'); }
@@ -5994,6 +6366,7 @@
     if (o.version !== IO_VER) throw new Error('この版では読めない設定ファイルです');
     if (!PROD_BASE[o.template] || !TPL_MODE[o.template]) throw new Error('この版にない使う場所の設定です');
     const d = o.data || {}, out = { template: o.template };
+    if (hasMaster(o.template) && d.itemMaster && typeof d.itemMaster === 'object') out.itemMaster = ioItemMaster(d.itemMaster);
     if (d.prodCustom) {
       const pc = d.prodCustom, products = Array.isArray(pc.products) ? pc.products.slice(0, 100).map(p => {
         const y = ioItem(p, false); if (!y) return null; delete y.type;
@@ -6003,11 +6376,12 @@
       const keys = new Set();
       const uniq = (L) => L.filter(x => !keys.has(x.key) && keys.add(x.key));
       const cols = ioList(pc.cols, true, 40);
-      if (!products.some(p => !p.off)) throw new Error('品目が1つもありません');
+      if (!out.itemMaster && !products.some(p => !p.off)) throw new Error('品目が1つもありません');
       if (!cols.some(c => !c.off)) throw new Error('表の列が1つもありません');
       if (o.template === 'meat' && PC_LOCK.some(k => !cols.some(c => c.key === k && !c.off))) throw new Error('食肉加工に必要な列（品目・ロット・重さ・歩留まり）がありません');
       const eq = pc.equip || {};
       out.prodCustom = { products: uniq(products), cols: (keys.clear(), uniq(cols)), equip: { start: (keys.clear(), uniq(ioList(eq.start, false, 40))), end: (keys.clear(), uniq(ioList(eq.end, false, 40))) } };
+      if (out.itemMaster || !out.prodCustom.products.length) delete out.prodCustom.products;   // 品目は品目マスタで持つ
     }
     if (d.yieldMin && typeof d.yieldMin === 'object') {
       out.yieldMin = {}; Object.keys(d.yieldMin).slice(0, 100).forEach(k => { const n = ioNum(d.yieldMin[k]); if (ioKey(k) && (n == null || (n >= 0 && n <= 100))) out.yieldMin[k] = n; });
@@ -6032,7 +6406,9 @@
     const where = { meat: '工場（食肉加工）', school: '学校（牛の飼育）', custom: '一から作る' + (s.terms ? `（${s.terms.record}）` : '') }[s.template];
     $('ioPreview').innerHTML = `<dl class="cw-sum mb-0">
       <dt>使う場所</dt><dd>${esc(where)}${s.template !== settings.template ? ' <span class="badge text-bg-warning">今と違う場所に切りかわります</span>' : ''}</dd>
-      ${pc ? `<dt>品目（${act(pc.products).length}）</dt><dd>${li(act(pc.products))}</dd>
+      ${s.itemMaster ? `<dt>品目マスタ（有効 ${s.itemMaster.items.filter(x => x.status !== 'retired').length}件${s.itemMaster.items.some(x => x.status === 'retired') ? `・廃止 ${s.itemMaster.items.filter(x => x.status === 'retired').length}件` : ''}）</dt>
+        <dd>${li(s.itemMaster.items.filter(x => x.status !== 'retired').map(x => `${x.code} ${x.ja}`))}${s.itemMaster.digits ? `<br><small>コードの桁数：${s.itemMaster.digits}桁</small>` : ''}</dd>` : ''}
+      ${pc ? `${pc.products ? `<dt>品目（${act(pc.products).length}）</dt><dd>${li(act(pc.products))}</dd>` : ''}
       <dt>表の列（${act(pc.cols).length}）</dt><dd>${li(act(pc.cols))}</dd>
       <dt>始業点検／終業点検</dt><dd>${li(act(pc.equip.start))}／${li(act(pc.equip.end))}</dd>` : '<dt>品目・列・点検</dt><dd>最初の内容のまま</dd>'}
       ${s.lanes ? `<dt>班・レーン</dt><dd>${li(s.lanes)}</dd>` : ''}
@@ -6048,6 +6424,10 @@
     const tpl = s.template, put = (k, v) => { settings[k] = Object.assign({}, settings[k], { [tpl]: v }); };
     settings.template = tpl; settings.mode = TPL_MODE[tpl];
     if (s.prodCustom) put('prodCustom', s.prodCustom); else if (settings.prodCustom) delete settings.prodCustom[tpl];
+    if (hasMaster(tpl)) {
+      if (s.itemMaster) ItemMaster.replace(tpl, s.itemMaster.digits, s.itemMaster.items);
+      else if (s.prodCustom && s.prodCustom.products) ItemMaster.remove(tpl);   // 前の版のファイル：読み込み直したときに品目マスタへ移す
+    }
     if (s.yieldMin) put('yieldMin', s.yieldMin);
     if (s.lanes && s.lanes.length) { put('lanes', s.lanes); if (!s.lanes.includes(store.get(KEYS.lane))) store.set(KEYS.lane, s.lanes[0]); }
     if (s.leaders) put('leaders', s.leaders);
