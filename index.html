@@ -4115,7 +4115,8 @@
     if (c.type === 'num' || c.type === 'code') {
       const signed = c.type === 'num' && c.lim && c.lim[0] < 0;   // マイナスの温度（冷凍の原料など）
       const keys = ['7', '8', '9', '⌫', '4', '5', '6', 'CLR', '1', '2', '3', c.type === 'num' ? '.' : c.alnum ? 'ABC' : '', ...(signed ? ['−'] : c.alnum ? ['-'] : []), '0'];   // ロットはハイフンあり（GS1の例：PK-2026-001）
-      const mic = `<button type="button" class="k-mic" id="cpMic"><i class="bi bi-mic-fill"></i> 話す<span class="sub d-block" lang="${L}">${esc(tr('speakIn'))}</span></button>`;
+      const mic = `<button type="button" class="k-mic" id="cpMic"><i class="bi bi-mic-fill"></i> 話す（${esc((LANGS[L] || {}).ja || '母語')}）<span class="sub d-block" lang="${L}">${esc(tr('speakIn'))}</span></button>`;
+      const micJa = `<button type="button" class="btn btn-outline-primary w-100 mt-1 fw-bold cp-mic-ja" id="cpMicJa" style="min-height:48px"><i class="bi bi-mic"></i> 日本語で話す<small class="fw-normal">（例：はちじゅうご・4度・マイナス2度）</small></button>`;
       const ok = `<button type="button" class="k-ok ${signed || c.alnum ? 'k-ok1' : ''}" id="cpOk"><i class="bi bi-arrow-return-left"></i> 決定<span class="sub d-block" lang="${L}">${esc(tr('okBtn'))}</span></button>`;
       const pad = c.alnum && prodAlpha
         ? `<div class="keypad alpha">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(k => `<button type="button" data-k="${k}">${k}</button>`).join('')}
@@ -4127,7 +4128,7 @@
         ${c.lim ? `<div class="cp-rule">入れられる範囲 ${c.lim[0]}〜${c.lim[1]}${esc(c.unit || '')}</div>` : ''}
         ${c.maxLen ? `<div class="cp-rule">目安：牛の個体識別番号は10桁、GS1-128（食肉の標準バーコード）のロットは20文字まで。1〜${c.maxLen}文字で入れられます（数字・ローマ字・ハイフン「-」）<span class="sub" lang="${L}">${esc(tr('lotHint'))}</span></div>` : ''}
         <div class="cp-msg" id="cpMsg"></div>
-        <div class="cp-heard" id="cpHeard"></div>${pad}`;
+        <div class="cp-heard" id="cpHeard"></div>${pad}${micJa}`;
     } else if (c.type === 'lot') {
       const lots = sh.lots || [];
       body = lots.length
@@ -4472,9 +4473,9 @@
     return out;
   }
   // 始業点検のまだの項目 → 声で入れる項目
-  function voiceEqFields(sh, by) {
-    const D = PROD[sh.template];
-    return eqMissing(sh, 'start').map(i => D.equip.start[i]).filter(it => it && ['check', 'num'].includes(it.type) && (!it.leader || isLeader(by, sh.lane)))
+  function voiceEqFields(sh, by, which) {
+    const D = PROD[sh.template]; which = which || 'start';
+    return eqMissing(sh, which).map(i => D.equip[which][i]).filter(it => it && ['check', 'num'].includes(it.type) && (!it.leader || isLeader(by, sh.lane)))
       .map(it => ({ key: it.key, kind: it.type === 'check' ? 'check' : 'num', ja: it.ja, unit: it.unit || '', words: [it.ja], ask: true, c: it }));
   }
   const voiceProducts = (D) => Object.entries((D || {}).products || {}).map(([key, p]) => ({ key, code: p.code || '', ja: p.ja, retired: !!p.off }));
@@ -4519,11 +4520,13 @@
     const sh = todaySheet(true);
     if (sh.status !== 'draft') { toast('この日の記録は確認済みなので入れられません'); return false; }
     const cfg = voiceCfg();
-    if (D.equip && !eqDone(sh, 'start')) {
-      const fields = voiceEqFields(sh, by);
-      if (!fields.length) { toast(`始業点検の残りはリーダー（${leadersOf(sh.lane).join('、') || '未設定'}）が確認します`, 'var(--ng)', tr('eqLeader')); return false; }
-      VS = { kind: 'equip', mode: 'seq', fields, vals: {}, cur: fields[0].key, stage: 'ask', by };
-      renderVoiceBar(); voiceSay(`始業点検をします。${voiceQuestion(fields[0])}`); return true;
+    // 始業点検がまだなら始業点検。終業点検のマスを選んでいれば（または「終業点検を声で」を押したら）終業点検
+    const which = D.equip && !eqDone(sh, 'start') ? 'start' : D.equip && D.equip.end && D.equip.end.length && prodSel && prodSel.eq === 'end' && !eqDone(sh, 'end') ? 'end' : null;
+    if (which) {
+      const fields = voiceEqFields(sh, by, which), name = EQ_TIME[which].ja.replace(/（.*）/, '');
+      if (!fields.length) { toast(`${name}の残りはリーダー（${leadersOf(sh.lane).join('、') || '未設定'}）が確認します`, 'var(--ng)', tr('eqLeader')); return false; }
+      VS = { kind: 'equip', which, mode: 'seq', fields, vals: {}, cur: fields[0].key, stage: 'ask', by };
+      renderVoiceBar(); voiceSay(`${name}をします。${voiceQuestion(fields[0])}`); return true;
     }
     const fields = voiceRowFields(D);
     VS = { kind: 'row', mode: cfg.mode, fields, vals: {}, cur: (fields.find(f => f.ask) || {}).key, stage: 'ask', by };
@@ -4650,18 +4653,19 @@
     const sh = todaySheet(true), D = PROD[sh.template], by = normId($('prodWorker').value) || VS.by, at = new Date().toISOString();
     if (sh.status !== 'draft') { voiceEnd('この日の記録は確認済みなので入れられません'); return; }
     if (VS.kind === 'equip') {
-      sh.equip = sh.equip || {}; sh.equip.start = sh.equip.start || {};
+      const W = VS.which || 'start', name = EQ_TIME[W].ja.replace(/（.*）/, '');
+      sh.equip = sh.equip || {}; sh.equip[W] = sh.equip[W] || {};
       const ng = [];
       VS.fields.forEach(f => {
         const a = VS.vals[f.key]; if (!a) return;
-        const prevE = sh.equip.start[f.key], hist = (prevE && prevE.hist || []).slice();
+        const prevE = sh.equip[W][f.key], hist = (prevE && prevE.hist || []).slice();
         if (prevE && prevE.v != null && prevE.v !== a.value) hist.push({ from: prevE.v, to: a.value, by, at, how: a.how });
-        sh.equip.start[f.key] = Object.assign({ v: a.value, by, at, how: a.how }, hist.length ? { hist } : {});
+        sh.equip[W][f.key] = Object.assign({ v: a.value, by, at, how: a.how }, hist.length ? { hist } : {});
         if (colDev(f.c, a.value)) ng.push(f.ja);
       });
       saveSheets(); prodSel = null; VS = null; renderSheet();
-      const left = eqMissing(sh, 'start').length;
-      const msg = `始業点検を記録しました${ng.length ? `。${ng.join('、')}が基準外です。要対応になりました` : ''}${left ? `（残り${left}項目）` : '。続けて製造の記録を入れられます'}`;
+      const left = eqMissing(sh, W).length;
+      const msg = `${name}を記録しました${ng.length ? `。${ng.join('、')}が基準外です。要対応になりました` : ''}${left ? `（残り${left}項目）` : W === 'start' ? '。続けて製造の記録を入れられます' : '。リーダーは仮確認をしてください'}`;
       toast(msg, ng.length ? 'var(--ng)' : undefined); voiceSay(msg); return;
     }
     if (D.equip && !eqDone(sh, 'start')) { voiceEnd('先に始業点検（朝一）をしてください', 'var(--ng)'); return; }
@@ -4735,13 +4739,15 @@
         <button type="button" data-vmode="seq" class="${mode === 'seq' ? 'on' : ''}" aria-pressed="${mode === 'seq'}">順番に聞く</button>
         <button type="button" data-vmode="batch" class="${mode === 'batch' ? 'on' : ''}" aria-pressed="${mode === 'batch'}">まとめて言う</button>
       </div></div>`;
+    if (!VS && av.ok && D.equip && D.equip.end && D.equip.end.length && eqDone(sh, 'start') && activeRows(sh).length && !eqDone(sh, 'end'))
+      h += `<button type="button" class="btn btn-outline-primary btn-sm mt-2 fw-bold" id="vEnd" style="min-height:44px"><i class="bi bi-moon-stars"></i> 終業点検を声で入れる（帰る前）</button>`;
     if (!av.ok) h += `<div class="vwhy" id="vWhy"><i class="bi bi-info-circle"></i> ${esc(av.why)}</div>`;
     if (vFatal) h += `<div class="vwhy" id="vWhy"><i class="bi bi-mic-mute"></i> ${esc(vFatal)}</div>`;
     if (vNotice) h += `<div class="vnote" id="vNotice"><b><i class="bi bi-info-circle"></i> はじめに</b><div class="my-1">声は文字に変えるため、ブラウザの音声認識サービス（インターネットの向こう側）に送られます。</div>
       <button type="button" class="btn btn-primary btn-sm" id="vNoticeOk" style="min-height:44px">わかった・使う</button> <button type="button" class="btn btn-outline-secondary btn-sm" id="vNoticeNo" style="min-height:44px">使わない</button></div>`;
     if (VS) {
       const curF = voiceField(VS.cur);
-      h += `<div class="vq" id="vQ">${VS.stage === 'confirm' ? '<i class="bi bi-check2-circle"></i> この内容でよいですか？「はい」で記録' : VS.cands ? '<i class="bi bi-list-ol"></i> 候補から選んでください。何番ですか？（押しても選べます）' : `<i class="bi bi-chat-dots"></i> ${esc(VS.kind === 'equip' ? '始業点検：' : '')}${esc(voiceQuestion(curF))}`}</div>
+      h += `<div class="vq" id="vQ">${VS.stage === 'confirm' ? '<i class="bi bi-check2-circle"></i> この内容でよいですか？「はい」で記録' : VS.cands ? '<i class="bi bi-list-ol"></i> 候補から選んでください。何番ですか？（押しても選べます）' : `<i class="bi bi-chat-dots"></i> ${esc(VS.kind === 'equip' ? EQ_TIME[VS.which || 'start'].ja.replace(/（.*）/, '') + '：' : '')}${esc(voiceQuestion(curF))}`}</div>
         <div class="vheard" id="vHeard" aria-live="polite">${esc(VS.heard || '')}</div>
         ${VS.err ? `<div class="verr" id="vErr" role="alert">${esc(VS.err)}</div>` : ''}
         ${VS.lotNew ? `<button type="button" class="btn btn-warning w-100 mb-2 fw-bold" id="vLotNew" style="min-height:48px"><i class="bi bi-plus-lg"></i> ロット「${esc(VS.lotNew)}」を登録して使う（リーダー）</button>` : ''}
@@ -4770,6 +4776,7 @@
     if (m) { setVoiceCfg({ mode: m.dataset.vmode }); if (VS && VS.kind === 'row') VS.mode = m.dataset.vmode; renderVoiceBar(); return; }
     if (t.closest('#vNoticeOk')) { store.set(VOICE_NOTICE_KEY, '1'); vNotice = false; renderVoiceBar(); voiceStart(); return; }
     if (t.closest('#vNoticeNo')) { vNotice = false; renderVoiceBar(); return; }
+    if (t.closest('#vEnd')) { const sh = todaySheet(false); prodSel = { eq: 'end', idx: eqMissing(sh, 'end')[0] }; prodBuf = ''; renderSheet(); voiceStart(); return; }
     if (t.closest('#vOk')) { voiceHandle('確定', 'tap'); return; }
     if (t.closest('#vRedo')) { voiceHandle('やり直し', 'tap'); return; }
     if (t.closest('#vBack')) { voiceHandle('戻る', 'tap'); return; }
@@ -4833,19 +4840,28 @@
     fields: () => voiceRowFields(prodDef()),
     route: (text, o) => VoiceCore.route(text, voiceRowFields(prodDef()), Object.assign(voiceOpts(prodDef()), o || {})),
     say: (text) => voiceHandle(text, 'voice'),
-    state: () => VS ? JSON.parse(JSON.stringify({ kind: VS.kind, mode: VS.mode, stage: VS.stage, cur: VS.cur, vals: VS.vals, err: VS.err, cands: VS.cands, said: VS.said, heard: VS.heard, lotNew: VS.lotNew })) : null,
+    state: () => VS ? JSON.parse(JSON.stringify({ kind: VS.kind, which: VS.which, mode: VS.mode, stage: VS.stage, cur: VS.cur, vals: VS.vals, err: VS.err, cands: VS.cands, said: VS.said, heard: VS.heard, lotNew: VS.lotNew })) : null,
     said: () => vSaid.slice(),
     share: () => voiceShare(sheets.filter(x => x.template === settings.template))
   };
-  function listenCell(btn, onText) {
+  function listenCell(btn, onText, recLang) {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { $('cpHeard').textContent = 'この環境では音声入力が使えません。キーで入れてください。'; return; }
+    if (navigator.onLine === false) { $('cpHeard').textContent = 'ネットがないため声の入力は使えません。キーで入れてください。'; return; }
     let rec; try { rec = new SR(); } catch (e) { $('cpHeard').textContent = '音声入力を開始できませんでした。'; return; }
-    rec.lang = SR_LANG[lang] || 'ja-JP'; rec.interimResults = false; rec.maxAlternatives = 3;
-    btn.classList.add('listening'); $('cpHeard').textContent = '🎙 …';
-    rec.onresult = (e) => { btn.classList.remove('listening'); onText(Array.from(e.results[0]).map(a => a.transcript)); };
-    rec.onerror = () => { btn.classList.remove('listening'); $('cpHeard').textContent = '聞き取れませんでした。'; };
-    rec.onend = () => btn.classList.remove('listening');
+    rec.lang = recLang || SR_LANG[lang] || 'ja-JP'; rec.interimResults = false; rec.maxAlternatives = 3;
+    let got = false, failed = false;
+    btn.classList.add('listening'); $('cpHeard').textContent = `🎙 聞いています…（${rec.lang.startsWith('ja') ? '日本語' : ((LANGS[lang] || {}).ja || '')}）`;
+    rec.onresult = (e) => { got = true; btn.classList.remove('listening'); onText(Array.from(e.results[0]).map(a => a.transcript)); };
+    rec.onerror = (e) => {
+      failed = true; btn.classList.remove('listening');
+      $('cpHeard').textContent = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'マイクが使えません。アドレス欄の左の鍵（🔒）のマークから「マイク」を「許可」にしてください。'
+        : e.error === 'network' ? 'ネットがないため声の入力は使えません。キーで入れてください。'
+        : e.error === 'audio-capture' ? 'マイクが見つかりません。'
+        : e.error === 'language-not-supported' ? 'この言語の声の入力は、この端末では使えません。「日本語で話す」かキーで入れてください。'
+        : '聞き取れませんでした。もう一度押して話してください。';
+    };
+    rec.onend = () => { btn.classList.remove('listening'); if (!got && !failed) $('cpHeard').textContent = '聞き取れませんでした。もう一度押して、マイクの近くで話してください。'; };
     try { rec.start(); } catch (e) { btn.classList.remove('listening'); }
   }
   // テンキー・ローマ字キー・実機のキーボードの共通の入口
@@ -4889,6 +4905,18 @@
         if (c.type === 'num' && outLim(c, prodBuf)) return;                     // ありえない値は自動で入れない（画面に理由が出る）
         setTimeout(() => commitCell(prodBuf, 'voice'), 600);   // 聞き取った数字を見せてから入れる
       });
+      return;
+    }
+    if (e.target.closest('#cpMicJa')) {   // 日本語で話す（画面の言語がベトナム語などでも、日本語の数字の読みで聞く）
+      listenCell(e.target.closest('#cpMicJa'), (alts) => {
+        const one = (a) => { if (c.type === 'code') { const r = VoiceCore.parseLot(a, ''); return r.ok ? r.value : null; } const q = VoiceCore.parseQty(a, c.unit); return q && q.value != null ? String(q.value) : parseNumber(a); };
+        const n = alts.map(one).find(x => x != null);
+        $('cpHeard').textContent = `聞き取った言葉：${alts[0]}`;
+        if (n == null) { $('cpHeard').textContent = `聞き取った言葉：${alts[0]}（数字が聞き取れませんでした。もう一度どうぞ）`; return; }
+        prodBuf = c.maxLen ? n.slice(0, c.maxLen) : n; updateCpVal();
+        if (c.type === 'num' && outLim(c, prodBuf)) return;
+        setTimeout(() => commitCell(prodBuf, 'voice'), 600);
+      }, 'ja-JP');
       return;
     }
     const o = e.target.closest('[data-opt]'); if (o) { commitCell(o.dataset.opt, 'tap'); return; }
