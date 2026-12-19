@@ -739,6 +739,21 @@
   .vtry label { font-size: .85rem; color: #57534e; white-space: nowrap; }
   .vbox-words { display: grid; grid-template-columns: 1fr; gap: .3rem; }
   .vbox-words label { font-size: .85rem; }
+  /* ---- 今日のリーダー ---- */
+  .tl-bar { display: flex; align-items: center; gap: .5rem; width: 100%; border: 2px solid #0f766e; background: #f0fdfa; color: #134e4a; border-radius: .8rem; padding: .5rem .8rem; margin-bottom: .8rem; text-align: left; font-size: 1.05rem; min-height: 52px; }
+  .tl-bar .bi { font-size: 1.4rem; }
+  .tl-bar .tl-chg { margin-left: auto; white-space: nowrap; font-size: .85rem; border: 1px solid #0f766e; border-radius: .5rem; padding: .15rem .5rem; background: #fff; }
+  .tl-bar.none { border-color: #d97706; background: #fffbeb; color: #92400e; }
+  .tl-bar.none .tl-chg { border-color: #d97706; }
+  .overlay-box.tl-box { max-width: 520px; }
+  .tl-list { display: flex; flex-direction: column; gap: .4rem; max-height: 55vh; overflow: auto; }
+  .tl-list button { min-height: 60px; border: 2px solid #0f766e; background: #fff; border-radius: .7rem; text-align: left; padding: .3rem .8rem; font-size: 1.15rem; display: flex; align-items: center; gap: .6rem; }
+  .tl-list button.on { background: #ccfbf1; }
+  .tl-list .tl-id { margin-left: auto; font-family: ui-monospace, monospace; font-size: .95rem; color: #475569; }
+  .ld-row { display: flex; gap: .3rem; align-items: center; margin-bottom: .3rem; }
+  .ld-row .ld-id { font-family: ui-monospace, monospace; font-size: .85rem; min-width: 6.2rem; }
+  .ld-row.off { opacity: .55; }
+  .ld-row input { flex: 1; min-width: 0; }
 </style>
 </head>
 <body>
@@ -773,6 +788,7 @@
 <!-- ================= 現場画面（作業員用） ================= -->
 <div class="container worker-wrap pt-3" id="callArea" aria-live="assertive"></div>
 <main id="workerView" class="container worker-wrap py-3">
+  <button type="button" class="tl-bar d-none" id="tlBar" aria-haspopup="dialog"></button>
   <div class="station-bar d-none hyg-only" id="stationBar">
     <i class="bi bi-geo-alt-fill st-ic"></i>
     <div><div class="st-name" id="stationName"></div><div class="st-sub">この場所の点検 <span id="stationSub"></span> <span class="sub d-inline" data-sub="stHere"></span></div></div>
@@ -977,7 +993,7 @@
             <button type="button" class="btn btn-dark btn-sm" id="rangeCsv"><i class="bi bi-download"></i> この期間をCSVで出す</button>
           </div>
           <div class="table-responsive"><table class="table sheet-list mb-0">
-            <thead><tr><th>日付</th><th>レーン</th><th>設備点検</th><th>行</th><th class="kg-col">製品の重さ</th><th>基準外</th><th>状態</th><th></th></tr></thead>
+            <thead><tr><th>日付</th><th>レーン</th><th>記録者（リーダー）</th><th>設備点検</th><th>行</th><th class="kg-col">製品の重さ</th><th>基準外</th><th>状態</th><th></th></tr></thead>
             <tbody id="sheetList"></tbody>
           </table></div>
           <div class="text-center text-muted py-3 d-none" id="sheetEmpty">この期間の製造記録はありません。「1週間分のサンプル」で見本を入れられます。</div>
@@ -1097,6 +1113,18 @@
           <input id="setLanes" class="form-control mb-2" placeholder="例：カットライン1、スライスライン2">
           <label class="form-label fw-bold" for="setMyLane">このタブレットのレーン</label>
           <select id="setMyLane" class="form-select mb-2"></select>
+          <div class="io-box mb-3" id="leaderBox">
+            <div class="form-label fw-bold mb-1"><i class="bi bi-person-badge"></i> リーダー管理</div>
+            <div class="small text-muted mb-2">作業員の画面で、その日ごとに「今日のリーダー」を選びます（ロットの登録・点検のまとめ確認・仮確認をする人）。消さずに「無効」にすると、選ぶ一覧に出なくなり、昔の記録の名前は残ります。</div>
+            <div id="ldList"></div>
+            <label class="small d-flex gap-2 align-items-center my-1"><input type="checkbox" id="ldShowOff" class="form-check-input mt-0"> 無効にしたリーダーも表示</label>
+            <div class="d-flex gap-1 mt-1">
+              <input id="ldNewId" class="form-control form-control-sm" style="max-width:9rem" placeholder="社員番号 例：TT-0123" maxlength="20" autocomplete="off" autocapitalize="characters" aria-label="新しいリーダーの社員番号">
+              <input id="ldNewName" class="form-control form-control-sm" placeholder="名前" maxlength="30" autocomplete="off" aria-label="新しいリーダーの名前">
+              <button type="button" class="btn btn-dark btn-sm text-nowrap" id="ldAdd" style="min-height:38px"><i class="bi bi-plus-lg"></i> 追加</button>
+            </div>
+            <div class="invalid-msg d-none" id="ldErr" role="alert"></div>
+          </div>
           <div id="setLeaders" class="mb-3"></div>
           <div class="hyg-only"><div class="form-label fw-bold">業種テンプレート</div>
           <div id="tplOptions"></div></div>
@@ -1296,6 +1324,14 @@
 </div>
 
 <!-- 設定の書き出し・読み込み -->
+<div class="overlay d-none" id="tlOverlay" role="dialog" aria-modal="true" aria-labelledby="tlTitle">
+  <div class="overlay-box tl-box">
+    <h5 class="fw-bold mb-1" id="tlTitle"></h5>
+    <div class="small text-muted mb-2" id="tlSub"></div>
+    <div class="tl-list" id="tlList"></div>
+    <button type="button" class="btn btn-outline-secondary w-100 mt-3" id="tlLater" style="min-height:48px"></button>
+  </div>
+</div>
 <div class="overlay d-none" id="ioOverlay" role="dialog" aria-modal="true" aria-labelledby="ioTitle">
   <div class="overlay-box sheet-box fm-edit-box">
     <button type="button" class="btn btn-light border ov-x" id="ioX" aria-label="閉じる"><i class="bi bi-x-lg"></i></button>
@@ -2154,6 +2190,69 @@
     if (fixed) saveData(KEYS.sheets, sheets);
   }
 
+  /* =========================================================
+     リーダー管理（LeaderMaster）：リーダーの読み書きはここだけ。あとで Supabase に移すときはここを差し替える
+     ・localStorage genbaLog.leaders.v1 = { v:1, tpls: { 使う場所: { items: [{ id, name, active, createdAt, updatedAt }] } } }
+     ・読み書きの関数は async（Promise を返す）。peek は画面を描くための今の写し（同期）
+     ・削除はしない（無効にする）。昔の記録には記録者の社員番号と、そのときの名前を写して残す
+     ========================================================= */
+  const LeaderMaster = (() => {
+    const KEY = 'genbaLog.leaders.v1', ID_RE = /^[A-Z0-9][A-Z0-9-]{1,19}$/, NAME_MAX = 30;
+    let db = null;
+    const read = () => {
+      if (db) return db;
+      try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) { db = null; }
+      if (!db || typeof db !== 'object' || !db.tpls || typeof db.tpls !== 'object') db = { v: 1, tpls: {} };
+      return db;
+    };
+    const items = (tpl) => { const t = read().tpls[tpl]; return t && Array.isArray(t.items) ? t.items : []; };
+    const clone = (x) => JSON.parse(JSON.stringify(x));
+    const write = () => { if (!saveData(KEY, db)) throw new Error('保存できませんでした（端末の保存容量を確かめてください）'); };
+    const cleanName = (n) => String(n ?? '').replace(/[\u0000-\u001f]/g, '').trim();
+    function checkNew(tpl, id, name) {
+      if (!ID_RE.test(id)) throw new Error('社員番号は、半角の英字・数字・ハイフンで2〜20文字にしてください（例：TT-0123）');
+      if (!name) throw new Error('名前を入れてください');
+      if (name.length > NAME_MAX) throw new Error(`名前は${NAME_MAX}文字までです`);
+      const dup = items(tpl).find(x => x.id === id);
+      if (dup) throw new Error(`社員番号 ${id} は「${dup.name}」で登録済みです${dup.active ? '' : '（無効にしたリーダー。「有効に戻す」で使えます）'}`);
+    }
+    function find(tpl, id) { const x = items(tpl).find(y => y.id === id); if (!x) throw new Error(`社員番号 ${id} のリーダーはいません`); return x; }
+    return {
+      KEY, ID_RE, NAME_MAX,
+      has: (tpl) => !!read().tpls[tpl],
+      peek: (tpl, all) => clone(items(tpl).filter(x => all || x.active)),
+      peekOne: (tpl, id) => { const x = items(tpl).find(y => y.id === id); return x ? clone(x) : null; },
+      reload() { db = null; },
+      async list(tpl, opts) { return clone(items(tpl).filter(x => (opts && opts.all) || x.active)); },
+      async get(tpl, id) { const x = items(tpl).find(y => y.id === normId(id)); return x ? clone(x) : null; },
+      async add(tpl, input) {
+        const id = normId(input && input.id), name = cleanName(input && input.name);
+        checkNew(tpl, id, name);
+        const now = new Date().toISOString(), x = { id, name, active: true, createdAt: now, updatedAt: now };
+        read().tpls[tpl] = { items: items(tpl).concat(x) }; write(); return clone(x);
+      },
+      async rename(tpl, id, name) {
+        name = cleanName(name);
+        if (!name) throw new Error('名前を入れてください');
+        if (name.length > NAME_MAX) throw new Error(`名前は${NAME_MAX}文字までです`);
+        const x = find(tpl, normId(id)); x.name = name; x.updatedAt = new Date().toISOString(); write(); return clone(x);
+      },
+      async setActive(tpl, id, active) { const x = find(tpl, normId(id)); x.active = !!active; x.updatedAt = new Date().toISOString(); write(); return clone(x); },
+      // 書き出し・読み込み用：まるごと入れかえる（中身は呼ぶ側で確かめてから）
+      async replace(tpl, list) { read().tpls[tpl] = { items: clone(list) }; write(); },
+      // 起動したときの移行だけで使う（同期）：前の版の「レーンのリーダー（社員IDだけ）」を一覧にする
+      seedSync(tpl, list) { if (read().tpls[tpl]) return false; read().tpls[tpl] = { items: clone(list) }; try { write(); } catch (e) { /* 保存できなくても今回は動かす */ } return true; }
+    };
+  })();
+  // 前の版のリーダー（レーンごとの社員ID）→ リーダー管理の一覧へ。名前はサンプルの名前、なければ社員番号を仮の名前にする
+  function leaderEnsure(tpl) {
+    if (LeaderMaster.has(tpl) || !PROD_BASE[tpl]) return;
+    const old = ((settings.leaders || {})[tpl]) || PROD_BASE[tpl].leaders || {};
+    const names = Object.fromEntries(SAMPLE_NAMES.map(x => { const [id, ...n] = x.split(' '); return [id, n.join(' ')]; }));
+    const ids = [...new Set(Object.values(old).flat().map(normId).filter(id => LeaderMaster.ID_RE.test(id)))];
+    const now = new Date().toISOString();
+    LeaderMaster.seedSync(tpl, ids.map(id => ({ id, name: names[id] || id, active: true, createdAt: now, updatedAt: now })));
+  }
   function applyProdCustom() {
     Object.keys(PROD_BASE).forEach(tpl => {
       const B = PROD_BASE[tpl], D = PROD[tpl], c = ((typeof settings !== 'undefined' && settings.prodCustom) || {})[tpl];
@@ -2333,6 +2432,17 @@
     needId:    { vi: 'Hãy nhập mã nhân viên của bạn', id: 'Masukkan ID karyawan Anda', my: 'သင့် ဝန်ထမ်း ID ထည့်ပါ', km: 'សូមបញ្ចូលលេខសម្គាល់បុគ្គលិករបស់អ្នក', en: 'Enter your staff ID', ko: '사원 ID를 입력하세요', zh: '请输入您的员工编号' },
     selfDone:  { vi: 'Đã tự kiểm tra. Đã gửi cho cấp trên.', id: 'Sudah dicek sendiri. Dikirim ke atasan.', my: 'ကိုယ်တိုင် စစ်ပြီး အထက်လူကြီးထံ ပို့ပြီးပါပြီ။', km: 'បានពិនិត្យដោយខ្លួនឯង ហើយបានផ្ញើទៅប្រធាន។', en: 'Self-checked and sent to the supervisor.', ko: '자체 확인 후 상사에게 보냈습니다.', zh: '已自己确认，并已发送给上司。' }
   });
+  // 今日のリーダー（8言語。リーダーの名前は訳さない）
+  Object.assign(UI_T, {
+    tlToday:  { ja: '今日のリーダー', vi: 'Trưởng nhóm hôm nay', id: 'Pemimpin hari ini', my: 'ယနေ့ ခေါင်းဆောင်', km: 'អ្នកដឹកនាំថ្ងៃនេះ', en: "Today's leader", ko: '오늘의 리더', zh: '今天的组长' },
+    tlPick:   { ja: '今日のリーダーを選んでください', vi: 'Hãy chọn trưởng nhóm hôm nay', id: 'Pilih pemimpin hari ini', my: 'ယနေ့ ခေါင်းဆောင်ကို ရွေးပါ', km: 'សូមជ្រើសរើសអ្នកដឹកនាំថ្ងៃនេះ', en: "Choose today's leader", ko: '오늘의 리더를 선택하세요', zh: '请选择今天的组长' },
+    tlNone:   { ja: '未選択（押して選ぶ）', vi: 'Chưa chọn (bấm để chọn)', id: 'Belum dipilih (ketuk untuk memilih)', my: 'မရွေးရသေး (နှိပ်၍ ရွေးပါ)', km: 'មិនទាន់ជ្រើស (ចុចដើម្បីជ្រើស)', en: 'Not chosen (tap to choose)', ko: '미선택 (눌러서 선택)', zh: '未选择（点击选择）' },
+    tlChange: { ja: '交代', vi: 'Đổi', id: 'Ganti', my: 'ပြောင်းရန်', km: 'ប្តូរ', en: 'Change', ko: '교대', zh: '更换' },
+    tlLater:  { ja: 'あとで選ぶ', vi: 'Chọn sau', id: 'Pilih nanti', my: 'နောက်မှ ရွေးမည်', km: 'ជ្រើសនៅពេលក្រោយ', en: 'Choose later', ko: '나중에 선택', zh: '稍后选择' },
+    tlEmpty:  { ja: '選べるリーダーがいません。管理者に「リーダー管理」で登録してもらってください', vi: 'Không có trưởng nhóm để chọn. Hãy nhờ quản lý đăng ký.', id: 'Tidak ada pemimpin untuk dipilih. Minta admin mendaftarkannya.', my: 'ရွေးစရာ ခေါင်းဆောင် မရှိပါ။ စီမံသူကို မှတ်ပုံတင်ခိုင်းပါ။', km: 'គ្មានអ្នកដឹកនាំសម្រាប់ជ្រើស។ សូមឲ្យអ្នកគ្រប់គ្រងចុះឈ្មោះ។', en: 'No leaders to choose. Ask the admin to register them.', ko: '선택할 리더가 없습니다. 관리자에게 등록을 부탁하세요.', zh: '没有可选的组长。请让管理员登记。' },
+    tlSet:    { ja: '今日のリーダーを {n} にしました', vi: 'Trưởng nhóm hôm nay: {n}', id: 'Pemimpin hari ini: {n}', my: 'ယနေ့ ခေါင်းဆောင်: {n}', km: 'អ្នកដឹកនាំថ្ងៃនេះ៖ {n}', en: "Today's leader: {n}", ko: '오늘의 리더: {n}', zh: '今天的组长：{n}' },
+    tlFirst:  { ja: '先に今日のリーダーを選んでください', vi: 'Hãy chọn trưởng nhóm hôm nay trước', id: 'Pilih pemimpin hari ini dulu', my: 'ယနေ့ ခေါင်းဆောင်ကို အရင် ရွေးပါ', km: 'សូមជ្រើសអ្នកដឹកនាំថ្ងៃនេះជាមុនសិន', en: "Choose today's leader first", ko: '먼저 오늘의 리더를 선택하세요', zh: '请先选择今天的组长' }
+  });
   Object.assign(UI_T, CALL_T);
   Object.keys(UI_T).forEach(key => Object.keys(UI_T[key]).forEach(k => { if (LANGS[k]) LANGS[k][key] = UI_T[key][k]; }));
   // 母語の訳を取り出す（{n} などを差し込む）
@@ -2392,6 +2502,7 @@
     ensureStations();
     voiceMigrate();
     applyProdCustom();
+    Object.keys(PROD_BASE).forEach(leaderEnsure);
     backfillSnaps();
     applyModeLangs();
     const l = store.get(KEYS.lang);
@@ -3342,13 +3453,14 @@
   function renderLaneSettings() {
     const def = !!prodDef();
     $('setLeaders').classList.toggle('d-none', !def);
+    $('leaderBox').classList.toggle('d-none', !def);
+    if (def) renderLeaderBox();
     ['setLanes', 'setMyLane'].forEach(id => { $(id).classList.toggle('d-none', !def); document.querySelector(`label[for="${id}"]`).classList.toggle('d-none', !def); });
     if (!def) return;
     $('setLanes').value = lanesOf().join('、');
     $('setMyLane').innerHTML = lanesOf().map(l => `<option ${l === myLane() ? 'selected' : ''}>${esc(l)}</option>`).join('');
-    $('setLeaders').innerHTML = (isCustom() ? `<button type="button" class="btn btn-primary w-100 mb-3 fw-bold" id="cwOpen" style="min-height:48px"><i class="bi bi-magic"></i> 設定ウィザード<small class="d-block fw-normal">呼び方・品目・表の列・点検・班をまとめて決める</small></button>` : '') + `<div class="form-label fw-bold mb-1">レーンのリーダー（社員ID） <small class="text-muted fw-normal">${isSchool() ? '点検と仮確認をする人。' : 'ロットの登録と仮確認をする人。'}「、」区切りで複数OK</small></div>` +
-      lanesOf().map(l => `<div class="input-group input-group-sm mb-1"><span class="input-group-text">${esc(l)}</span><input class="form-control" data-leader-lane="${esc(l)}" value="${esc(leadersOf(l).join('、'))}" placeholder="例：TT-0123"></div>`).join('') +
-      `<button type="button" class="btn btn-outline-dark w-100 mt-3 fw-bold" id="pcOpen" style="min-height:48px"><i class="bi bi-list-check"></i> ${hasMaster(settings.template) ? '品目マスタ' : '品目'}・表の列・点検項目を編集<small class="d-block fw-normal">${hasMaster(settings.template) ? '品目コード・単位・歩留まりの下限' : '品目と歩留まりの下限'}、製造記録の表の列、始業・終業点検の項目</small></button>`;
+    $('setLeaders').innerHTML = (isCustom() ? `<button type="button" class="btn btn-primary w-100 mb-3 fw-bold" id="cwOpen" style="min-height:48px"><i class="bi bi-magic"></i> 設定ウィザード<small class="d-block fw-normal">呼び方・品目・表の列・点検・班をまとめて決める</small></button>` : '') +
+      `<button type="button" class="btn btn-outline-dark w-100 fw-bold" id="pcOpen" style="min-height:48px"><i class="bi bi-list-check"></i> ${hasMaster(settings.template) ? '品目マスタ' : '品目'}・表の列・点検項目を編集<small class="d-block fw-normal">${hasMaster(settings.template) ? '品目コード・単位・歩留まりの下限' : '品目と歩留まりの下限'}、製造記録の表の列、始業・終業点検の項目</small></button>`;
   }
   function saveSettings() {
     const modeBefore = modeOf(), modeAfter = $('setMode').value;
@@ -3358,9 +3470,6 @@
     if (prodDef() && editingTemplate === settings.template) {
       const lanes = $('setLanes').value.split(/[、,，\n]/).map(x => x.trim()).filter(Boolean).slice(0, 12);
       if (lanes.length) { settings.lanes = Object.assign({}, settings.lanes, { [settings.template]: lanes }); }
-      const ld = {};
-      document.querySelectorAll('[data-leader-lane]').forEach(inp => { ld[inp.dataset.leaderLane] = inp.value.split(/[、,，\s]+/).map(normId).filter(Boolean); });
-      settings.leaders = Object.assign({}, settings.leaders, { [settings.template]: Object.assign({}, (settings.leaders || {})[settings.template], ld) });
       const pick = $('setMyLane').value;
       store.set(KEYS.lane, lanes.includes(pick) ? pick : (lanes[0] || pick));
     }
@@ -3608,6 +3717,7 @@
     $('backBtn').classList.toggle('d-none', !admin);
     if (admin) { renderSettingsForm(); renderAdmin(); if (typeof renderFormsAdmin === 'function') renderFormsAdmin(); if (typeof maybeOpenCw === 'function') maybeOpenCw(); }
     if (review) renderReview();
+    if (!admin && !review) setTimeout(tlCheck, 200);
     if (!review) renderReviewCount();
     renderCallBanner();
     try { history.replaceState(null, '', admin ? location.pathname + location.search + '#admin' : location.pathname + location.search); } catch (e) { /* file:// など */ }
@@ -3687,13 +3797,44 @@
   const lanesOf = () => (settings.lanes && settings.lanes[settings.template] && settings.lanes[settings.template].length)
     ? settings.lanes[settings.template] : ((prodDef() || {}).lanes || []);
   const myLane = () => { const l = store.get(KEYS.lane); return lanesOf().includes(l) ? l : lanesOf()[0]; };
-  const leadersOf = (lane) => (((settings.leaders || {})[settings.template] || {})[lane]) || (((prodDef() || {}).leaders || {})[lane]) || [];
-  const isLeader = (id, lane) => !!id && leadersOf(lane).includes(id);
+  // ---- 今日のリーダー：この端末（レーン）で、その日ごとに選ぶ。日付が変わったら選び直し ----
+  // genbaLog.todayLeader.v1 = { '使う場所|レーン': { date, id, name, at } }
+  const TL_KEY = 'genbaLog.todayLeader.v1';
+  const tlKeyOf = (lane) => `${settings.template}|${lane || myLane()}`;
+  function tlAll() { try { const o = JSON.parse(store.get(TL_KEY)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+  function todayLeader(lane) {
+    const e = tlAll()[tlKeyOf(lane)];
+    if (!e || e.date !== ymd(new Date()) || !e.id) return null;   // 日付が変わったら選び直し
+    const m = LeaderMaster.peekOne(settings.template, e.id);
+    if (m && !m.active) return null;                                 // 途中で無効にされたら選び直し
+    return Object.assign({}, e, { name: m ? m.name : e.name });      // 名前は今の名前（記録には、記録したときの名前が残る）
+  }
+  function setTodayLeader(lane, ld) {
+    const all = tlAll(), at = new Date().toISOString(), date = ymd(new Date());
+    all[tlKeyOf(lane)] = { date, id: ld.id, name: ld.name, at };
+    store.set(TL_KEY, JSON.stringify(all));
+    const sh = sheets.find(x => x.id === sheetId(date, lane));   // 今日の記録があれば、交代したことも残す
+    if (sh) { sh.leaderLog = (sh.leaderLog || []).concat({ id: ld.id, name: ld.name, at }); saveSheets(); }
+  }
+  const leaderLabel = (lane) => { const t = todayLeader(lane); return t ? `${t.name}（${t.id}）` : '未選択'; };
+  const recNow = (lane) => { const t = todayLeader(lane); return t ? { id: t.id, name: t.name } : null; };   // 記録者（社員番号＋そのときの名前）
+  const recText = (r) => r && r.id ? `${r.name || ''}（${r.id}）` : '';
+  const leadersOf = (lane) => { const t = todayLeader(lane); return t ? [t.id] : []; };
+  const isLeader = (id, lane) => { const t = todayLeader(lane); return !!id && !!t && t.id === id; };
+  const activeLeaderIds = () => LeaderMaster.peek(settings.template).map(x => x.id);
+  // 記録の記録者（今日のリーダー）の一覧：交代の記録・行・点検・ロットから
+  function recordersOf(sh) {
+    const m = new Map(), add = (r) => { if (r && r.id && !m.has(r.id)) m.set(r.id, r.name || r.id); };
+    (sh.leaderLog || []).forEach(add); (sh.rows || []).forEach(r => add(r.rec));
+    ['start', 'end'].forEach(w => Object.values((sh.equip || {})[w] || {}).forEach(e => add(e && e.rec)));
+    (sh.lots || []).forEach(l => add(l.rec));
+    return [...m].map(([id, name]) => `${name}（${id}）`);
+  }
   const sheetId = (date, lane) => `${settings.template}|${date}|${lane}`;
   function todaySheet(create) {
     const date = ymd(new Date()), lane = myLane(), id = sheetId(date, lane);
     let sh = sheets.find(x => x.id === id);
-    if (!sh && create) { sh = { id, date, lane, template: settings.template, rows: [], status: 'draft', log: [] }; sheets.push(sh); }
+    if (!sh && create) { sh = { id, date, lane, template: settings.template, rows: [], status: 'draft', log: [] }; const t = todayLeader(lane); if (t) sh.leaderLog = [{ id: t.id, name: t.name, at: t.at }]; sheets.push(sh); }
     return sh || { id, date, lane, template: settings.template, rows: [], status: 'draft', log: [] };
   }
   const colDev = (c, v) => c.type === 'num' && v != null && v !== '' && ((c.max != null && Number(v) > c.max) || (c.min != null && Number(v) < c.min))
@@ -3802,7 +3943,7 @@
   function startLotAdd() {
     const sh = todaySheet(false), id = normId($('prodWorker').value);
     if (!id) { toast('先に「今の担当（社員ID）」を入れてください', 'var(--ng)', tr('needId')); $('prodWorker').focus(); return; }
-    if (!isLeader(id, sh.lane)) { toast(`ロットはレーンのリーダー（${leadersOf(sh.lane).join('、') || '未設定'}）が登録します`, 'var(--ng)', tr('lotLeader')); return; }
+    if (!isLeader(id, sh.lane)) { toast(`ロットは今日のリーダー（${leaderLabel(sh.lane)}）が登録します`, 'var(--ng)', tr('lotLeader')); return; }
     prodSel = { lotNew: true }; prodBuf = ''; prodAlpha = false; renderSheet();
   }
   function equipHtml(sh, which, editable, forWorker) {
@@ -3919,7 +4060,8 @@
       ${showDeleted ? '消した行を隠す' : '消した行を見せる'}（${nDel}） <span lang="${lang}">${esc(tr(showDeleted ? 'hideDel' : 'showDel'))}</span></button>` : '';
     $('eqStart').innerHTML = equipHtml(sh, 'start', editable, true);
     $('lotBlock').innerHTML = lotHtml(sh, editable);
-    $('prodLeader').textContent = leadersOf(sh.lane).join('、') || '未設定';
+    $('prodLeader').textContent = leaderLabel(sh.lane);
+    renderTlBar();
     $('eqEnd').innerHTML = equipHtml(sh, 'end', editable, true);
     renderCellPanel();
     renderVoiceBar();
@@ -3934,6 +4076,7 @@
   function makeRow(sh, id) {
     const d = new Date();
     const row = { id: newId(), time: `${pad(d.getHours())}:${pad(d.getMinutes())}`, worker: id, by: id, at: d.toISOString(), lang };   // lang：呼び出しを母語で出すため
+    const rec = recNow(sh.lane); if (rec) row.rec = rec;   // 記録者（今日のリーダー）の社員番号と、そのときの名前
     const prev = activeRows(sh).slice(-1)[0], D0 = PROD[sh.template];
     // 次の行を始めた時刻＝前の行の終了時刻（入っていなければ自動で入れる）
     if (prev && D0.cols.some(c => c.key === 'endTime') && (prev.endTime == null || prev.endTime === '')) {
@@ -3979,22 +4122,22 @@
     const c = t.c, v = c.type === 'num' ? (value === '' || value == null ? null : Number(value)) : value;
     if (prodSel.lotNew) {
       const by = normId($('prodWorker').value), code = String(v || '').trim().replace(/-+$/, '');   // 最後のハイフンは取る
-      if (!isLeader(by, sh.lane)) { toast('ロットはレーンのリーダーが登録します', 'var(--ng)', tr('lotLeader')); return; }
+      if (!isLeader(by, sh.lane)) { toast(`ロットは今日のリーダー（${leaderLabel(sh.lane)}）が登録します`, 'var(--ng)', tr('lotLeader')); return; }
       if (!code) return;
       sh.lots = sh.lots || [];
-      if (!sh.lots.some(l => l.code === code)) sh.lots.push({ id: newId(), code, by, at: new Date().toISOString(), how });
+      if (!sh.lots.some(l => l.code === code)) sh.lots.push(Object.assign({ id: newId(), code, by, at: new Date().toISOString(), how }, recNow(sh.lane) ? { rec: recNow(sh.lane) } : {}));
       prodSel = null; prodBuf = '';
       saveSheets(); renderSheet(); toast(`ロット ${code} を登録しました`); return;
     }
     if (prodSel.eq) {
       const by = normId($('prodWorker').value);
       if (!by) { toast('先に「今の担当（社員ID）」を入れてください', 'var(--ng)', tr('needId')); $('prodWorker').focus(); return; }
-      if (c.leader && !isLeader(by, sh.lane)) { toast(`この項目はレーンのリーダー（${leadersOf(sh.lane).join('、') || '未設定'}）がまとめて確認します`, 'var(--ng)', tr('eqLeader')); return; }
+      if (c.leader && !isLeader(by, sh.lane)) { toast(`この項目は今日のリーダー（${leaderLabel(sh.lane)}）がまとめて確認します`, 'var(--ng)', tr('eqLeader')); return; }
       sh.equip = sh.equip || {}; sh.equip[prodSel.eq] = sh.equip[prodSel.eq] || {};
       const prevE = sh.equip[prodSel.eq][c.key], at = new Date().toISOString();
       const hist = (prevE && prevE.hist || []).slice();
       if (prevE && prevE.v != null && prevE.v !== v) hist.push({ from: prevE.v, to: v, by, at, how });   // 直したら前の値を残す
-      sh.equip[prodSel.eq][c.key] = Object.assign({ v, by, at, how }, hist.length ? { hist } : {});
+      sh.equip[prodSel.eq][c.key] = Object.assign({ v, by, at, how }, recNow(sh.lane) ? { rec: recNow(sh.lane) } : {}, hist.length ? { hist } : {});
       if (colDev(c, v)) toast(`${c.ja}が基準を外れています（${c.rule || '✕'}）`, 'var(--ng)', tr('outRange'));
       const rest = eqMissing(sh, prodSel.eq).filter(i => i !== prodSel.idx);
       prodSel = rest.length ? { eq: prodSel.eq, idx: rest[0] } : null;   // まだの項目へ進む
@@ -4524,7 +4667,7 @@
     const which = D.equip && !eqDone(sh, 'start') ? 'start' : D.equip && D.equip.end && D.equip.end.length && prodSel && prodSel.eq === 'end' && !eqDone(sh, 'end') ? 'end' : null;
     if (which) {
       const fields = voiceEqFields(sh, by, which), name = EQ_TIME[which].ja.replace(/（.*）/, '');
-      if (!fields.length) { toast(`${name}の残りはリーダー（${leadersOf(sh.lane).join('、') || '未設定'}）が確認します`, 'var(--ng)', tr('eqLeader')); return false; }
+      if (!fields.length) { toast(`${name}の残りはリーダー（${leaderLabel(sh.lane)}）が確認します`, 'var(--ng)', tr('eqLeader')); return false; }
       VS = { kind: 'equip', which, mode: 'seq', fields, vals: {}, cur: fields[0].key, stage: 'ask', by };
       renderVoiceBar(); voiceSay(`${name}をします。${voiceQuestion(fields[0])}`); return true;
     }
@@ -4640,10 +4783,10 @@
   function voiceLotRegister() {
     if (!VS || !VS.lotNew) return;
     const sh = todaySheet(true), code = VS.lotNew;
-    if (!isLeader(VS.by, sh.lane)) { toast('ロットはレーンのリーダーが登録します', 'var(--ng)', tr('lotLeader')); return; }
+    if (!isLeader(VS.by, sh.lane)) { toast(`ロットは今日のリーダー（${leaderLabel(sh.lane)}）が登録します`, 'var(--ng)', tr('lotLeader')); return; }
     if (code.length > LOT_MAX) { toast(`ロット番号は${LOT_MAX}文字までです`, 'var(--ng)'); return; }
     sh.lots = sh.lots || [];
-    if (!sh.lots.some(l => l.code === code)) sh.lots.push({ id: newId(), code, by: VS.by, at: new Date().toISOString(), how: 'voice' });
+    if (!sh.lots.some(l => l.code === code)) sh.lots.push(Object.assign({ id: newId(), code, by: VS.by, at: new Date().toISOString(), how: 'voice' }, recNow(sh.lane) ? { rec: recNow(sh.lane) } : {}));
     saveSheets();
     VS.vals.lot = { value: code, how: 'voice' }; VS.lotNew = null; VS.err = '';
     renderSheet(); voiceNext(`ロット ${VoiceCore.spellOut(code)} を登録しました。`);
@@ -4660,7 +4803,7 @@
         const a = VS.vals[f.key]; if (!a) return;
         const prevE = sh.equip[W][f.key], hist = (prevE && prevE.hist || []).slice();
         if (prevE && prevE.v != null && prevE.v !== a.value) hist.push({ from: prevE.v, to: a.value, by, at, how: a.how });
-        sh.equip[W][f.key] = Object.assign({ v: a.value, by, at, how: a.how }, hist.length ? { hist } : {});
+        sh.equip[W][f.key] = Object.assign({ v: a.value, by, at, how: a.how }, recNow(sh.lane) ? { rec: recNow(sh.lane) } : {}, hist.length ? { hist } : {});
         if (colDev(f.c, a.value)) ng.push(f.ja);
       });
       saveSheets(); prodSel = null; VS = null; renderSheet();
@@ -4798,6 +4941,96 @@
   window.addEventListener('online', () => renderVoiceBar());
   window.addEventListener('offline', () => { if (vRec) { try { vRec.abort(); } catch (e) { /* 無視 */ } } renderVoiceBar(); });
 
+
+  /* ---- 今日のリーダー：画面の上の表示・選ぶ画面 ---- */
+  let tlDismissed = '';   // 「あとで選ぶ」を押した日（その日はもう自動では出さない）
+  function renderTlBar() {
+    const bar = $('tlBar'); if (!bar) return;
+    const on = !!prodDef();
+    bar.classList.toggle('d-none', !on); if (!on) return;
+    const t = todayLeader(), L = lang;
+    bar.classList.toggle('none', !t);
+    bar.innerHTML = `<i class="bi bi-person-badge-fill"></i><span><b>今日のリーダー：</b>${t ? `${esc(t.name)}（${esc(t.id)}）` : '未選択（押して選ぶ）'}<span class="sub d-block" lang="${L}">${esc(tr('tlToday'))}${t ? '' : '：' + esc(tr('tlNone'))}</span></span>
+      <span class="tl-chg">${t ? '交代' : '選ぶ'} <span lang="${L}">${esc(tr(t ? 'tlChange' : 'tlPick').split(/[。.]/)[0])}</span></span>`;
+    bar.setAttribute('aria-label', t ? `今日のリーダー：${t.name}（${t.id}）。押すと交代できます` : '今日のリーダーが未選択です。押して選びます');
+  }
+  function openTl() {
+    const L = lang, t = todayLeader(), list = LeaderMaster.peek(settings.template);
+    $('tlTitle').innerHTML = `${t ? '今日のリーダーを交代する' : '今日のリーダーを選んでください'}<span class="sub d-block" lang="${L}">${esc(tr('tlPick'))}</span>`;
+    $('tlSub').textContent = `${ymd(new Date()).replace(/-/g, '/')}　レーン：${myLane()}　（日付が変わったら選び直します）`;
+    $('tlList').innerHTML = list.length ? list.map(x => `<button type="button" data-tl-id="${esc(x.id)}" class="${t && t.id === x.id ? 'on' : ''}"><i class="bi bi-person-fill"></i><b>${esc(x.name)}</b><span class="tl-id">${esc(x.id)}</span></button>`).join('')
+      : `<div class="vwhy">選べるリーダーがいません。管理者に設定画面の「リーダー管理」で登録してもらってください。<span class="sub d-block" lang="${L}">${esc(tr('tlEmpty'))}</span></div>`;
+    $('tlLater').innerHTML = `${t ? '閉じる' : 'あとで選ぶ'}<span class="sub d-block" lang="${L}">${esc(tr('tlLater'))}</span>`;
+    $('tlOverlay').classList.remove('d-none');
+  }
+  // 開いたとき・日付が変わったとき：まだ選んでいなければ選ぶ画面を出す
+  function tlCheck() {
+    if (!prodDef() || $('workerView').classList.contains('d-none') || !$('tlOverlay').classList.contains('d-none')) return;
+    if (!store.get(SETUP_KEY) || !$('setupOverlay').classList.contains('d-none')) return;   // はじめの案内が先
+    const today = ymd(new Date());
+    if (todayLeader() || tlDismissed === today) return;
+    openTl();
+  }
+  $('tlBar').addEventListener('click', openTl);
+  $('tlLater').addEventListener('click', () => { if (!todayLeader()) tlDismissed = ymd(new Date()); $('tlOverlay').classList.add('d-none'); });
+  $('tlList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tl-id]'); if (!b) return;
+    const ld = LeaderMaster.peekOne(settings.template, b.dataset.tlId); if (!ld || !ld.active) return;
+    const before = todayLeader();
+    setTodayLeader(myLane(), ld);
+    $('tlOverlay').classList.add('d-none');
+    if (!$('prodWorker').value.trim()) { $('prodWorker').value = ld.id; store.set(KEYS.lastWorker, ld.id); }   // 空のときだけ、今の担当にもリーダーを入れる
+    if (typeof renderSheet === 'function' && prodDef()) renderSheet(); else renderTlBar();
+    const n = `${ld.name}（${ld.id}）`;
+    toast(before && before.id !== ld.id ? `今日のリーダーを ${n} に交代しました` : `今日のリーダーを ${n} にしました`, null, tr('tlSet', { n }));
+  });
+  let tlDay = ymd(new Date());
+  setInterval(() => { const d = ymd(new Date()); if (d !== tlDay) { tlDay = d; renderTlBar(); if (typeof renderSheet === 'function' && prodDef() && !$('workerView').classList.contains('d-none')) renderSheet(); } tlCheck(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderTlBar(); tlCheck(); } });
+
+  /* ---- 管理者：リーダー管理 ---- */
+  function renderLeaderBox() {
+    const tpl = settings.template, all = LeaderMaster.peek(tpl, true), showOff = $('ldShowOff').checked;
+    const L = all.filter(x => showOff || x.active), nOff = all.filter(x => !x.active).length;
+    $('ldList').innerHTML = (L.length ? L.map(x => `<div class="ld-row${x.active ? '' : ' off'}" data-ld="${esc(x.id)}">
+        <span class="ld-id">${esc(x.id)}</span>
+        <input class="form-control form-control-sm" data-ld-name value="${esc(x.name)}" maxlength="${LeaderMaster.NAME_MAX}" aria-label="${esc(x.id)} の名前">
+        ${x.active ? '' : '<span class="badge text-bg-secondary">無効</span>'}
+        <button type="button" class="btn btn-sm ${x.active ? 'btn-outline-secondary' : 'btn-outline-success'} text-nowrap" data-ld-act="${x.active ? '0' : '1'}">${x.active ? '無効にする' : '有効に戻す'}</button></div>`).join('')
+      : '<div class="small text-muted">まだリーダーがいません。下で追加してください。</div>') + (nOff && !showOff ? `<div class="small text-muted">無効にしたリーダー：${nOff}人</div>` : '');
+  }
+  const ldErr = (m) => { $('ldErr').textContent = m || ''; $('ldErr').classList.toggle('d-none', !m); };
+  async function ldAdd() {
+    ldErr('');
+    try {
+      const x = await LeaderMaster.add(settings.template, { id: $('ldNewId').value, name: $('ldNewName').value });
+      $('ldNewId').value = ''; $('ldNewName').value = ''; renderLeaderBox(); renderTlBar();
+      toast(`リーダー ${x.name}（${x.id}）を追加しました`);
+    } catch (e) { ldErr(e.message); }
+  }
+  $('ldAdd').addEventListener('click', ldAdd);
+  ['ldNewId', 'ldNewName'].forEach(id => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); ldAdd(); } }));
+  $('ldShowOff').addEventListener('change', renderLeaderBox);
+  $('ldList').addEventListener('change', async (e) => {
+    const inp = e.target.closest('[data-ld-name]'); if (!inp) return;
+    const id = inp.closest('[data-ld]').dataset.ld; ldErr('');
+    try { const x = await LeaderMaster.rename(settings.template, id, inp.value); toast(`名前を「${x.name}」にしました（昔の記録の名前はそのまま）`); renderTlBar(); }
+    catch (err) { ldErr(err.message); renderLeaderBox(); }
+  });
+  $('ldList').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-ld-act]'); if (!b) return;
+    const id = b.closest('[data-ld]').dataset.ld, on = b.dataset.ldAct === '1'; ldErr('');
+    try {
+      const x = await LeaderMaster.setActive(settings.template, id, on);
+      renderLeaderBox();
+      toast(on ? `${x.name}（${x.id}）を有効に戻しました` : `${x.name}（${x.id}）を無効にしました。今日のリーダーの一覧に出なくなります（昔の記録はそのまま）`);
+    } catch (err) { ldErr(err.message); }
+  });
+  // 別のタブで変えたとき
+  window.addEventListener('storage', (e) => {
+    if (e.key === LeaderMaster.KEY) { LeaderMaster.reload(); if (!$('adminView').classList.contains('d-none')) renderLeaderBox(); renderTlBar(); }
+    else if (e.key === TL_KEY) { if (typeof renderSheet === 'function' && prodDef()) renderSheet(); }
+  });
   // ---- 管理者：声の入力の設定・声で入れた割合 ----
   function voiceShare(list) {
     let voice = 0, all = 0;
@@ -4931,14 +5164,15 @@
   function selfConfirm() {
     const sh = todaySheet(true), id = normId($('prodWorker').value);
     if (!id) { toast('先に「今の担当（社員ID）」を入れてください', 'var(--ng)', tr('needId')); $('prodWorker').focus(); return; }
-    if (!isLeader(id, sh.lane)) { toast(`仮確認はレーンのリーダー（${leadersOf(sh.lane).join('、') || '未設定'}）が押します`, 'var(--ng)', tr('selfLeader')); return; }
+    if (!todayLeader(sh.lane)) { toast('先に今日のリーダーを選んでください', 'var(--ng)', tr('tlFirst')); openTl(); return; }
+    if (!isLeader(id, sh.lane)) { toast(`仮確認は今日のリーダー（${leaderLabel(sh.lane)}）が押します`, 'var(--ng)', tr('selfLeader')); return; }
     const eqMiss = ['start', 'end'].filter(w => prodDef().equip && !eqDone(sh, w));
     if (eqMiss.length) { sh._showMiss = true; prodSel = { eq: eqMiss[0], idx: eqMissing(sh, eqMiss[0])[0] }; prodBuf = ''; renderSheet(); delete sh._showMiss; toast(`${EQ_TIME[eqMiss[0]].ja}がまだです（黄色）`, 'var(--ng)', tr('missCells')); return; }
     if (!activeRows(sh).length) { toast('製造の行がありません', 'var(--ng)'); return; }
     const miss = missingCells(sh);
     if (miss.length) { sh._showMiss = true; prodSel = { row: miss[0][0], col: miss[0][1] }; prodBuf = ''; renderSheet(); delete sh._showMiss; toast('入力していないマスがあります（黄色）', 'var(--ng)', tr('missCells')); return; }
     const at = new Date().toISOString();
-    sh.status = 'self'; sh.selfBy = id; sh.selfAt = at; delete sh.back;
+    sh.status = 'self'; sh.selfBy = id; sh.selfAt = at; sh.selfName = (todayLeader(sh.lane) || {}).name || ''; delete sh.back;
     sh.log.push({ action: '仮確認', by: id, at });
     prodSel = null; saveSheets(); renderSheet(); renderSheetsAdmin();
     toast('仮確認しました。上司の確認を待ちます', null, tr('selfDone'));
@@ -4982,6 +5216,7 @@
       const dev = sheetDevs(sh).length, kg = activeRows(sh).reduce((s, r) => s + (Number(r.outKg) || 0), 0), nDel = sh.rows.length - activeRows(sh).length;
       return `<tr class="${dev && sh.status !== 'final' ? 'alert-row' : ''}">
         <td>${esc(sh.date.slice(5).replace('-', '/'))}</td><td>${esc(sh.lane)}</td>
+        <td class="small">${esc(recordersOf(sh).join('、')) || '<span class="text-muted">—</span>'}</td>
         <td class="text-nowrap">${['start', 'end'].map(w => `${w === 'start' ? '朝' : '帰'}${eqDone(sh, w) ? '<i class="bi bi-check-circle-fill text-success"></i>' : '<i class="bi bi-dash-circle text-muted"></i>'}`).join(' ')}</td>
         <td>${activeRows(sh).length}${nDel ? `<br><small class="text-muted">削除 ${nDel}</small>` : ''}</td><td class="kg-col">${Math.round(kg * 10) / 10} kg</td>
         <td>${dev ? `<span class="badge alert-badge">${dev}件</span>` : '-'}</td>
@@ -5066,7 +5301,8 @@
     shActs = new Set(suggestSheetActions(sh));
     $('shTitle').textContent = `製造記録　${sh.date.replace(/-/g, '/')}　${sh.lane}`;
     $('shInfo').innerHTML = `状態：<span class="sh-badge ${sh.status}">${SH_STATUS[sh.status]}</span>　` +
-      (sh.selfBy ? `仮確認：${esc(sh.selfBy)} ${fmtDT(sh.selfAt)}　` : '') + (sh.finalBy ? `本確認：${esc(sh.finalBy)} ${fmtDT(sh.finalAt)}` : '');
+      `記録者（今日のリーダー）：${esc(recordersOf(sh).join('、') || '—')}<br>` +
+      (sh.selfBy ? `仮確認：${esc(sh.selfName ? `${sh.selfName}（${sh.selfBy}）` : sh.selfBy)} ${fmtDT(sh.selfAt)}　` : '') + (sh.finalBy ? `本確認：${esc(sh.finalBy)} ${fmtDT(sh.finalAt)}` : '');
     $('shTable').innerHTML = sheetHtml(sh, false);
     $('shEqStart').innerHTML = equipHtml(sh, 'start', false, false) + lotHtml(sh, false);
     $('shEqEnd').innerHTML = equipHtml(sh, 'end', false, false);
@@ -5179,7 +5415,7 @@
     const master = hasMaster(settings.template);
     const colHead = cols.flatMap(c => c.type === 'select' && master ? [c.ja, '品目コード', '単位'] : [c.ja + (c.unit ? `(${c.unit})` : c.type === 'calc' ? '(%)' : '')]);
     const head = ['日付', 'レーン', '行', ...colHead, '歩留まりの下限(%)', '基準外', '入れ方（音声で入れた列）', '訂正の履歴',
-      'ロットを登録したリーダー', '状態', '仮確認者', '仮確認日時', '本確認者', '本確認日時', '改善措置', '改善措置（くわしく）'];
+      'ロットを登録したリーダー', '状態', '仮確認者', '仮確認日時', '本確認者', '本確認日時', '改善措置', '改善措置（くわしく）', '記録者（今日のリーダー）', '記録者の社員番号'];
     const school = settings.template !== 'meat', MEAT_ONLY = [colHead.length + 3, colHead.length + 7];   // 食肉以外：歩留まりの下限・ロットの列は出さない
     head.forEach((h, k) => { head[k] = schoolText(h); });   // 学校・一から作るの呼び方にする
     const out = [school ? head.filter((_, k) => !MEAT_ONLY.includes(k)) : head];
@@ -5195,8 +5431,9 @@
       Object.entries(r.src || {}).filter(([, v]) => v === 'voice').map(([k]) => (cols.find(c => c.key === k) || {}).ja).filter(Boolean).join(' / '),
       rowHistText(r, D),
       ((sh.lots || []).find(l => l.code === r.lot) || {}).by || '',
-      SH_STATUS[sh.status], sh.selfBy || '', t(sh.selfAt), sh.finalBy || '', t(sh.finalAt),
-      sh.action ? sh.action.ids.map(k => ((ACTIONS[sh.template] || ACTIONS.meat)[k] || { ja: k }).ja).join(' / ') : '', sh.action ? sh.action.note : ''
+      SH_STATUS[sh.status], sh.selfBy ? (sh.selfName ? `${sh.selfName}（${sh.selfBy}）` : sh.selfBy) : '', t(sh.selfAt), sh.finalBy || '', t(sh.finalAt),
+      sh.action ? sh.action.ids.map(k => ((ACTIONS[sh.template] || ACTIONS.meat)[k] || { ja: k }).ja).join(' / ') : '', sh.action ? sh.action.note : '',
+      r.rec ? r.rec.name : '', r.rec ? r.rec.id : ''
     ])));
     if (out.length > 1) downloadCsv(`genba-log_production_${range.from}_${range.to}.csv`, out);
     return out.length - 1;
@@ -5206,14 +5443,14 @@
     const D = prodDef(); if (!D || !D.equip) return 0;
     const list = sheets.filter(x => x.template === settings.template && x.date >= range.from && x.date <= range.to)
       .sort((a, b) => a.date.localeCompare(b.date) || a.lane.localeCompare(b.lane));
-    const out = [['日付', 'レーン', '点検', '項目', '結果', '値', '単位', '基準', '基準外', '担当', '時刻', '入れ方', '訂正の履歴', '状態', '本確認者']];
+    const out = [['日付', 'レーン', '点検', '項目', '結果', '値', '単位', '基準', '基準外', '担当', '時刻', '入れ方', '訂正の履歴', '状態', '本確認者', '記録者（今日のリーダー）', '記録者の社員番号']];
     list.forEach(sh => ['start', 'end'].forEach(w => D.equip[w].concat(((D.equipOld || {})[w] || []).filter(it => ((sh.equip || {})[w] || {})[it.key])).forEach(it => {
       const e = ((sh.equip || {})[w] || {})[it.key];
       out.push([sh.date, sh.lane, EQ_TIME[w].ja, it.ja,
         !e ? '未' : colDev(it, e.v) ? '✕' : '○', e && it.type === 'num' ? e.v : '', it.unit || '', it.rule || '',
         e && colDev(it, e.v) ? '基準外' : '', e ? e.by : '', e ? new Date(e.at).toLocaleString('ja-JP') : '', e ? e.how : '',
         e && e.hist ? e.hist.map(h => `${fmtVal(it, h.from, D)}→${fmtVal(it, h.to, D)}(${h.by} ${new Date(h.at).toLocaleString('ja-JP')})`).join(' / ') : '',
-        SH_STATUS[sh.status], sh.finalBy || '']);
+        SH_STATUS[sh.status], sh.finalBy || '', e && e.rec ? e.rec.name : '', e && e.rec ? e.rec.id : '']);
     })));
     if (out.length > 1) downloadCsv(`genba-log_equipment_${range.from}_${range.to}.csv`, out);
     return out.length - 1;
@@ -5239,7 +5476,7 @@
         const date = ymd(d0), id = sheetId(date, lane);
         sheets = sheets.filter(x => x.id !== id);
         const n = day === 0 ? 2 : 4 + Math.floor(Math.random() * 3), rows = [];
-        const leader = leadersOf(lane)[0] || ids[li], t750 = new Date(d0); t750.setHours(7, 50, 0, 0);
+        const LD = LeaderMaster.peek(settings.template), ldr = LD.length ? LD[li % LD.length] : null, leader = ldr ? ldr.id : ids[li], t750 = new Date(d0); t750.setHours(7, 50, 0, 0);
         const lots = [0, 1, 2].map(k => ({ id: newId(), code: k === 2 ? 'PK' + String(10000000 + Math.floor(Math.random() * 89999999)) : String(1000000000 + Math.floor(Math.random() * 8999999999)), by: leader, at: new Date(t750.getTime() + k * 60000).toISOString(), how: 'voice' }));
         for (let i = 0; i < n; i++) {
           const inKg = 20 + Math.round(Math.random() * 200) / 10, w = ids[(i + li + day) % 4];
@@ -5339,7 +5576,7 @@
       if (r.workerName && !names[id]) names[id] = r.workerName;
     });
     Object.keys(skills[tpl] || {}).forEach(id => { cnt[id] = cnt[id] || {}; });
-    lanesOf().forEach(l => leadersOf(l).forEach(id => { cnt[id] = cnt[id] || {}; }));
+    activeLeaderIds().forEach(id => { cnt[id] = cnt[id] || {}; });
     return { cnt, names };
   }
   const lvShort = (lv) => SKILL_LV[lv || 0].short;
@@ -6716,11 +6953,11 @@
   }
   // 発表・テスト用：リーダーと作業員の社員証QRを画面に出す（スマホで撮れば、それを読み取れる）
   function showTestQr() {
-    const ids = [...new Set(lanesOf().flatMap(l => leadersOf(l)).concat(['MM-0310']))].slice(0, 6);
+    const LD = LeaderMaster.peek(settings.template), ids = [...new Set(LD.map(x => x.id).concat(['MM-0310']))].slice(0, 6);
     $('scanTest').innerHTML = window.qrcode ? ids.map(id => {
       const q = qrcode(0, 'M'); q.addData(id); q.make();
-      const lane = lanesOf().find(l => leadersOf(l).includes(id));
-      return `<div class="scan-card">${q.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}<b>${esc(id)}</b><small>${lane ? esc(lane) + 'のリーダー' : '作業員'}</small></div>`;
+      const ld = LD.find(x => x.id === id);
+      return `<div class="scan-card">${q.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}<b>${esc(id)}</b><small>${ld ? esc(ld.name) + '（リーダー）' : '作業員'}</small></div>`;
     }).join('') : '<div class="small text-muted">QRを作れませんでした（ネットにつながっているか確認してください）</div>';
     $('scanTest').classList.toggle('d-none');
   }
@@ -6733,7 +6970,7 @@
     const L = lang;
     $('suLangs').innerHTML = Object.keys(LANGS).map(k => `<button type="button" class="btn btn-sm ${k === L ? 'btn-dark' : 'btn-outline-dark'}" data-su-lang="${k}">${esc(LANGS[k].name)}</button>`).join('');
     $('suLaneL').innerHTML = `このタブレットのレーン<span class="sub" lang="${L}">${esc(tr('laneQ'))}</span>`;
-    $('suLanes').innerHTML = lanesOf().map(l => `<button type="button" class="su-lane ${l === myLane() ? 'on' : ''}" data-su-lane="${esc(l)}"><i class="bi bi-diagram-3"></i> ${esc(l)}<small>リーダー：${esc(leadersOf(l).join('、') || '未設定')}</small></button>`).join('');
+    $('suLanes').innerHTML = lanesOf().map(l => `<button type="button" class="su-lane ${l === myLane() ? 'on' : ''}" data-su-lane="${esc(l)}"><i class="bi bi-diagram-3"></i> ${esc(l)}<small>今日のリーダー：${esc(leaderLabel(l))}</small></button>`).join('');
     $('suFlowL').innerHTML = `今日の作業の流れ<span class="sub" lang="${L}">${esc(tr('flow'))}</span>`;
     const steps = [['bi-qr-code-scan', '社員証QRスキャン（またはID入力）', 'g1'], ['bi-sunrise', '始業点検（朝一チェック）', 'g2'],
       ['bi-box-seam', '原料ロット登録（リーダー）＆ 製造記録の入力', 'g3'], ['bi-moon-stars', '終業点検 ＆ リーダー仮確認', 'g4']];
@@ -6745,6 +6982,7 @@
     store.set(SETUP_KEY, 'true');
     $('setupOverlay').classList.add('d-none');
     renderTabs();
+    setTimeout(tlCheck, 200);
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
@@ -6911,9 +7149,8 @@
   function openCw(start) {
     if (!isCustom()) return;
     pcBuild();
-    const ld = {};
-    lanesOf().forEach(l => { ld[l] = leadersOf(l).slice(); });
-    cwDraft = { terms: termsOf(), company: settings.company, line: settings.line, lanes: lanesOf().slice(), leaders: ld };
+    cwDraft = { terms: termsOf(), company: settings.company, line: settings.line, lanes: lanesOf().slice(),
+      leaderText: LeaderMaster.peek('custom').map(x => `${x.id} ${x.name}`).join('\n') };
     cwOn = true; cwStep = Math.max(0, CW_STEPS.findIndex(x => x[0] === start));
     $('pcErr').classList.add('d-none');
     renderCw();
@@ -6964,8 +7201,8 @@
     } else if (k === 'lanes') {
       $('cwPane').innerHTML = `<label class="small fw-bold" for="cwLanes">${esc(t.group)}の名前 <span class="fw-normal text-muted">「、」区切り・最大12</span></label>
         <input id="cwLanes" class="form-control mb-2" value="${esc(cwDraft.lanes.join('、'))}" placeholder="例：A班、B班">
-        <div class="small fw-bold mb-1">${esc(t.leader)}の${esc(t.idName)} <span class="fw-normal text-muted">「、」区切りで複数OK・なくてもOK</span></div>
-        ${cwDraft.lanes.map(l => `<div class="input-group input-group-sm mb-1"><span class="input-group-text">${esc(l)}</span><input class="form-control" data-cw-leader="${esc(l)}" value="${esc((cwDraft.leaders[l] || []).join('、'))}" placeholder="例：TT-0123"></div>`).join('')}`;
+        <label class="small fw-bold mb-1" for="cwLeaders">${esc(t.leader)}になれる人 <span class="fw-normal text-muted">1行に1人「${esc(t.idName)} 名前」・なくてもOK。その日の${esc(t.leader)}は作業員の画面で選びます</span></label>
+        <textarea id="cwLeaders" class="form-control form-control-sm" rows="4" data-cw-leaders placeholder="例：TT-0123 Nguyen">${esc(cwDraft.leaderText || '')}</textarea>`;
     } else {
       const act = (L) => L.filter(x => !x.off).map(x => x.ja);
       const li = (L) => L.length ? esc(L.join('、')) : '<span class="text-muted">なし</span>';
@@ -6976,7 +7213,8 @@
         <dt>表の列（${act(pcDraft.cols).length}）</dt><dd>${li(act(pcDraft.cols))}</dd>
         <dt>始業点検</dt><dd>${li(act(pcDraft.start))}</dd>
         <dt>終業点検</dt><dd>${li(act(pcDraft.end))}</dd>
-        <dt>${esc(t.group)}と${esc(t.leader)}</dt><dd>${cwDraft.lanes.map(l => `${esc(l)}（${esc((cwDraft.leaders[l] || []).join('、') || 'なし')}）`).join('、')}</dd>
+        <dt>${esc(t.group)}</dt><dd>${esc(cwDraft.lanes.join('、'))}</dd>
+        <dt>${esc(t.leader)}になれる人</dt><dd>${esc(parseLeaderLines(cwDraft.leaderText).list.map(x => `${x.name}（${x.id}）`).join('、') || 'なし')}</dd>
       </dl>`;
     }
   }
@@ -6989,13 +7227,40 @@
     if (k === 'products' && !pcDraft.products.some(p => !p.off)) return `${t.item}を1つ以上入れてください`;
     if (k === 'cols' && !pcDraft.cols.some(c => !c.off && !['time', 'select', 'worker'].includes(c.type))) return '記録することを1つ以上入れてください（例：見た目に問題なし）';
     if (k === 'lanes' && !cwDraft.lanes.length) return `${t.group}を1つ以上入れてください`;
+    if (k === 'lanes') { const e = parseLeaderLines(cwDraft.leaderText).err; if (e) return e; }
     return '';
   }
   function cwShowErr(msg) {
     $('pcErr').innerHTML = msg ? `<div><i class="bi bi-exclamation-triangle-fill"></i> ${esc(msg)}</div>` : '';
     $('pcErr').classList.toggle('d-none', !msg);
   }
-  function cwNext() {
+  // 「社員番号 名前」を1行に1人ずつ書いたものを読む
+  function parseLeaderLines(text) {
+    const list = [], seen = new Set();
+    for (const [i, line] of String(text || '').split(/\n/).entries()) {
+      const m = line.trim().match(/^(\S+)[\s　]+(.+)$/); if (!line.trim()) continue;
+      if (!m) return { list, err: `${i + 1}行目：「社員番号 名前」の形で書いてください` };
+      const id = normId(m[1]), name = m[2].trim();
+      if (!LeaderMaster.ID_RE.test(id)) return { list, err: `${i + 1}行目：社員番号は半角の英字・数字・ハイフンで2〜20文字にしてください` };
+      if (name.length > LeaderMaster.NAME_MAX) return { list, err: `${i + 1}行目：名前は${LeaderMaster.NAME_MAX}文字までです` };
+      if (seen.has(id)) return { list, err: `${i + 1}行目：社員番号 ${id} が2回あります` };
+      seen.add(id); list.push({ id, name });
+    }
+    return { list, err: '' };
+  }
+  // 一覧にまとめて入れる：ないものは追加、あるものは名前を合わせて有効に（消すことはしない）
+  async function leaderMerge(tpl, list) {
+    for (const x of list) {
+      const cur = await LeaderMaster.get(tpl, x.id);
+      if (!cur) await LeaderMaster.add(tpl, x);
+      else {
+        if (cur.name !== x.name) await LeaderMaster.rename(tpl, x.id, x.name);
+        if (x.active !== false && !cur.active) await LeaderMaster.setActive(tpl, x.id, true);
+        if (x.active === false && cur.active) await LeaderMaster.setActive(tpl, x.id, false);
+      }
+    }
+  }
+  async function cwNext() {
     const err = cwCheck(); if (err) { cwShowErr(err); return; }
     cwShowErr('');
     if (CW_STEPS[cwStep][0] !== 'done') { cwStep++; renderCw(); $('pcOverlay').querySelector('.overlay-box').scrollTop = 0; return; }
@@ -7005,8 +7270,7 @@
     settings.terms = Object.fromEntries(Object.keys(TERM_BASE).map(key => [key, String(d.terms[key]).trim()]));
     settings.company = d.company.trim(); settings.line = d.line.trim();
     settings.lanes = Object.assign({}, settings.lanes, { custom: d.lanes });
-    const ld = {}; d.lanes.forEach(l => { ld[l] = d.leaders[l] || []; });
-    settings.leaders = Object.assign({}, settings.leaders, { custom: ld });
+    try { await leaderMerge('custom', parseLeaderLines(d.leaderText).list); } catch (e) { cwShowErr(e.message); return; }
     if (!d.lanes.includes(store.get(KEYS.lane))) store.set(KEYS.lane, d.lanes[0]);
     settings.customReady = true;
     cwOn = false;
@@ -7020,7 +7284,7 @@
     const el = e.target;
     if (el.dataset.cwTerm) cwDraft.terms[el.dataset.cwTerm] = el.value;
     else if (el.dataset.cw) cwDraft[el.dataset.cw] = el.value;
-    else if (el.dataset.cwLeader != null) cwDraft.leaders[el.dataset.cwLeader] = el.value.split(/[、,，\s]+/).map(normId).filter(Boolean);
+    else if (el.dataset.cwLeaders != null) cwDraft.leaderText = el.value;
   });
   $('cwPane').addEventListener('change', (e) => {
     if (e.target.id !== 'cwLanes') return;
@@ -7040,7 +7304,8 @@
       ['mode', 'bi-geo-alt', '使う場所', '工場（食肉）・学校（飼育）・一から作る'],
       isCustom() ? ['wizard', 'bi-magic', '設定ウィザード', '呼び方・品目・表の列・点検・班をまとめて'] : null,
       ['company', 'bi-building', '会社名・作業場の名前', 'ヘッダーに出る名前'],
-      ['lanes', 'bi-people', 'レーンとリーダー', 'タブレット1台ずつのグループと、まとめ役のID'],
+      ['lanes', 'bi-people', 'レーン', 'タブレット1台ずつのグループ'],
+      ['leaders', 'bi-person-badge', 'リーダー管理', '今日のリーダーに選べる人（社員番号・名前・有効／無効）'],
       ['pc', 'bi-list-check', hasMaster(settings.template) ? '品目マスタ・表の列・点検項目' : '品目・表の列・点検項目', settings.template === 'meat' ? '品目コード・単位・歩留まりの下限、表の列、始業・終業点検' : hasMaster(settings.template) ? '品目コード・単位、表の列、始業・終業点検' : '品目、表の列、始業・終業点検'],
       ['voice', 'bi-mic-fill', '声の入力', 'ロットの形・言葉の辞書・読み上げ・声で入れた割合'],
       ['pin', 'bi-key-fill', '管理者のPIN', '最初は1234。今のPINを入れて変える'],
@@ -7055,7 +7320,7 @@
     if (k === 'wizard') { openCw('terms'); return; }
     if (k === 'pc') { if (isCustom()) openCw('products'); else openPc(); return; }
     if (k === 'help') { showView('worker'); setTimeout(openSetup, 200); return; }
-    const el = $({ mode: 'setMode', company: 'setCompany', lanes: 'setLanes', pin: 'pinBox', voice: 'voiceBox', io: 'ioBox', csv: 'rangeCsv', sample: 'prodSampleBtn' }[k]);
+    const el = $({ mode: 'setMode', company: 'setCompany', lanes: 'setLanes', pin: 'pinBox', leaders: 'leaderBox', voice: 'voiceBox', io: 'ioBox', csv: 'rangeCsv', sample: 'prodSampleBtn' }[k]);
     if (!el) return;
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     el.classList.add('smap-flash'); setTimeout(() => el.classList.remove('smap-flash'), 1800);
@@ -7077,7 +7342,7 @@
     if (hasMaster(tpl)) data.itemMaster = { digits: ItemMaster.digits(tpl), items: ItemMaster.list(tpl) };   // 品目マスタ（コード・品目名・単位・下限・状態）
     if (isCustom()) data.terms = termsOf();
     if ((settings.voice || {})[tpl]) data.voice = voiceCfg(tpl);   // 声の入力（ロットの形・辞書・読み上げ）
-    if (withPrivate) { data.company = settings.company; data.line = settings.line; data.leaders = Object.fromEntries(lanesOf().map(l => [l, leadersOf(l).slice()])); }
+    if (withPrivate) { data.company = settings.company; data.line = settings.line; data.leaderMaster = LeaderMaster.peek(tpl, true).map(x => ({ id: x.id, name: x.name, active: x.active })); }
     return { app: IO_APP, kind: IO_KIND, version: IO_VER, exportedAt: new Date().toISOString(), template: tpl, name: tpl === 'custom' ? (termsOf().record || '') : TEMPLATES[tpl].name, data };
   }
   function ioFileName() { const d = new Date(); return `genba-log_settings_${settings.template}_${ymd(d)}.json`; }
@@ -7184,8 +7449,14 @@
     }
     if (typeof d.company === 'string') out.company = ioStr(d.company, 30);
     if (typeof d.line === 'string') out.line = ioStr(d.line, 30);
-    if (d.leaders && typeof d.leaders === 'object' && out.lanes) {
-      out.leaders = {}; out.lanes.forEach(l => { const v = d.leaders[l]; if (Array.isArray(v)) out.leaders[l] = v.map(normId).filter(x => /^[A-Z0-9][A-Z0-9-]{1,19}$/.test(x)).slice(0, 10); });
+    if (Array.isArray(d.leaderMaster)) {   // リーダー管理の一覧（社員番号・名前・有効／無効）
+      const seen = new Set();
+      out.leaderMaster = d.leaderMaster.slice(0, 200).map(x => x && typeof x === 'object' ? { id: normId(typeof x.id === 'string' ? x.id : ''), name: ioStr(x.name, LeaderMaster.NAME_MAX), active: x.active !== false } : null)
+        .filter(x => x && LeaderMaster.ID_RE.test(x.id) && x.name && !seen.has(x.id) && seen.add(x.id));
+    } else if (d.leaders && typeof d.leaders === 'object') {   // 前の版のファイル：レーンごとの社員IDだけ → 名前はサンプルの名前か社員番号
+      const names = Object.fromEntries(SAMPLE_NAMES.map(x => { const [id, ...n] = x.split(' '); return [id, n.join(' ')]; }));
+      const ids = [...new Set(Object.values(d.leaders).filter(Array.isArray).flat().map(v => normId(typeof v === 'string' ? v : '')).filter(x => LeaderMaster.ID_RE.test(x)))].slice(0, 200);
+      out.leaderMaster = ids.map(id => ({ id, name: names[id] || id, active: true }));
     }
     return out;
   }
@@ -7208,7 +7479,7 @@
       ${s.voice ? `<dt>声の入力</dt><dd>ロットの形：${esc(s.voice.mask || 'なし')}／足した言葉：${esc(Object.values(s.voice.words).flat().join('、') || 'なし')}</dd>` : ''}
       ${s.lanes ? `<dt>班・レーン</dt><dd>${li(s.lanes)}</dd>` : ''}
       ${s.company != null ? `<dt>名前</dt><dd>${esc(s.company)}／${esc(s.line || '')}</dd>` : ''}
-      ${s.leaders ? `<dt>リーダー</dt><dd>${s.lanes.map(l => `${esc(l)}（${esc((s.leaders[l] || []).join('、') || 'なし')}）`).join('、')}</dd>` : ''}
+      ${s.leaderMaster ? `<dt>リーダー（今ある人は名前を合わせ、ない人は足します）</dt><dd>${esc(s.leaderMaster.map(x => `${x.name}（${x.id}）${x.active ? '' : '・無効'}`).join('、') || 'なし')}</dd>` : ''}
     </dl>`;
     $('ioPreview').setAttribute('data-noterm', '');
     $('ioApply').disabled = false;
@@ -7225,7 +7496,7 @@
     }
     if (s.yieldMin) put('yieldMin', s.yieldMin);
     if (s.lanes && s.lanes.length) { put('lanes', s.lanes); if (!s.lanes.includes(store.get(KEYS.lane))) store.set(KEYS.lane, s.lanes[0]); }
-    if (s.leaders) put('leaders', s.leaders);
+    if (s.leaderMaster) leaderMerge(tpl, s.leaderMaster).catch(e => toast(e.message, 'var(--ng)'));
     if (s.voice) put('voice', s.voice);
     if (s.terms) settings.terms = s.terms;
     if (s.company != null) settings.company = s.company;
@@ -7477,7 +7748,7 @@
   }
   function renderPeople() {
     if (!$('peopleBody')) return;
-    const list = peopleStats(), leaders = new Set(lanesOf().flatMap(l => leadersOf(l)));
+    const list = peopleStats(), leaders = new Set(activeLeaderIds());
     $('peopleBody').innerHTML = list.map(p => `<tr>
       <td class="fw-bold text-nowrap">${esc(p.id)}${leaders.has(p.id) ? ' <span class="badge text-bg-primary">リーダー</span>' : ''}</td>
       <td>${p.rows}</td><td>${p.days.size}</td><td>${p.eq}</td>
@@ -7509,6 +7780,8 @@
   schoolize(document.body);   // 学校モード：最初からある画面の言葉も変える
   if (location.hash === '#admin') openAdmin();
   else if (!store.get(SETUP_KEY) && prodDef()) openSetup();   // 初めて開いたときだけ、はじめの案内を出す
+  renderTlBar();
+  setTimeout(tlCheck, 300);   // 今日のリーダーがまだなら選ぶ画面
 })();
 </script>
 </body>
