@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>イヤホンマイク テスト（GENBA LOG）</title>
+<style>
+  body { font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif; margin: 0; background: #eef2f5; color: #1e293b; }
+  main { max-width: 720px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.3rem; margin: 8px 0 4px; }
+  .lead { color: #475569; font-size: .92rem; margin: 0 0 12px; }
+  section { background: #fff; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  h2 { font-size: 1.05rem; margin: 0 0 8px; }
+  h2 span { display: inline-block; background: #0f3d4c; color: #fff; border-radius: 999px; width: 1.6em; height: 1.6em; text-align: center; line-height: 1.6em; margin-right: 6px; font-size: .9rem; }
+  button { font: inherit; font-weight: 700; min-height: 48px; padding: 0 16px; border-radius: 10px; border: 0; background: #0f3d4c; color: #fff; cursor: pointer; }
+  button.sub { background: #e2e8f0; color: #1e293b; }
+  select { font: inherit; min-height: 44px; width: 100%; border-radius: 8px; border: 2px solid #cbd5e1; padding: 0 8px; margin: 8px 0; }
+  .meter { height: 26px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+  .meter > div { height: 100%; width: 0; background: #16a34a; transition: width .05s; }
+  .note { font-size: .85rem; color: #64748b; margin: 6px 0 0; }
+  .result { margin-top: 8px; font-weight: 700; }
+  .ok { color: #15803d; } .ng { color: #b91c1c; }
+  #log { font-family: ui-monospace, Consolas, monospace; font-size: .82rem; background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 10px; height: 180px; overflow: auto; white-space: pre-wrap; margin-top: 8px; }
+  #heard { font-size: 1.3rem; font-weight: 800; min-height: 1.5em; margin-top: 8px; }
+  label.chk { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>イヤホンマイク テスト</h1>
+  <p class="lead">イヤホンをつないでから、上から順に試してください。結果は画面の下の「記録」にも残ります。</p>
+
+  <section>
+    <h2><span>1</span>マイクが見えるか</h2>
+    <button id="btnMic">マイクの使用を許可して調べる</button>
+    <select id="devSel" hidden></select>
+    <div class="meter"><div id="lv"></div></div>
+    <p class="note">イヤホンのマイクを選んで話しかけ、緑の棒が動けばOKです。<br>
+      ※声の入力（音声認識）は、ここで選んだマイクではなく「パソコン・スマホの既定のマイク」を使います。イヤホンのマイクで声を入れたいときは、OSの設定で既定のマイクをイヤホンにしてください。</p>
+    <div class="result" id="r1"></div>
+  </section>
+
+  <section>
+    <h2><span>2</span>イヤホンのボタンが届くか</h2>
+    <button id="btnArm">ボタンの受け取りを開始</button>
+    <p class="note">押すと無音の音声が流れ始めます（スマホ・PCに「再生中」と認識させるため）。そのあと、イヤホンのボタン（1回押し・2回押しなど）を押してみてください。</p>
+    <div class="result" id="r2">まだ押されていません</div>
+  </section>
+
+  <section>
+    <h2><span>3</span>ボタンで声の入力が始まるか</h2>
+    <label class="chk"><input type="checkbox" id="chkSR" checked> イヤホンのボタンが届いたら、声の入力を始める</label>
+    <button id="btnSR" class="sub" style="margin-top:8px">画面のボタンで声の入力を試す</button>
+    <div id="heard"></div>
+    <div class="result" id="r3"></div>
+  </section>
+
+  <section>
+    <h2>記録</h2>
+    <button id="btnCopy" class="sub">記録をコピー</button>
+    <div id="log"></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const log = (msg) => {
+    const t = new Date().toLocaleTimeString('ja-JP');
+    $('log').textContent += `[${t}] ${msg}\n`;
+    $('log').scrollTop = $('log').scrollHeight;
+  };
+  const setR = (id, text, ok) => { $(id).textContent = text; $(id).className = 'result ' + (ok === true ? 'ok' : ok === false ? 'ng' : ''); };
+
+  log(`ブラウザ: ${navigator.userAgent}`);
+  log(`https: ${location.protocol === 'https:' ? 'はい' : 'いいえ（' + location.protocol + '）'}`);
+  log(`音声認識: ${(window.SpeechRecognition || window.webkitSpeechRecognition) ? 'あり' : 'なし'}`);
+  log(`Media Session: ${'mediaSession' in navigator ? 'あり' : 'なし'}`);
+
+  /* ---------- 1. マイク一覧と音量 ---------- */
+  let stream = null, ctx = null, raf = 0;
+  async function openMic(deviceId) {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    cancelAnimationFrame(raf);
+    stream = await navigator.mediaDevices.getUserMedia({ audio: deviceId ? { deviceId: { exact: deviceId } } : true });
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    const src = ctx.createMediaStreamSource(stream);
+    const an = ctx.createAnalyser(); an.fftSize = 512; src.connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    const tick = () => {
+      an.getByteTimeDomainData(buf);
+      let peak = 0; for (const v of buf) peak = Math.max(peak, Math.abs(v - 128));
+      $('lv').style.width = Math.min(100, peak / 128 * 220) + '%';
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+    log(`使っているマイク: ${stream.getAudioTracks()[0].label || '(名前なし)'}`);
+  }
+  $('btnMic').addEventListener('click', async () => {
+    try {
+      await openMic();
+      const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+      $('devSel').innerHTML = devs.map(d => `<option value="${d.deviceId}">${d.label || 'マイク'}</option>`).join('');
+      $('devSel').hidden = false;
+      log(`見つかったマイク (${devs.length}): ` + devs.map(d => d.label || '(名前なし)').join(' / '));
+      setR('r1', `マイクが ${devs.length} 個見つかりました。イヤホンのマイクを選んで話してみてください`, true);
+    } catch (e) {
+      log(`マイクを開けません: ${e.name} ${e.message}`);
+      setR('r1', 'マイクを使えませんでした。許可されていないか、ファイルを直接開いているせいかもしれません（下の説明を参照）', false);
+    }
+  });
+  $('devSel').addEventListener('change', (e) => openMic(e.target.value).catch(err => log(`切り替え失敗: ${err.message}`)));
+
+  /* ---------- 2. イヤホンのボタン ---------- */
+  function buttonPressed(what) {
+    log(`★ ボタンが届きました: ${what}`);
+    setR('r2', `届きました！（${what}）`, true);
+    if ($('chkSR').checked) startSR(`イヤホンのボタン（${what}）`);
+  }
+  // パソコンでは、メディアキーがキー入力として届くことがある
+  document.addEventListener('keydown', (e) => {
+    log(`キー: key=${e.key} code=${e.code}`);
+    if (/^Media|^AudioVolume|^MediaTrack/.test(e.key) || /^Media/.test(e.code)) buttonPressed(`キー ${e.key}`);
+  });
+  // 無音の音声（WAVを生成）を流して、OSに「再生中」と認識させる
+  function silentWavUrl(seconds) {
+    const rate = 8000, n = rate * seconds, b = new ArrayBuffer(44 + n), v = new DataView(b);
+    const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+    w(36, 'data'); v.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+    return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+  }
+  let audio = null;
+  $('btnArm').addEventListener('click', async () => {
+    if (!audio) { audio = new Audio(silentWavUrl(10)); audio.loop = true; }
+    try { await audio.play(); log('無音の音声を再生しました'); } catch (e) { log(`再生できません: ${e.message}`); }
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: 'GENBA LOG 声の入力待ち' });
+      ['play', 'pause', 'stop', 'nexttrack', 'previoustrack', 'seekforward', 'seekbackward'].forEach(a => {
+        try {
+          navigator.mediaSession.setActionHandler(a, () => {
+            buttonPressed(`Media Session: ${a}`);
+            if (a === 'pause' || a === 'stop') audio.play().catch(() => {});   // 止められても流し続ける
+          });
+        } catch (e) { log(`${a} は受け取れません`); }
+      });
+      navigator.mediaSession.playbackState = 'playing';
+    }
+    setR('r2', '待っています。イヤホンのボタンを押してください', null);
+  });
+
+  /* ---------- 3. 声の入力 ---------- */
+  let rec = null;
+  function startSR(from) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { setR('r3', 'このブラウザは音声認識に対応していません', false); return; }
+    if (rec) { try { rec.stop(); } catch (e) {} return; }
+    rec = new SR(); rec.lang = 'ja-JP'; rec.interimResults = true;
+    rec.onstart = () => { log(`声の入力を開始（きっかけ：${from}）`); setR('r3', '聞いています…話してください', null); };
+    rec.onresult = (e) => {
+      let t = ''; for (let i = e.resultIndex; i < e.results.length; i++) t += e.results[i][0].transcript;
+      $('heard').textContent = t;
+      if (e.results[e.results.length - 1].isFinal) { log(`聞き取り: ${t}`); setR('r3', `成功（きっかけ：${from}）`, true); }
+    };
+    rec.onerror = (e) => { log(`声の入力のエラー: ${e.error}`); setR('r3', `失敗：${e.error}（きっかけ：${from}）`, false); };
+    rec.onend = () => { rec = null; if (audio && !audio.paused) {} };
+    try { rec.start(); } catch (e) { log(`開始できません: ${e.message}`); rec = null; }
+  }
+  $('btnSR').addEventListener('click', () => startSR('画面のボタン'));
+
+  $('btnCopy').addEventListener('click', () => {
+    navigator.clipboard.writeText($('log').textContent).then(() => log('記録をコピーしました'), () => log('コピーできませんでした'));
+  });
+})();
+</script>
+</body>
+</html>
