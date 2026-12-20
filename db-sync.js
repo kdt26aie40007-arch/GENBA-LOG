@@ -1,0 +1,213 @@
+/* GENBA LOG 共有版（db.html）：記録を Supabase に保存して、複数の端末で共有する
+   しくみ
+   ・アプリ本体は今までどおり localStorage に書く。この部品がそれを横取りして、Supabase にも送る
+   ・db.html のデータは「gldb.」という別の名前で保存する。だから同じ端末の index.html（デモ版）のデータとは混ざらない
+   ・開いたとき・画面に戻ったとき・30秒ごとに、Supabase の最新を確認する
+   ・ネットが切れていても記録はでき、つながったら後で送る
+   ・言語やレーンなど「この端末だけの設定」は共有しない */
+(() => {
+  'use strict';
+
+  /* ====== ここに自分の Supabase の値を入れる ====== */
+  const SUPABASE_URL = 'https://qqivjoqmsyotznjawbiu.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_-Be6nfeQhHeBdIAs0_iVUg_BXTZIRt3';   // anon（公開用）キー。service_role キーは絶対に入れない
+  /* ================================================ */
+
+  const TABLE = 'app_data';
+  const APP = 'genbaLog.', OWN = 'gldb.';
+  const PENDING_KEY = 'gldb__pending', RELOAD_KEY = 'gldb__reloadAt';
+  // この端末だけの設定（共有しない）
+  const LOCAL_ONLY = /^genbaLog\.(lang|adminUnlocked|confirmer|lastWorker|lane|tab|todayLeader|voiceNotice|headerPhoto|openWizard)/;
+  const shared = (k) => typeof k === 'string' && k.startsWith(APP) && !LOCAL_ONLY.test(k);
+
+  /* ---------- localStorage の横取り ---------- */
+  let LS = null;
+  try { LS = window.localStorage; } catch (e) { LS = null; }
+  const P = Storage.prototype, oGet = P.getItem, oSet = P.setItem, oRem = P.removeItem;
+  const isLS = (s) => LS !== null && s === LS;
+  const mapKey = (s, k) => (isLS(s) && typeof k === 'string' && k.startsWith(APP)) ? OWN + k.slice(APP.length) : k;
+  const rawGet = (k) => { try { return oGet.call(LS, mapKey(LS, k)); } catch (e) { return null; } };
+  const rawSet = (k, v) => { try { oSet.call(LS, mapKey(LS, k), v); } catch (e) { /* 容量いっぱいなど */ } };
+  const rawDel = (k) => { try { oRem.call(LS, mapKey(LS, k)); } catch (e) { /* 無視 */ } };
+
+  let pending = {};
+  try { pending = JSON.parse(oGet.call(LS, PENDING_KEY)) || {}; } catch (e) { pending = {}; }
+  const savePending = () => { try { oSet.call(LS, PENDING_KEY, JSON.stringify(pending)); } catch (e) { /* 無視 */ } };
+
+  P.getItem = function (k) { return oGet.call(this, mapKey(this, k)); };
+  P.setItem = function (k, v) {
+    oSet.call(this, mapKey(this, k), v);
+    if (isLS(this) && shared(k)) queue(k, String(v));
+  };
+  P.removeItem = function (k) {
+    oRem.call(this, mapKey(this, k));
+    if (isLS(this) && shared(k)) queue(k, null);
+  };
+
+  /* ---------- Supabase ---------- */
+  const configured = !/^__/.test(SUPABASE_URL) && !/^__/.test(SUPABASE_KEY);
+  let sb = null, user = null, timer = null, busy = false;
+
+  function queue(k, v) {
+    pending[k] = { v, at: new Date().toISOString() };
+    savePending();
+    clearTimeout(timer);
+    timer = setTimeout(push, 800);
+    status();
+  }
+
+  async function push() {
+    if (!sb || !user || busy) return;
+    const keys = Object.keys(pending);
+    if (!keys.length) { status(); return; }
+    if (!navigator.onLine) { status(); return; }
+    busy = true; status('sync');
+    const sent = {}; keys.forEach(k => { sent[k] = pending[k].at; });
+    try {
+      const up = keys.filter(k => pending[k].v !== null).map(k => ({ user_id: user.id, key: k, value: pending[k].v, updated_at: pending[k].at }));
+      const del = keys.filter(k => pending[k].v === null);
+      if (up.length) { const { error } = await sb.from(TABLE).upsert(up, { onConflict: 'user_id,key' }); if (error) throw error; }
+      if (del.length) { const { error } = await sb.from(TABLE).delete().eq('user_id', user.id).in('key', del); if (error) throw error; }
+      // 送っている間に新しく書いたものは残す
+      keys.forEach(k => { if (pending[k] && pending[k].at === sent[k]) delete pending[k]; });
+      savePending();
+      lastOk = new Date();
+    } catch (e) {
+      console.warn('[GENBA LOG 共有] 送れませんでした。あとでもう一度送ります', e);
+      lastErr = e;
+    } finally {
+      busy = false; status();
+      if (Object.keys(pending).length) { clearTimeout(timer); timer = setTimeout(push, lastErr && !lastOk ? 15000 : 1500); }
+    }
+  }
+
+  // Supabase の最新を読む。mode='boot' のときは違いがあれば入れて読み直す。'check' のときはお知らせを出す
+  async function pull(mode) {
+    if (!sb || !user || !navigator.onLine) return;
+    const { data, error } = await sb.from(TABLE).select('key,value,updated_at').eq('user_id', user.id);
+    if (error) { lastErr = error; status(); return; }
+    if (!data.length) {   // まだ何もない：この端末の記録を最初のデータとして送る
+      Object.keys(LS).filter(k => k.startsWith(OWN)).map(k => APP + k.slice(OWN.length)).filter(shared)
+        .forEach(k => { pending[k] = pending[k] || { v: rawGet(k), at: new Date().toISOString() }; });
+      savePending(); await push(); return;
+    }
+    const changed = data.filter(r => shared(r.key) && !pending[r.key] && rawGet(r.key) !== r.value);
+    if (!changed.length) { lastOk = new Date(); status(); return; }
+    if (mode === 'check') { showBanner(changed); return; }
+    applyAndReload(data);
+  }
+
+  function applyAndReload(data) {
+    data.forEach(r => { if (shared(r.key) && !pending[r.key]) rawSet(r.key, r.value); });
+    const last = Number(sessionStorage.getItem(RELOAD_KEY) || 0);
+    if (Date.now() - last < 10000) { status(); return; }   // 読み直しをくり返さない
+    sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+    location.reload();
+  }
+
+  async function refreshNow() {
+    if (!sb || !user) return;
+    await push();
+    const { data, error } = await sb.from(TABLE).select('key,value,updated_at').eq('user_id', user.id);
+    if (error) { lastErr = error; status(); return; }
+    sessionStorage.removeItem(RELOAD_KEY);
+    applyAndReload(data);
+  }
+
+  /* ---------- 画面（ログイン・同期の表示） ---------- */
+  let lastOk = null, lastErr = null;
+  const css = `
+  #gldbLogin{position:fixed;inset:0;z-index:99999;background:#0f3d4c;display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+  #gldbLogin .box{background:#fff;border-radius:16px;max-width:380px;width:100%;padding:28px 24px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+  #gldbLogin h1{font-size:22px;font-weight:800;color:#0f3d4c;margin:0 0 4px}
+  #gldbLogin p{font-size:13px;color:#555;margin:0 0 18px}
+  #gldbLogin label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px;color:#1f3a42}
+  #gldbLogin input{width:100%;font-size:17px;padding:12px;border:1px solid #c8d3d6;border-radius:10px;box-sizing:border-box}
+  #gldbLogin button{width:100%;margin-top:18px;min-height:52px;font-size:17px;font-weight:800;border:0;border-radius:10px;background:#0f3d4c;color:#fff}
+  #gldbLogin button:disabled{opacity:.6}
+  #gldbLogin .err{color:#c62828;font-size:13px;margin-top:10px;min-height:1em}
+  #gldbChip{position:fixed;left:8px;bottom:8px;z-index:9990;font:600 12px system-ui,sans-serif;background:#fff;border:1px solid #c8d3d6;border-radius:999px;padding:6px 10px;box-shadow:0 2px 8px rgba(0,0,0,.12);display:flex;gap:8px;align-items:center;color:#1f3a42}
+  #gldbChip button{border:0;background:none;color:#0f3d4c;font:inherit;text-decoration:underline;padding:0;cursor:pointer}
+  #gldbBanner{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:9995;background:#fde68a;color:#3b2f00;border-radius:12px;padding:10px 14px;font:600 14px system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.2);display:flex;gap:10px;align-items:center}
+  #gldbBanner button{border:0;border-radius:8px;background:#0f3d4c;color:#fff;font:700 14px system-ui,sans-serif;padding:8px 12px}`;
+
+  function el(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
+
+  function showLogin(msg) {
+    if (document.getElementById('gldbLogin')) return;
+    const box = el(`<div id="gldbLogin" role="dialog" aria-modal="true"><form class="box">
+      <h1>GENBA LOG 共有版</h1>
+      <p>工場のアカウントでログインすると、記録がほかのタブレットとも共有されます。</p>
+      <label for="gldbEmail">メールアドレス</label><input id="gldbEmail" type="email" autocomplete="username" required>
+      <label for="gldbPass">パスワード</label><input id="gldbPass" type="password" autocomplete="current-password" required>
+      <button type="submit">ログイン</button><div class="err"></div></form></div>`);
+    document.body.appendChild(box);
+    const f = box.querySelector('form'), err = box.querySelector('.err'), btn = box.querySelector('button');
+    if (msg) err.textContent = msg;
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!sb) { err.textContent = 'サーバーにつながりません。ネットを確認してください'; return; }
+      btn.disabled = true; err.textContent = '';
+      const { data, error } = await sb.auth.signInWithPassword({ email: f.gldbEmail.value.trim(), password: f.gldbPass.value });
+      btn.disabled = false;
+      if (error) { err.textContent = /invalid/i.test(error.message) ? 'メールアドレスかパスワードがちがいます' : 'ログインできませんでした：' + error.message; return; }
+      user = data.user; box.remove();
+      sessionStorage.removeItem(RELOAD_KEY);
+      // ログインした瞬間：サーバーにデータがあればそれを使う。なければこの端末のデータを送る
+      pending = {}; savePending();
+      await pull('boot');
+      status();
+    });
+  }
+
+  function showBanner(changed) {
+    if (document.getElementById('gldbBanner')) return;
+    const b = el(`<div id="gldbBanner" role="status"><span>ほかの端末で記録が更新されました</span><button type="button">最新にする</button></div>`);
+    b.querySelector('button').onclick = () => { b.remove(); refreshNow(); };
+    document.body.appendChild(b);
+  }
+
+  function status(state) {
+    let c = document.getElementById('gldbChip');
+    if (!document.body) return;
+    if (!c) { c = el('<div id="gldbChip"></div>'); document.body.appendChild(c); }
+    let t;
+    if (!configured) t = '⚠ 共有の設定がまだです';
+    else if (!sb) t = '⚠ サーバーにつながりません（この端末に保存中）';
+    else if (!user) t = '未ログイン';
+    else if (state === 'sync' || busy) t = '☁ 送信中…';
+    else if (Object.keys(pending).length) t = navigator.onLine ? '☁ 送信待ち ' + Object.keys(pending).length + '件' : '📴 オフライン：あとで送ります（' + Object.keys(pending).length + '件）';
+    else t = '☁ 共有済み' + (lastOk ? ' ' + lastOk.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) : '');
+    c.innerHTML = '';
+    c.appendChild(document.createTextNode(t));
+    if (user) {
+      const r = el('<button type="button">更新</button>'); r.onclick = refreshNow; c.appendChild(r);
+      const o = el('<button type="button">ログアウト</button>');
+      o.onclick = async () => {
+        if (Object.keys(pending).length && !confirm('まだ送れていない記録があります。ログアウトすると、この端末にだけ残ります。ログアウトしますか？')) return;
+        await sb.auth.signOut(); user = null; showLogin(); status();
+      };
+      c.appendChild(o);
+    }
+  }
+
+  async function start() {
+    const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    if (!configured) { status(); return; }
+    if (!window.supabase || !window.supabase.createClient) { status(); return; }   // CDN が読めない：この端末だけで動く
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+    const { data } = await sb.auth.getSession();
+    user = data.session ? data.session.user : null;
+    if (!user) { showLogin(); status(); return; }
+    status();
+    await push();
+    await pull('boot');
+    setInterval(() => { push(); pull('check'); }, 30000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { push(); pull('check'); } });
+    window.addEventListener('online', () => { push(); pull('check'); });
+    window.addEventListener('offline', () => status());
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+
+  window.GL_DB = { push, pull, refreshNow, get pending() { return pending; }, get user() { return user; } };
+})();

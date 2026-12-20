@@ -41,6 +41,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (/\/(db\.html|db-sync\.js)$/.test(url.pathname)) return;   // 共有版はここで扱わない（デモ版の保存した画面を上書きしないように）
   if (req.mode === 'navigate') {   // 画面：ネット優先
     e.respondWith(fetch(req).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); }
