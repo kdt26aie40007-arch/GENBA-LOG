@@ -100,6 +100,7 @@
   function applyAndReload(data) {
     data.forEach(r => { if (shared(r.key) && !pending[r.key]) rawSet(r.key, r.value); });
     const last = Number(sessionStorage.getItem(RELOAD_KEY) || 0);
+    lastOk = new Date(); lastErr = null;
     if (Date.now() - last < 10000) { status(); return; }   // 読み直しをくり返さない
     sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
     location.reload();
