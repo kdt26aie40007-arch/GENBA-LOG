@@ -71,7 +71,7 @@
       // 送っている間に新しく書いたものは残す
       keys.forEach(k => { if (pending[k] && pending[k].at === sent[k]) delete pending[k]; });
       savePending();
-      lastOk = new Date();
+      lastOk = new Date(); lastErr = null;
     } catch (e) {
       console.warn('[GENBA LOG 共有] 送れませんでした。あとでもう一度送ります', e);
       lastErr = e;
@@ -85,14 +85,14 @@
   async function pull(mode) {
     if (!sb || !user || !navigator.onLine) return;
     const { data, error } = await sb.from(TABLE).select('key,value,updated_at').eq('user_id', user.id);
-    if (error) { lastErr = error; status(); return; }
+    if (error) { lastErr = error; console.warn('[GENBA LOG 共有] 読めませんでした', error); status(); return; }
     if (!data.length) {   // まだ何もない：この端末の記録を最初のデータとして送る
       Object.keys(LS).filter(k => k.startsWith(OWN)).map(k => APP + k.slice(OWN.length)).filter(shared)
         .forEach(k => { pending[k] = pending[k] || { v: rawGet(k), at: new Date().toISOString() }; });
       savePending(); await push(); return;
     }
     const changed = data.filter(r => shared(r.key) && !pending[r.key] && rawGet(r.key) !== r.value);
-    if (!changed.length) { lastOk = new Date(); status(); return; }
+    if (!changed.length) { lastOk = new Date(); lastErr = null; status(); return; }
     if (mode === 'check') { showBanner(changed); return; }
     applyAndReload(data);
   }
@@ -175,6 +175,7 @@
     if (!configured) t = '⚠ 共有の設定がまだです';
     else if (!sb) t = '⚠ サーバーにつながりません（この端末に保存中）';
     else if (!user) t = '未ログイン';
+    else if (lastErr) t = '⚠ 共有できていません：' + (lastErr.code ? lastErr.code + ' ' : '') + (lastErr.message || lastErr);
     else if (state === 'sync' || busy) t = '☁ 送信中…';
     else if (Object.keys(pending).length) t = navigator.onLine ? '☁ 送信待ち ' + Object.keys(pending).length + '件' : '📴 オフライン：あとで送ります（' + Object.keys(pending).length + '件）';
     else t = '☁ 共有済み' + (lastOk ? ' ' + lastOk.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) : '');
