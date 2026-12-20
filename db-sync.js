@@ -20,29 +20,28 @@
   const LOCAL_ONLY = /^genbaLog\.(lang|adminUnlocked|confirmer|lastWorker|lane|tab|todayLeader|voiceNotice|headerPhoto|openWizard)/;
   const shared = (k) => typeof k === 'string' && k.startsWith(APP) && !LOCAL_ONLY.test(k);
 
-  /* ---------- localStorage の横取り ---------- */
+  /* ---------- 保存（アプリ本体は localStorage の代わりに GLS を使う） ---------- */
   let LS = null;
   try { LS = window.localStorage; } catch (e) { LS = null; }
-  const P = Storage.prototype, oGet = P.getItem, oSet = P.setItem, oRem = P.removeItem;
-  const isLS = (s) => LS !== null && s === LS;
-  const mapKey = (s, k) => (isLS(s) && typeof k === 'string' && k.startsWith(APP)) ? OWN + k.slice(APP.length) : k;
-  const rawGet = (k) => { try { return oGet.call(LS, mapKey(LS, k)); } catch (e) { return null; } };
-  const rawSet = (k, v) => { try { oSet.call(LS, mapKey(LS, k), v); } catch (e) { /* 容量いっぱいなど */ } };
-  const rawDel = (k) => { try { oRem.call(LS, mapKey(LS, k)); } catch (e) { /* 無視 */ } };
+  const mem = new Map();   // localStorage が使えないときの予備（ページを開いている間だけ）
+  const own = (k) => (typeof k === 'string' && k.startsWith(APP)) ? OWN + k.slice(APP.length) : k;
+  const lsGet = (k) => { try { const v = LS.getItem(k); return v === null && mem.has(k) ? mem.get(k) : v; } catch (e) { return mem.has(k) ? mem.get(k) : null; } };
+  const lsSet = (k, v) => { mem.set(k, String(v)); try { LS.setItem(k, v); return true; } catch (e) { storageBroken = true; return false; } };
+  const lsDel = (k) => { mem.delete(k); try { LS.removeItem(k); } catch (e) { /* 無視 */ } };
+  const rawGet = (k) => lsGet(own(k));
+  const rawSet = (k, v) => lsSet(own(k), v);
+  let storageBroken = false;
 
   let pending = {};
-  try { pending = JSON.parse(oGet.call(LS, PENDING_KEY)) || {}; } catch (e) { pending = {}; }
-  const savePending = () => { try { oSet.call(LS, PENDING_KEY, JSON.stringify(pending)); } catch (e) { /* 無視 */ } };
+  try { pending = JSON.parse(lsGet(PENDING_KEY)) || {}; } catch (e) { pending = {}; }
+  const savePending = () => lsSet(PENDING_KEY, JSON.stringify(pending));
 
-  P.getItem = function (k) { return oGet.call(this, mapKey(this, k)); };
-  P.setItem = function (k, v) {
-    oSet.call(this, mapKey(this, k), v);
-    if (isLS(this) && shared(k)) queue(k, String(v));
+  window.GLS = {
+    getItem(k) { return lsGet(own(k)); },
+    setItem(k, v) { lsSet(own(k), String(v)); if (shared(k)) queue(k, String(v)); },
+    removeItem(k) { lsDel(own(k)); if (shared(k)) queue(k, null); }
   };
-  P.removeItem = function (k) {
-    oRem.call(this, mapKey(this, k));
-    if (isLS(this) && shared(k)) queue(k, null);
-  };
+  const ownKeys = () => { const a = new Set(mem.keys()); try { Object.keys(LS).forEach(k => a.add(k)); } catch (e) { /* 無視 */ } return [...a]; };
 
   /* ---------- Supabase ---------- */
   const configured = !/^__/.test(SUPABASE_URL) && !/^__/.test(SUPABASE_KEY);
@@ -87,7 +86,7 @@
     const { data, error } = await sb.from(TABLE).select('key,value,updated_at').eq('user_id', user.id);
     if (error) { lastErr = error; console.warn('[GENBA LOG 共有] 読めませんでした', error); status(); return; }
     if (!data.length) {   // まだ何もない：この端末の記録を最初のデータとして送る
-      Object.keys(LS).filter(k => k.startsWith(OWN)).map(k => APP + k.slice(OWN.length)).filter(shared)
+      ownKeys().filter(k => k.startsWith(OWN)).map(k => APP + k.slice(OWN.length)).filter(shared)
         .forEach(k => { pending[k] = pending[k] || { v: rawGet(k), at: new Date().toISOString() }; });
       savePending(); await push(); return;
     }
@@ -176,6 +175,7 @@
     if (!configured) t = '⚠ 共有の設定がまだです';
     else if (!sb) t = '⚠ サーバーにつながりません（この端末に保存中）';
     else if (!user) t = '未ログイン';
+    else if (storageBroken) t = '⚠ この端末に保存できません（ページを閉じると消えます）';
     else if (lastErr) t = '⚠ 共有できていません：' + (lastErr.code ? lastErr.code + ' ' : '') + (lastErr.message || lastErr);
     else if (state === 'sync' || busy) t = '☁ 送信中…';
     else if (Object.keys(pending).length) t = navigator.onLine ? '☁ 送信待ち ' + Object.keys(pending).length + '件' : '📴 オフライン：あとで送ります（' + Object.keys(pending).length + '件）';
@@ -197,7 +197,7 @@
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     if (!configured) { status(); return; }
     if (!window.supabase || !window.supabase.createClient) { status(); return; }   // CDN が読めない：この端末だけで動く
-    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, storage: { getItem: lsGet, setItem: lsSet, removeItem: lsDel } } });
     const { data } = await sb.auth.getSession();
     user = data.session ? data.session.user : null;
     if (!user) { showLogin(); status(); return; }
@@ -211,5 +211,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
-  window.GL_DB = { push, pull, refreshNow, get pending() { return pending; }, get user() { return user; } };
+  window.GL_DB = { diag: async () => { const { data } = sb ? await sb.auth.getSession() : { data: {} }; return JSON.stringify({ 版: 2, ログイン: user ? user.email : 'なし', 鍵の保存: !!(data && data.session), 保存できない: storageBroken, 共有版の記録: ownKeys().filter(k => k.startsWith(OWN)).length, 送信待ち: Object.keys(pending).length, エラー: lastErr ? (lastErr.code || '') + ' ' + (lastErr.message || lastErr) : 'なし' }); }, push, pull, refreshNow, get pending() { return pending; }, get user() { return user; } };
 })();

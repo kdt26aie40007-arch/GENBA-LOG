@@ -1882,7 +1882,7 @@
 
   const artHtml = (t) => isSchool() ? SCHOOL_ART() : ART[t]();
   // 前の版の「帯の写真」が残っていたら消す（写真の機能はやめた。保存容量の節約）
-  try { Object.keys(localStorage).filter(k => k.startsWith('genbaLog.headerPhoto.')).forEach(k => localStorage.removeItem(k)); } catch (e) { /* 無視 */ }
+  try { Object.keys(GLS).filter(k => k.startsWith('genbaLog.headerPhoto.')).forEach(k => GLS.removeItem(k)); } catch (e) { /* 無視 */ }
   const SAMPLE_NAMES =['TT-0123 Nguyen', 'TT-0145 Tran', 'ID-0201 Siti', 'MM-0310 Aung', 'KH-0412 Sokha', 'JP-0012 佐藤'];
   const DEMO_PIN = '1234';
 
@@ -2120,7 +2120,7 @@
   const ItemMaster = (() => {
     const KEY = 'genbaLog.items.v1';
     let data = null;
-    const read = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); return o && typeof o === 'object' && o.tpls && typeof o.tpls === 'object' ? o : null; } catch (e) { return null; } };
+    const read = () => { try { const o = JSON.parse(GLS.getItem(KEY)); return o && typeof o === 'object' && o.tpls && typeof o.tpls === 'object' ? o : null; } catch (e) { return null; } };
     const load = () => data || (data = read() || { v: 1, tpls: {} });
     const persist = () => saveData(KEY, load());   // 保存できないときは赤い帯で知らせる
     const copy = (o) => JSON.parse(JSON.stringify(o));
@@ -2195,7 +2195,7 @@
 
   /* =========================================================
      リーダー管理（LeaderMaster）：リーダーの読み書きはここだけ。あとで Supabase に移すときはここを差し替える
-     ・localStorage genbaLog.leaders.v1 = { v:1, tpls: { 使う場所: { items: [{ id, name, active, createdAt, updatedAt }] } } }
+     ・GLS genbaLog.leaders.v1 = { v:1, tpls: { 使う場所: { items: [{ id, name, active, createdAt, updatedAt }] } } }
      ・読み書きの関数は async（Promise を返す）。peek は画面を描くための今の写し（同期）
      ・削除はしない（無効にする）。昔の記録には記録者の社員番号と、そのときの名前を写して残す
      ========================================================= */
@@ -2204,7 +2204,7 @@
     let db = null;
     const read = () => {
       if (db) return db;
-      try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) { db = null; }
+      try { db = JSON.parse(GLS.getItem(KEY)); } catch (e) { db = null; }
       if (!db || typeof db !== 'object' || !db.tpls || typeof db.tpls !== 'object') db = { v: 1, tpls: {} };
       return db;
     };
@@ -2490,9 +2490,9 @@
      保存・読み込み（使えない環境でも止まらないように）
      ========================================================= */
   const store = {
-    get(k, session) { try { return (session ? sessionStorage : localStorage).getItem(k); } catch (e) { return null; } },
-    set(k, v, session) { try { (session ? sessionStorage : localStorage).setItem(k, v); return true; } catch (e) { return false; } },
-    del(k) { try { localStorage.removeItem(k); } catch (e) { /* 無視 */ } }
+    get(k, session) { try { return (session ? sessionStorage : GLS).getItem(k); } catch (e) { return null; } },
+    set(k, v, session) { try { (session ? sessionStorage : GLS).setItem(k, v); return true; } catch (e) { return false; } },
+    del(k) { try { GLS.removeItem(k); } catch (e) { /* 無視 */ } }
   };
   function loadAll() {
     try { records = JSON.parse(store.get(KEYS.records)) || []; } catch (e) { records = []; }
@@ -5861,7 +5861,7 @@
   /* ---- 管理者のPIN：最初は 1234。変えたら、ハッシュ（元に戻せない形）にして端末に保存する ---- */
   const PIN_KEY = 'genbaLog.pin.v1';
   let pinFails = 0, pinLockUntil = 0;
-  function pinRec() { try { const r = JSON.parse(localStorage.getItem(PIN_KEY) || 'null'); return r && r.salt && r.hash ? r : null; } catch (e) { return null; } }
+  function pinRec() { try { const r = JSON.parse(GLS.getItem(PIN_KEY) || 'null'); return r && r.salt && r.hash ? r : null; } catch (e) { return null; } }
   async function pinHash(pin, salt, kind) {
     const s = salt + ':' + pin;
     if (kind !== 'f1' && window.crypto && crypto.subtle) {
@@ -5889,10 +5889,10 @@
     if (n1 !== n2) return err('新しいPINが2回で違っています');
     if (n1 === cur) return err('今のPINと同じです');
     err('');
-    if (n1 === DEMO_PIN) localStorage.removeItem(PIN_KEY);   // 1234 に戻したときは最初の状態
+    if (n1 === DEMO_PIN) GLS.removeItem(PIN_KEY);   // 1234 に戻したときは最初の状態
     else {
       const salt = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('');
-      try { localStorage.setItem(PIN_KEY, JSON.stringify({ salt, hash: await pinHash(n1, salt), at: new Date().toISOString() })); }
+      try { GLS.setItem(PIN_KEY, JSON.stringify({ salt, hash: await pinHash(n1, salt), at: new Date().toISOString() })); }
       catch (e) { return err('保存できませんでした（この端末の保存容量がいっぱいかもしれません）'); }
     }
     ['pinCur', 'pinNew1', 'pinNew2'].forEach(id => { $(id).value = ''; });
