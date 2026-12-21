@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <!-- アプリのように使う（PWA）：ホーム画面のアイコン・全画面表示 -->
-
 <meta name="theme-color" content="#0f3d4c">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -13,8 +12,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="GENBA LOG">
 <title>GENBA LOG 共有版</title>
-<!-- 共有版：記録を Supabase に保存して複数の端末で共有（db-sync.js）。アプリ本体より先に読み込む -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- 共有版：記録を Supabase に保存して複数の端末で共有（db-sync.js）。アプリ本体より先に読み込む。このファイルは make-db.py で index.html から作る。手で直さないこと -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
 <script src="db-sync.js"></script>
 <meta name="claude:search" content="製造業や食品工場の現場向けの、多言語対応の衛生・作業記録アプリのプロトタイプ。作業員が母語の訳つきで入室・退室、衛生チェック、報告を記録し、日本語の文を練習できる。管理者は記録の確認、作業員ごとの日本語の伸び、機械ごとの不具合を見られる。HACCPの記録表や点検アプリに近い。">
 <!-- 会場のネットがつながらずBootstrapが読み込めなくても、画面の切り替えだけは動くようにする予備 -->
@@ -1882,7 +1881,7 @@
 
   const artHtml = (t) => isSchool() ? SCHOOL_ART() : ART[t]();
   // 前の版の「帯の写真」が残っていたら消す（写真の機能はやめた。保存容量の節約）
-  try { Object.keys(GLS).filter(k => k.startsWith('genbaLog.headerPhoto.')).forEach(k => GLS.removeItem(k)); } catch (e) { /* 無視 */ }
+  try { GLS.keys().filter(k => k.startsWith('genbaLog.headerPhoto.')).forEach(k => GLS.removeItem(k)); } catch (e) { /* 無視 */ }
   const SAMPLE_NAMES =['TT-0123 Nguyen', 'TT-0145 Tran', 'ID-0201 Siti', 'MM-0310 Aung', 'KH-0412 Sokha', 'JP-0012 佐藤'];
   const DEMO_PIN = '1234';
 
